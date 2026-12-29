@@ -121,7 +121,11 @@ export function calibrateSpyglassAperture({
       };
 
   const deficitAudit = auditTypedEpistemicDeficit(payload);
-  const svd = hasMatrix ? computeMatrixSvd(currentOperator) : null;
+  const rawOperatorSvd = hasMatrix ? computeMatrixSvd(currentOperator) : null;
+  // RP-TP-48: When uncertainty is VALID_DECLARED, use whitened SVD from deficitAudit.operator_svd
+  const svd = (uncertaintyStatus === 'VALID_DECLARED' && deficitAudit?.operator_svd)
+    ? deficitAudit.operator_svd
+    : rawOperatorSvd;
   let covCheck = null;
   if (covarianceSpace === 'OBSERVATION_NOISE' && observationNoiseCovariance) {
     const expectedObsDim = hasMatrix ? (currentOperator.length + (candidateCount > 0 ? 1 : 0)) : observationNoiseCovariance.length;
@@ -131,17 +135,25 @@ export function calibrateSpyglassAperture({
   }
 
   const nonGaussianAudit = nonGaussianNoiseConfig ? evaluateNonGaussianNoiseEnvelope(nonGaussianNoiseConfig) : null;
-  const dualApertureStealth = (hasMatrix && Array.isArray(adversaryPublicChannel))
-    ? evaluateDualApertureStealthDuality({
-        defenderOperator: currentOperator,
-        defenderNoiseCov: covarianceSpace === 'OBSERVATION_NOISE' ? observationNoiseCovariance : noiseCovariance,
-        adversaryPublicChannel,
-        adversaryNoiseCov,
-        covarianceSpace: covarianceSpace === 'LATENT_METRIC' ? 'LATENT_METRIC' : 'OBSERVATION_NOISE',
-        secretDirection,
-        nonGaussianNoiseConfig,
-      })
-    : null;
+  // RP-TP-48: Do NOT run evaluateDualApertureStealthDuality when uncertaintyStatus !== 'VALID_DECLARED'
+  let dualApertureStealth = null;
+  if (uncertaintyStatus !== 'VALID_DECLARED') {
+    dualApertureStealth = Object.freeze({
+      held: true,
+      reason: 'UNCERTAINTY_NOT_VALID_DECLARED',
+      dual_aperture_stealth_satisfied: false,
+    });
+  } else if (hasMatrix && Array.isArray(adversaryPublicChannel)) {
+    dualApertureStealth = evaluateDualApertureStealthDuality({
+      defenderOperator: currentOperator,
+      defenderNoiseCov: covarianceSpace === 'OBSERVATION_NOISE' ? observationNoiseCovariance : noiseCovariance,
+      adversaryPublicChannel,
+      adversaryNoiseCov,
+      covarianceSpace: covarianceSpace === 'LATENT_METRIC' ? 'LATENT_METRIC' : 'OBSERVATION_NOISE',
+      secretDirection,
+      nonGaussianNoiseConfig,
+    });
+  }
   const antiHeterodyneGuard = antiHeterodyneConfig ? evaluateAntiHeterodyneCarrierGuard(antiHeterodyneConfig) : null;
   const deEclipsingAudit = deEclipsingConfig ? evaluateCorrelationAssistedDeEclipsing(deEclipsingConfig) : null;
 
@@ -154,6 +166,7 @@ export function calibrateSpyglassAperture({
     release_authority: false,
     hasDeclaredOperator: hasMatrix,
     svd,
+    rawOperatorSvd,
     covarianceValidation: covCheck,
     deficitAudit,
     nonGaussianAudit,
@@ -767,16 +780,157 @@ export function auditCounterpartyAperture({
   });
 
   const rank = aperture.svd?.rank ?? 0;
-  const nullity = aperture.svd?.remaining_nullity ?? nCols;
-  const activeAxisIndices = [];
-  const blindAxisIndices = [];
-  const colEnergies = Array.from({ length: nCols }, (_, c) => validRows.reduce((acc, r) => acc + Math.abs(r[c]), 0));
+  const nullity = aperture.svd?.remaining_nullity ?? Math.max(0, nCols - rank);
+
+  // RP-TP-48 & RP-TP-59: Separate raw zero-column indices from algebraic right-singular nullspace
+  const colEnergies = Array.from({ length: nCols }, (_, c) =>
+    validRows.reduce((acc, row) => acc + Math.abs(Number(row[c]) || 0), 0),
+  );
   const maxColEnergy = Math.max(0, ...colEnergies);
-  const relThreshold = maxColEnergy > 0 ? maxColEnergy * 1e-12 : 0;
+  const colRelTol = maxColEnergy > 0 ? maxColEnergy * 1e-12 : 0;
+  const zeroColumnIndices = [];
+  const activeColumnIndices = [];
   for (let c = 0; c < nCols; c += 1) {
-    if (colEnergies[c] > relThreshold) activeAxisIndices.push(c);
-    else blindAxisIndices.push(c);
+    if (colEnergies[c] <= colRelTol) zeroColumnIndices.push(c);
+    else activeColumnIndices.push(c);
   }
+
+  // Compute effective operator (whitened when VALID_DECLARED with valid observation noise covariance)
+  let effRows = validRows.map((row) => row.map((v) => Number(v) || 0));
+  let whiteningApplied = false;
+  if (
+    uncertaintyStatus === 'VALID_DECLARED'
+    && covarianceSpace === 'OBSERVATION_NOISE'
+    && Array.isArray(observationNoiseCovariance)
+    && observationNoiseCovariance.length === validRows.length
+    && observationNoiseCovariance.every((r) => Array.isArray(r) && r.length === validRows.length)
+  ) {
+    const covCheck = validateCovarianceMatrix(observationNoiseCovariance, validRows.length, { requireStrictlyPositiveDefinite: true });
+    if (covCheck.valid) {
+      const m = validRows.length;
+      const L = Array.from({ length: m }, () => new Array(m).fill(0));
+      let cholOk = true;
+      for (let i = 0; i < m && cholOk; i += 1) {
+        for (let j = 0; j <= i; j += 1) {
+          let sum = Number(observationNoiseCovariance[i][j]);
+          for (let k = 0; k < j; k += 1) sum -= L[i][k] * L[j][k];
+          if (i === j) {
+            if (!(sum > 1e-18)) { cholOk = false; break; }
+            L[i][j] = Math.sqrt(sum);
+          } else {
+            L[i][j] = sum / L[j][j];
+          }
+        }
+      }
+      if (cholOk) {
+        const whitened = Array.from({ length: m }, () => new Array(nCols).fill(0));
+        for (let c = 0; c < nCols; c += 1) {
+          for (let i = 0; i < m; i += 1) {
+            let sum = effRows[i][c];
+            for (let k = 0; k < i; k += 1) sum -= L[i][k] * whitened[k][c];
+            whitened[i][c] = sum / L[i][i];
+          }
+        }
+        effRows = whitened;
+        whiteningApplied = true;
+      }
+    }
+  }
+
+  // RP-TP-48, RP-TP-59 & RP-TP-66: Direct one-sided Hestenes-Jacobi SVD on effRows (NO A^T A squaring!)
+  // Preserves exact Rank-Nullity alignment with computeMatrixSvd's linear singular-value rank_tolerance.
+  const mOrig = effRows.length;
+  let maxAbs = 0;
+  for (let r = 0; r < mOrig; r += 1) {
+    for (let c = 0; c < nCols; c += 1) {
+      const av = Math.abs(effRows[r][c]);
+      if (av > maxAbs) maxAbs = av;
+    }
+  }
+  const mWork = Math.max(mOrig, nCols);
+  const V = Array.from({ length: nCols }, (_, i) =>
+    Array.from({ length: nCols }, (_, j) => (i === j ? 1 : 0)),
+  );
+  let singularPairs;
+  let nullTol = 0;
+  if (maxAbs === 0) {
+    singularPairs = Array.from({ length: nCols }, (_, idx) => ({
+      sigma: 0,
+      vec: V.map((row) => row[idx]),
+    }));
+  } else {
+    const cols = Array.from({ length: nCols }, (_, c) =>
+      Array.from({ length: mWork }, (__, r) => (r < mOrig ? effRows[r][c] / maxAbs : 0)),
+    );
+    const maxSweeps = Math.max(60, nCols * 20);
+    const orthTol = 1e-13;
+    for (let sweep = 0; sweep < maxSweeps; sweep += 1) {
+      let maxOrthogError = 0;
+      for (let i = 0; i < nCols - 1; i += 1) {
+        for (let j = i + 1; j < nCols; j += 1) {
+          let alpha = 0;
+          let beta = 0;
+          let gamma = 0;
+          for (let k = 0; k < mWork; k += 1) {
+            const cik = cols[i][k];
+            const cjk = cols[j][k];
+            alpha += cik * cik;
+            beta += cjk * cjk;
+            gamma += cik * cjk;
+          }
+          const normProd = Math.sqrt(alpha * beta);
+          if (normProd < 1e-30) continue;
+          const orthogError = Math.abs(gamma) / normProd;
+          if (orthogError > maxOrthogError) maxOrthogError = orthogError;
+          if (orthogError < orthTol) continue;
+          const zeta = (beta - alpha) / (2 * gamma);
+          const t = Math.abs(zeta) < 1e-15
+            ? 1
+            : ((Math.sign(zeta) || 1) / (Math.abs(zeta) + Math.sqrt(1 + zeta * zeta)));
+          const c = 1 / Math.sqrt(1 + t * t);
+          const s = t * c;
+          for (let k = 0; k < mWork; k += 1) {
+            const cik = cols[i][k];
+            const cjk = cols[j][k];
+            cols[i][k] = c * cik - s * cjk;
+            cols[j][k] = s * cik + c * cjk;
+          }
+          for (let k = 0; k < nCols; k += 1) {
+            const vki = V[k][i];
+            const vkj = V[k][j];
+            V[k][i] = c * vki - s * vkj;
+            V[k][j] = s * vki + c * vkj;
+          }
+        }
+      }
+      if (maxOrthogError < orthTol) break;
+    }
+    singularPairs = Array.from({ length: nCols }, (_, idx) => {
+      let sum = 0;
+      for (let k = 0; k < mWork; k += 1) sum += cols[idx][k] * cols[idx][k];
+      return {
+        sigma: maxAbs * Math.sqrt(sum),
+        vec: V.map((row) => row[idx]),
+      };
+    }).sort((a, b) => b.sigma - a.sigma);
+    const sigmaMax = singularPairs[0]?.sigma ?? 0;
+    const svdTol = aperture.svd?.rank_tolerance;
+    nullTol = (typeof svdTol === 'number' && Number.isFinite(svdTol) && svdTol >= 0 && (!whiteningApplied || uncertaintyStatus === 'VALID_DECLARED'))
+      ? svdTol
+      : (Math.max(mOrig, nCols) * sigmaMax * 1e-12);
+  }
+  const nullspaceBasis = singularPairs
+    .filter((sp) => sp.sigma <= nullTol)
+    .map((sp) => sp.vec.map((x) => (Math.abs(x) < 1e-12 ? 0 : Number(x.toFixed(8)))));
+  const blindAxisSet = new Set();
+  for (const nv of nullspaceBasis) {
+    for (let c = 0; c < nCols; c += 1) {
+      if (Math.abs(nv[c]) > 1e-6) blindAxisSet.add(c);
+    }
+  }
+  const blindAxisIndices = [...blindAxisSet].sort((a, b) => a - b);
+  const unconfoundedAxisIndices = Array.from({ length: nCols }, (_, c) => c).filter((c) => !blindAxisSet.has(c));
+  const activeAxisIndices = unconfoundedAxisIndices;
 
   return {
     schema: 'td613.recon-salon.counterparty-aperture/v1',
@@ -787,10 +941,17 @@ export function auditCounterpartyAperture({
     queryCount: validRows.length,
     rank,
     remainingNullity: nullity,
+    nullspaceDimension: nullspaceBasis.length,
+    nullspaceTolerance: nullTol,
+    whiteningApplied,
     resolvedFraction: Number((rank / Math.max(1, nCols)).toFixed(4)),
     nullityFraction: Number((nullity / Math.max(1, nCols)).toFixed(4)),
+    zeroColumnIndices,
+    activeColumnIndices,
+    unconfoundedAxisIndices,
     activeAxisIndices,
     blindAxisIndices,
+    nullspaceBasis,
     aperture,
     claimCeiling: 'Counterparty Aperture measures linear query-operator identifiability only; nullspace axes indicate what that query set cannot algebraically distinguish.',
   };

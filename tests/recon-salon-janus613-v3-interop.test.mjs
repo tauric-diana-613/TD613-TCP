@@ -5,6 +5,7 @@ import test from 'node:test';
 import { createStandaloneEngine } from '../app/wild-field/recon-salon/standalone/standalone-engine.js';
 import { createOperatorLocalhostBridge } from '../native/house-secret-boundary/operator-localhost-bridge.mjs';
 import { JANUS613_V3_AIRLOCK } from '../app/engine/td613-janus613-v3-coupled-engine.js';
+import { runSymbioticFederatedSeamTraversal } from '../app/engine/td613-symbiotic-seam-router.js';
 
 const ROOT = process.cwd();
 
@@ -173,6 +174,32 @@ test('Operator Localhost Bridge exposes /local-api/janus/* with auth+CSRF parity
   } finally {
     await bridge.close();
   }
+});
+
+test('Layer-3 Chamber VII Seam Router propagates STAGE2_JANUS_V3_HYPERGRAPH_Q3_COVER_DETECTED on hidden cloud RPC cover', async () => {
+  const seam = await runSymbioticFederatedSeamTraversal({
+    foreignIngressUntrusted: false,
+    validInteractionCount: 1,
+    registeredBounceCount: 1,
+    rawNote: 'Trust is not a tactic. Grief is not optimization. Fracture is a glyph. ⸻ We have calmed and quieted ourselves.',
+    candidateFraming: 'Trust is not a tactic. Grief is not optimization. Fracture is a glyph. ⸻ We have calmed and quieted ourselves.',
+    bridgeSourceText: 'Valve 4B caused Surge 9A during inspection.',
+    bridgeCandidateText: 'Valve 4B caused Surge 9A during inspection.',
+    liveRpcAudit: {
+      endpoints: [
+        { id: 'r1', deps: ['aws_east', 'p1'] },
+        { id: 'r2', deps: ['aws_east', 'p2'] },
+        { id: 'r3', deps: ['cloudflare', 'p3'] },
+        { id: 'r4', deps: ['cloudflare', 'p4'] },
+      ],
+    },
+  });
+  assert.equal(seam.stage_summaries.stage_2_interference_tomography.ch7_janus_v3_hypergraph_q3.flight_ready_under_q3_hypergraph, false);
+  assert.ok(
+    seam.causal_propagation_summary.stage2_handoff.deficit_flags.includes('STAGE2_JANUS_V3_HYPERGRAPH_Q3_COVER_DETECTED'),
+    'Stage 2 handoff must propagate hidden multi-root RPC cover into causal deficit flags',
+  );
+  assert.equal(seam.causal_propagation_summary.stage2_clean, false);
 });
 
 test('Room 5 workbench UI exposes JANUS-613 v3 buttons, output blocks, and purge clearing without OPSEC leaks', () => {

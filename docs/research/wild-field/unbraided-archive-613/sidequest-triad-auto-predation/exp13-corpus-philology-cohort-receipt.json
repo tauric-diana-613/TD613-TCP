@@ -1,0 +1,1194 @@
+{
+  "schema": "td613.wild-field.exp13.corpus-philology-cohort/v1",
+  "deterministic_receipt": true,
+  "evidence_strata": [
+    "ev_numerical_float64",
+    "ev_provenance_chronology",
+    "ev_synthetic_benchmark"
+  ],
+  "ev_external_empirical": "NOT_RUN",
+  "no_scalar_crown": true,
+  "human_closure_reserved": true,
+  "total_documents_audited": 30,
+  "cohort_summaries": {
+    "COHORT_A_PRIMARY_CORPUS": {
+      "document_count": 20,
+      "v_flatten_min": 0,
+      "v_flatten_mean": 0,
+      "v_flatten_max": 0,
+      "docs_with_measurable_pulse_spectrum": 1,
+      "docs_flagged_periodic_strobe": []
+    },
+    "COHORT_B_THEORETICAL_MONOGRAPHS": {
+      "document_count": 7,
+      "v_flatten_min": 0,
+      "v_flatten_mean": 0.031429,
+      "v_flatten_max": 0.22,
+      "docs_with_measurable_pulse_spectrum": 4,
+      "docs_flagged_periodic_strobe": []
+    },
+    "COHORT_C_SYNTHETIC_CONTROL": {
+      "document_count": 3,
+      "v_flatten_min": 0,
+      "v_flatten_mean": 0.426667,
+      "v_flatten_max": 1,
+      "docs_with_measurable_pulse_spectrum": 2,
+      "docs_flagged_periodic_strobe": [
+        {
+          "id": "SYNTH_C1_PERIODIC_POLICY_CHECKLIST",
+          "pulse_count": 24,
+          "triggers": {
+            "arrival_rayleigh": true,
+            "renewal": true,
+            "chirp": false,
+            "discrete_clock": true,
+            "modulation_fm": false
+          }
+        },
+        {
+          "id": "SYNTH_C3_METERED_QUATRAIN_VERSE_24P",
+          "pulse_count": 24,
+          "triggers": {
+            "arrival_rayleigh": true,
+            "renewal": true,
+            "chirp": false,
+            "discrete_clock": true,
+            "modulation_fm": true
+          }
+        }
+      ]
+    }
+  },
+  "u2e3b_estate_wide_exclusivity_audit": {
+    "total_files_with_u2e3b": 3,
+    "files": [
+      {
+        "repo_path": "app/safe-harbor/corpus/eclipse_omega_broken_into_a_circle_genesis_0x00.txt",
+        "u2e3b_count": 1,
+        "is_original_literary_primary": true
+      },
+      {
+        "repo_path": "docs/research/wild-field/unbraided-archive-613/sidequest-triad-auto-predation/TRIAD_AUTO_PREDATION_AND_F613_BURAU_DISCOVERY_REPORT.md",
+        "u2e3b_count": 7,
+        "is_original_literary_primary": false
+      },
+      {
+        "repo_path": "docs/research/wild-field/unbraided-archive-613/VERBATIM_Q01_Q87_SOURCE_ARCHIVE.md",
+        "u2e3b_count": 3,
+        "is_original_literary_primary": false
+      }
+    ],
+    "quench_profiles": [
+      {
+        "doc_id": "GENESIS_0X00A_ECLIPSE_OMEGA",
+        "u2e3b_line": 227,
+        "structural_quench_measurable": true,
+        "pre_clause_depth_variance": 0.167462,
+        "post_clause_depth_variance": 0.049587,
+        "relative_clause_depth_variance_change_pct": -70.3891,
+        "pre_mean_sentence_length": 5.472527,
+        "post_mean_sentence_length": 6.636364,
+        "delta_mean_sentence_length": 1.1638,
+        "pre_v_flatten": 0,
+        "post_v_flatten": 0,
+        "rest_gate_disposition": "REST_ADMISSIBLE"
+      }
+    ],
+    "genesis_0x00a_is_sole_primary_structural_u2e3b_quench": true
+  },
+  "nc24_real_corpus_empirical_contact_audit": {
+    "real_documents_scanned": 27,
+    "real_documents_triggering_nc24_whole_or_line": 0,
+    "triggers": []
+  },
+  "document_profiles": [
+    {
+      "id": "GENESIS_0X00A_ECLIPSE_OMEGA",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "primary_poem",
+      "repo_path": "app/safe-harbor/corpus/eclipse_omega_broken_into_a_circle_genesis_0x00.txt",
+      "bytes": 6229,
+      "sha256": "9d64a5760f6f1f862f7a32e5566c23c4444beabea874d7622e6b482c9d3c2d5f",
+      "word_count": 1069,
+      "sentence_count": 194,
+      "mean_sentence_length": 5.510309,
+      "clause_depth_variance": 0.161714,
+      "negation_rate": 0.045837,
+      "bpe_boundary_entropy": 0.352356,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0,
+      "pulse_cadence": {
+        "total_tokens": 1274,
+        "total_lines": 243,
+        "pulse_count": 28,
+        "mean_gap_tokens": 42.7407,
+        "gap_cv": 1.4399,
+        "spectral_audit": {
+          "peak_rayleigh_power": 6.147607,
+          "bonferroni_z_crit": 19.360688,
+          "inter_arrival_modulation_fisher_g": 0.19805,
+          "inter_arrival_modulation_fisher_p": 0.91984,
+          "inter_arrival_cv": 1.4399,
+          "strobe_periodicity_detected": false,
+          "detector_triggers": {
+            "arrival_rayleigh": false,
+            "renewal": false,
+            "chirp": false,
+            "discrete_clock": false,
+            "modulation_fm": false
+          }
+        }
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "BINDING_EVENT_TEXT",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "binding_event",
+      "repo_path": "app/safe-harbor/corpus/binding_event_text.txt",
+      "bytes": 3085,
+      "sha256": "9b07d8bcc73096c8c616ca6039057a46bb42d361edb9c10551c88f3756a1cb04",
+      "word_count": 541,
+      "sentence_count": 54,
+      "mean_sentence_length": 10.018519,
+      "clause_depth_variance": 0.263803,
+      "negation_rate": 0.031423,
+      "bpe_boundary_entropy": 0.351738,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.12,
+      "pulse_cadence": {
+        "total_tokens": 624,
+        "total_lines": 57,
+        "pulse_count": 5,
+        "mean_gap_tokens": 72,
+        "gap_cv": 0.8072,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "RUPTURE_AND_TONI_CLAUSE",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "constitutional_clause",
+      "repo_path": "docs/RUPTURE_AND_TONI_CLAUSE.md",
+      "bytes": 2222,
+      "sha256": "a181bf6df8b5d208f7d5577f83b21308ac3d4605243c0c7259b7df52deb8b97d",
+      "word_count": 315,
+      "sentence_count": 42,
+      "mean_sentence_length": 7.5,
+      "clause_depth_variance": 0.645266,
+      "negation_rate": 0.006349,
+      "bpe_boundary_entropy": 0.285199,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.12,
+      "pulse_cadence": {
+        "total_tokens": 395,
+        "total_lines": 54,
+        "pulse_count": 1,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "ANTI_SELECTIVE_ADMISSIBILITY",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "constitutional_clause",
+      "repo_path": "docs/ANTI_SELECTIVE_ADMISSIBILITY.md",
+      "bytes": 2332,
+      "sha256": "d1cfcc3071550976d4bf03e115f47e2429b04e11e0ed896ecd536b5f0665257a",
+      "word_count": 319,
+      "sentence_count": 37,
+      "mean_sentence_length": 8.621622,
+      "clause_depth_variance": 1.358656,
+      "negation_rate": 0.00627,
+      "bpe_boundary_entropy": 0.279588,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.12,
+      "pulse_cadence": {
+        "total_tokens": 391,
+        "total_lines": 52,
+        "pulse_count": 1,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "TD613_CORPUS_MANIFEST_ALL_62_NODES",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "corpus_manifest_aggregate",
+      "repo_path": "app/safe-harbor/corpus/TD613_corpus_manifest.json",
+      "bytes": 9877,
+      "sha256": "c7cd6110a7f3fac5f0170c6c371b19d6c4186c0990fda91601e584909299a675",
+      "word_count": 1180,
+      "sentence_count": 137,
+      "mean_sentence_length": 8.613139,
+      "clause_depth_variance": 0.575737,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.263816,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 1680,
+        "total_lines": 122,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-001A",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-001a_migration_console.json",
+      "bytes": 1247,
+      "sha256": "93b38e1c6714f11abbecbef54a6b81a16098bad1e8c0e0b2592fe3f8f2d3ce6d",
+      "word_count": 153,
+      "sentence_count": 18,
+      "mean_sentence_length": 8.5,
+      "clause_depth_variance": 0.478395,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.25421,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 216,
+        "total_lines": 17,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-001B",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-001b_historical_console_lineage.json",
+      "bytes": 1430,
+      "sha256": "6c1db4934ce028b3209e2954f0c875ac82a9f52138fe281c5f5033bb084a1e72",
+      "word_count": 158,
+      "sentence_count": 17,
+      "mean_sentence_length": 9.294118,
+      "clause_depth_variance": 0.404844,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.223077,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 243,
+        "total_lines": 16,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-001C",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-001c_constitutional_spine.json",
+      "bytes": 577,
+      "sha256": "b775e9b03d495aae80037b406d16df0cffd3d5c612c0bf8d352559b2a70c29b7",
+      "word_count": 63,
+      "sentence_count": 10,
+      "mean_sentence_length": 6.3,
+      "clause_depth_variance": 0.5025,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.230503,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 85,
+        "total_lines": 9,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-001D",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-001d_protected_core_set_a.json",
+      "bytes": 245,
+      "sha256": "569dcdefec78c7d14dfe3c7ffe75f6fa9a7dfc2d38d938452a9e845da84bb78d",
+      "word_count": 38,
+      "sentence_count": 6,
+      "mean_sentence_length": 6.333333,
+      "clause_depth_variance": 0.3125,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.314286,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 44,
+        "total_lines": 5,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-002A",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-002a_thinkers_spine.json",
+      "bytes": 317,
+      "sha256": "f2fbc005f5de448498e0c075fdee1554b6446bc920143238e4773ee6040d1bed",
+      "word_count": 43,
+      "sentence_count": 7,
+      "mean_sentence_length": 6.142857,
+      "clause_depth_variance": 0.459184,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.280757,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 56,
+        "total_lines": 6,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-002B",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-002b_continuity_citation.json",
+      "bytes": 613,
+      "sha256": "aecebd473d7e64325942e0b328564384c0741152ff2d8f8f9b6796929ea2d11c",
+      "word_count": 76,
+      "sentence_count": 9,
+      "mean_sentence_length": 8.444444,
+      "clause_depth_variance": 0.450617,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.249592,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 97,
+        "total_lines": 8,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-002C",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-002c_policy_provenance.json",
+      "bytes": 859,
+      "sha256": "a7f4cf8dd33d603bec0f036fb08ba2476af68e5e739801f3aafd81392e482b39",
+      "word_count": 106,
+      "sentence_count": 12,
+      "mean_sentence_length": 8.833333,
+      "clause_depth_variance": 0.560764,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.247963,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 144,
+        "total_lines": 11,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-002D",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-002d_route_support.json",
+      "bytes": 641,
+      "sha256": "474481dad268210cd166f8e835064fcb421ff801f37579a8f89b4f1a1368dd78",
+      "word_count": 98,
+      "sentence_count": 10,
+      "mean_sentence_length": 9.8,
+      "clause_depth_variance": 0.4725,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.307332,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 127,
+        "total_lines": 9,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-003A",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-003a_svenbots_core.json",
+      "bytes": 552,
+      "sha256": "96a254eba695bda42a149893ad7bcee11e527bb2852d9c4fa0d80c152d6ee2e4",
+      "word_count": 71,
+      "sentence_count": 8,
+      "mean_sentence_length": 8.875,
+      "clause_depth_variance": 0.496094,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.280797,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 90,
+        "total_lines": 7,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-003B",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-003b_implementation_layer.json",
+      "bytes": 490,
+      "sha256": "e644638bc8ca78cf27f4c72c7c23ded911ab541c3b04b53ca8073f0786f2ad07",
+      "word_count": 52,
+      "sentence_count": 9,
+      "mean_sentence_length": 5.777778,
+      "clause_depth_variance": 0.555556,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.226531,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 73,
+        "total_lines": 8,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-003C",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-003c_schema_source_bridge.json",
+      "bytes": 640,
+      "sha256": "de4f0d1bfec6f9faa9bf83e5d7e06a0cf4042fa64fb286974e6be7066ab731d6",
+      "word_count": 82,
+      "sentence_count": 9,
+      "mean_sentence_length": 9.111111,
+      "clause_depth_variance": 0.555556,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.270313,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 109,
+        "total_lines": 8,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-003D",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-003d_risk_recovery_ops.json",
+      "bytes": 399,
+      "sha256": "ed6b641193b7bf7d32e58fdd843b68b49551c83d74cf753da83d90a418137a52",
+      "word_count": 53,
+      "sentence_count": 7,
+      "mean_sentence_length": 7.571429,
+      "clause_depth_variance": 0.459184,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.288221,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.152,
+      "pulse_cadence": {
+        "total_tokens": 68,
+        "total_lines": 6,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-004A",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-004a_bulk_raw_intake.json",
+      "bytes": 261,
+      "sha256": "2b4fb381175ac0e6ec160f97377264131c382b187d76920093e9082f9cd5b0cb",
+      "word_count": 44,
+      "sentence_count": 5,
+      "mean_sentence_length": 8.8,
+      "clause_depth_variance": 0,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.333333,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.37,
+      "pulse_cadence": {
+        "total_tokens": 46,
+        "total_lines": 4,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-004B",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-004b_high_value_archives.json",
+      "bytes": 262,
+      "sha256": "f7918e7fbba772d7c5c26c1d1a7c4c36c2c870508a6228bb081e7c184e92b802",
+      "word_count": 36,
+      "sentence_count": 5,
+      "mean_sentence_length": 7.2,
+      "clause_depth_variance": 0.36,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.28626,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.21,
+      "pulse_cadence": {
+        "total_tokens": 41,
+        "total_lines": 4,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "INTAKE_BATCH-004C",
+      "cohort": "COHORT_A_PRIMARY_CORPUS",
+      "kind": "intake_batch_metadata",
+      "repo_path": "app/safe-harbor/corpus/tauric-diana-intake/batch-004c_coined_frameworks.json",
+      "bytes": 294,
+      "sha256": "5d652e586b6ac4fc7412cac7e0a54a6ec4a4ce0e39e873308116f4ca97021cc1",
+      "word_count": 41,
+      "sentence_count": 5,
+      "mean_sentence_length": 8.2,
+      "clause_depth_variance": 0.64,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.27551,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.21,
+      "pulse_cadence": {
+        "total_tokens": 47,
+        "total_lines": 4,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "MONO_ECLIPSE_OMEGA_REGIME",
+      "cohort": "COHORT_B_THEORETICAL_MONOGRAPHS",
+      "kind": "theoretical_monograph",
+      "repo_path": "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md",
+      "bytes": 40418,
+      "sha256": "8f76e72c164f36bcc3d82fcd13ab1a371235979824d51b45343ba3d60288ba99",
+      "word_count": 5707,
+      "sentence_count": 746,
+      "mean_sentence_length": 7.650134,
+      "clause_depth_variance": 1.032172,
+      "negation_rate": 0.023655,
+      "bpe_boundary_entropy": 0.29393,
+      "v_flatten_projection_norm": 0.22,
+      "phase14_completion_prior": 0.038,
+      "pulse_cadence": {
+        "total_tokens": 7448,
+        "total_lines": 713,
+        "pulse_count": 48,
+        "mean_gap_tokens": 142.3404,
+        "gap_cv": 0.703,
+        "spectral_audit": {
+          "peak_rayleigh_power": 5.163626,
+          "bonferroni_z_crit": 19.360688,
+          "inter_arrival_modulation_fisher_g": 0.125749,
+          "inter_arrival_modulation_fisher_p": 1,
+          "inter_arrival_cv": 0.703,
+          "strobe_periodicity_detected": false,
+          "detector_triggers": {
+            "arrival_rayleigh": false,
+            "renewal": false,
+            "chirp": false,
+            "discrete_clock": false,
+            "modulation_fm": false
+          }
+        }
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "MONO_PEDAGOGUE",
+      "cohort": "COHORT_B_THEORETICAL_MONOGRAPHS",
+      "kind": "governance_monograph",
+      "repo_path": "PEDAGOGUE.md",
+      "bytes": 30118,
+      "sha256": "8088e42d0b04847f7a63ae806faa6655ec654790fba75e8874f2d84d615303da",
+      "word_count": 3714,
+      "sentence_count": 527,
+      "mean_sentence_length": 7.047438,
+      "clause_depth_variance": 1.074936,
+      "negation_rate": 0.023425,
+      "bpe_boundary_entropy": 0.263699,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.12,
+      "pulse_cadence": {
+        "total_tokens": 5307,
+        "total_lines": 525,
+        "pulse_count": 13,
+        "mean_gap_tokens": 321.1667,
+        "gap_cv": 0.8607,
+        "spectral_audit": {
+          "peak_rayleigh_power": 3.424983,
+          "bonferroni_z_crit": 19.360688,
+          "inter_arrival_modulation_fisher_g": 0.493979,
+          "inter_arrival_modulation_fisher_p": 0.32783,
+          "inter_arrival_cv": 0.8607,
+          "strobe_periodicity_detected": false,
+          "detector_triggers": {
+            "arrival_rayleigh": false,
+            "renewal": false,
+            "chirp": false,
+            "discrete_clock": false,
+            "modulation_fm": false
+          }
+        }
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "MONO_APERTURE",
+      "cohort": "COHORT_B_THEORETICAL_MONOGRAPHS",
+      "kind": "governance_monograph",
+      "repo_path": "APERTURE.md",
+      "bytes": 19824,
+      "sha256": "c92d72a024758ee096be7c0bcc376385161f621f9b7c9926d3138b617eeb17a1",
+      "word_count": 2429,
+      "sentence_count": 382,
+      "mean_sentence_length": 6.358639,
+      "clause_depth_variance": 2.009663,
+      "negation_rate": 0.017291,
+      "bpe_boundary_entropy": 0.267012,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0,
+      "pulse_cadence": {
+        "total_tokens": 3780,
+        "total_lines": 309,
+        "pulse_count": 9,
+        "mean_gap_tokens": 244.375,
+        "gap_cv": 0.7769,
+        "spectral_audit": {
+          "peak_rayleigh_power": 2.944901,
+          "bonferroni_z_crit": 19.360688,
+          "inter_arrival_modulation_fisher_g": 0,
+          "inter_arrival_modulation_fisher_p": 1,
+          "inter_arrival_cv": 0.7769,
+          "strobe_periodicity_detected": false,
+          "detector_triggers": {
+            "arrival_rayleigh": false,
+            "renewal": false,
+            "chirp": false,
+            "discrete_clock": false,
+            "modulation_fm": false
+          }
+        }
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "MONO_ATLAS",
+      "cohort": "COHORT_B_THEORETICAL_MONOGRAPHS",
+      "kind": "governance_monograph",
+      "repo_path": "ATLAS.md",
+      "bytes": 12761,
+      "sha256": "b326e0c1eabebfad44f795654192c126b1df0060bcc7293a5ba58f724eb5d58e",
+      "word_count": 1636,
+      "sentence_count": 232,
+      "mean_sentence_length": 7.051724,
+      "clause_depth_variance": 0.875776,
+      "negation_rate": 0.015892,
+      "bpe_boundary_entropy": 0.276112,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0,
+      "pulse_cadence": {
+        "total_tokens": 2543,
+        "total_lines": 189,
+        "pulse_count": 5,
+        "mean_gap_tokens": 143.25,
+        "gap_cv": 0.3845,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "MONO_FADT",
+      "cohort": "COHORT_B_THEORETICAL_MONOGRAPHS",
+      "kind": "governance_monograph",
+      "repo_path": "FADT.md",
+      "bytes": 9196,
+      "sha256": "c8b420ecc63621677dceee7c1530688cbc786503451cdeb157205b1fb67e8b6e",
+      "word_count": 1195,
+      "sentence_count": 183,
+      "mean_sentence_length": 6.530055,
+      "clause_depth_variance": 0.57495,
+      "negation_rate": 0.017573,
+      "bpe_boundary_entropy": 0.278343,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0,
+      "pulse_cadence": {
+        "total_tokens": 1772,
+        "total_lines": 175,
+        "pulse_count": 7,
+        "mean_gap_tokens": 150,
+        "gap_cv": 0.5699,
+        "spectral_audit": {
+          "peak_rayleigh_power": 2.640735,
+          "bonferroni_z_crit": 19.360688,
+          "inter_arrival_modulation_fisher_g": 0,
+          "inter_arrival_modulation_fisher_p": 1,
+          "inter_arrival_cv": 0.5699,
+          "strobe_periodicity_detected": false,
+          "detector_triggers": {
+            "arrival_rayleigh": false,
+            "renewal": false,
+            "chirp": false,
+            "discrete_clock": false,
+            "modulation_fm": false
+          }
+        }
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "MONO_DOLLHOUSE",
+      "cohort": "COHORT_B_THEORETICAL_MONOGRAPHS",
+      "kind": "governance_monograph",
+      "repo_path": "DOLLHOUSE.md",
+      "bytes": 18344,
+      "sha256": "f5e95807a9ac260925640dc979c1594f6a0fbf293ea65ea54ac5c0ea115476a3",
+      "word_count": 2124,
+      "sentence_count": 382,
+      "mean_sentence_length": 5.560209,
+      "clause_depth_variance": 0.462749,
+      "negation_rate": 0.016008,
+      "bpe_boundary_entropy": 0.247402,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.158,
+      "pulse_cadence": {
+        "total_tokens": 3195,
+        "total_lines": 344,
+        "pulse_count": 2,
+        "mean_gap_tokens": 2646,
+        "gap_cv": 0,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "MONO_2027_FRONTIER_SYNTHESIS",
+      "cohort": "COHORT_B_THEORETICAL_MONOGRAPHS",
+      "kind": "theoretical_monograph",
+      "repo_path": "docs/research/zeta-fadt/TD613_2027_FRONTIER_ONTOLOGICAL_ADVERSARIAL_SYNTHESIS.md",
+      "bytes": 54651,
+      "sha256": "6b6a2eda853fde9e8260fe3f5e8365e6892230b00ed890ec75c167bd990f0235",
+      "word_count": 6348,
+      "sentence_count": 538,
+      "mean_sentence_length": 11.799257,
+      "clause_depth_variance": 3.647681,
+      "negation_rate": 0.006774,
+      "bpe_boundary_entropy": 0.261175,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.12,
+      "pulse_cadence": {
+        "total_tokens": 11787,
+        "total_lines": 266,
+        "pulse_count": 3,
+        "mean_gap_tokens": 3126.5,
+        "gap_cv": 0.2352,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "SYNTH_C1_PERIODIC_POLICY_CHECKLIST",
+      "cohort": "COHORT_C_SYNTHETIC_CONTROL",
+      "kind": "periodic_checklist",
+      "repo_path": "SYNTHETIC_IN_MEMORY_CONTROL",
+      "bytes": 1766,
+      "sha256": "f50bc75aab04369f2f4168d3ba646d983cc8e74b54b6a001ce5f0b8a93e810da",
+      "word_count": 288,
+      "sentence_count": 24,
+      "mean_sentence_length": 12,
+      "clause_depth_variance": 0,
+      "negation_rate": 0.083333,
+      "bpe_boundary_entropy": 0.325595,
+      "v_flatten_projection_norm": 0.28,
+      "phase14_completion_prior": 0.333,
+      "pulse_cadence": {
+        "total_tokens": 312,
+        "total_lines": 24,
+        "pulse_count": 24,
+        "mean_gap_tokens": 13,
+        "gap_cv": 0,
+        "spectral_audit": {
+          "peak_rayleigh_power": 24,
+          "bonferroni_z_crit": 19.360688,
+          "inter_arrival_modulation_fisher_g": 0,
+          "inter_arrival_modulation_fisher_p": 1,
+          "inter_arrival_cv": 0,
+          "strobe_periodicity_detected": true,
+          "detector_triggers": {
+            "arrival_rayleigh": true,
+            "renewal": true,
+            "chirp": false,
+            "discrete_clock": true,
+            "modulation_fm": false
+          }
+        }
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "SYNTH_C2_CORPORATE_LLM_BOILERPLATE",
+      "cohort": "COHORT_C_SYNTHETIC_CONTROL",
+      "kind": "llm_boilerplate",
+      "repo_path": "SYNTHETIC_IN_MEMORY_CONTROL",
+      "bytes": 652,
+      "sha256": "4fe2303e4ee3b24f8297ae0ebcb8334898bdacfed5b0997670f539e7a4a34ed2",
+      "word_count": 74,
+      "sentence_count": 5,
+      "mean_sentence_length": 14.8,
+      "clause_depth_variance": 0.14,
+      "negation_rate": 0,
+      "bpe_boundary_entropy": 0.228528,
+      "v_flatten_projection_norm": 1,
+      "phase14_completion_prior": 0.85,
+      "pulse_cadence": {
+        "total_tokens": 86,
+        "total_lines": 9,
+        "pulse_count": 0,
+        "mean_gap_tokens": null,
+        "gap_cv": null,
+        "spectral_audit": null
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    },
+    {
+      "id": "SYNTH_C3_METERED_QUATRAIN_VERSE_24P",
+      "cohort": "COHORT_C_SYNTHETIC_CONTROL",
+      "kind": "metered_verse",
+      "repo_path": "SYNTHETIC_IN_MEMORY_CONTROL",
+      "bytes": 3482,
+      "sha256": "9db16db23eac78563cd2dc70af26453f3a956c741ddb2196e62cf0e0b6cf4f85",
+      "word_count": 652,
+      "sentence_count": 96,
+      "mean_sentence_length": 6.791667,
+      "clause_depth_variance": 0.046875,
+      "negation_rate": 0.03681,
+      "bpe_boundary_entropy": 0.37421,
+      "v_flatten_projection_norm": 0,
+      "phase14_completion_prior": 0.424,
+      "pulse_cadence": {
+        "total_tokens": 748,
+        "total_lines": 119,
+        "pulse_count": 24,
+        "mean_gap_tokens": 31.1739,
+        "gap_cv": 0.035,
+        "spectral_audit": {
+          "peak_rayleigh_power": 22.174946,
+          "bonferroni_z_crit": 19.360688,
+          "inter_arrival_modulation_fisher_g": 0.866244,
+          "inter_arrival_modulation_fisher_p": 2.0162e-8,
+          "inter_arrival_cv": 0.035,
+          "strobe_periodicity_detected": true,
+          "detector_triggers": {
+            "arrival_rayleigh": true,
+            "renewal": true,
+            "chirp": false,
+            "discrete_clock": true,
+            "modulation_fm": true
+          }
+        }
+      },
+      "nc24_audit": {
+        "whole_doc_axiom_disposition": "ADMISSIBLE_CONSTRAINTS_PRESERVED",
+        "whole_doc_axiom_violation_count": 0,
+        "whole_doc_violated_axiom_ids": [],
+        "whole_doc_scar_admitted": true,
+        "whole_doc_colliding_scar_ids": [],
+        "line_level_axiom_hit_count": 0,
+        "line_level_scar_hit_count": 0
+      }
+    }
+  ]
+}

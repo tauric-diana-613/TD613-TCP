@@ -61,6 +61,36 @@ for (const handler of pythonHandlers) {
 baselineProjection.functions['api/dome-world-engine.py'].excludeFiles =
   'packages/dome_world_exact/{bridge,fixtures,schemas,tests,verification}/**';
 for (const handler of pythonHandlers.slice(1)) delete baselineProjection.functions[handler].excludeFiles;
+// Recon Salon intentionally de-published from public td613.com via fail-closed HTTP 410 Gone
+// rewrites (preserving all source files in Git and strictly keeping 11/11 Vercel functions).
+const reconSalonDepublishRoutes = [
+  { source: '/wild-field/recon-salon', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/wild-field/recon-salon/', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/wild-field/recon-salon/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/app/wild-field/recon-salon', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/app/wild-field/recon-salon/', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/app/wild-field/recon-salon/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/wild-field/reconstruction-lab', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/wild-field/reconstruction-lab/', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/wild-field/reconstruction-lab/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/app/wild-field/reconstruction-lab/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/engine/recon-salon-v3/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/app/engine/recon-salon-v3/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/engine/reconstruction-lab/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+  { source: '/app/engine/reconstruction-lab/(.*)', destination: '/api/khonapolit?operation=recon-salon-depublished' },
+];
+const reconDepublishSources = new Set(reconSalonDepublishRoutes.map((entry) => entry.source));
+const directoryIndex = config.rewrites.findIndex(({ source }) => source === '/wild-field/');
+assert.ok(directoryIndex >= reconSalonDepublishRoutes.length, 'Recon Salon de-publication rewrites must precede /wild-field/');
+assert.deepEqual(
+  config.rewrites.slice(directoryIndex - reconSalonDepublishRoutes.length, directoryIndex),
+  reconSalonDepublishRoutes,
+  'Recon Salon de-publication rewrites must match the exact reviewed 410 Gone rules',
+);
+for (const route of reconSalonDepublishRoutes) {
+  assert.equal(config.rewrites.filter((entry) => entry.source === route.source).length, 1, 'de-publication rewrite must occur once: ' + route.source);
+}
+baselineProjection.rewrites = baselineProjection.rewrites.filter(({ source }) => !reconDepublishSources.has(source));
 // The Wild Field directory serves one exact static index. Preserve the
 // baseline comparison for every remaining rewrite and verify its redirect.
 const wildFieldDirectory = {
@@ -72,7 +102,6 @@ assert.deepEqual(config.redirects.filter(({ source }) => source === '/wild-field
 ], 'the directory redirect must use the exact trailing-slash URL');
 assert.deepEqual(config.rewrites.filter(({ source }) => source === wildFieldDirectory.source),
   [wildFieldDirectory], 'the directory URL must serve only the static Wild Field index');
-const directoryIndex = config.rewrites.findIndex(({ source }) => source === wildFieldDirectory.source);
 const staticExhibitIndex = config.rewrites.findIndex(({ source }) => source === '/wild-field/the-same-floor-twice');
 assert.equal(directoryIndex + 1, staticExhibitIndex, 'the directory rewrite must precede the static exhibit routes');
 baselineProjection.rewrites = baselineProjection.rewrites.filter(({ source }) => source !== wildFieldDirectory.source);

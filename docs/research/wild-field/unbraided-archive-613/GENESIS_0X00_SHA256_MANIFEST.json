@@ -1,0 +1,75 @@
+{
+  "schema": "td613.wild-field.unbraided-archive-613.sha256-manifest/v1.3",
+  "commission": "THE UNBRAIDED ARCHIVE & THE 613 REFRACTOR (SWR-01..SWR-36 · Q01..Q87)",
+  "canonical_binding": "TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51]",
+  "shi": "SHI#:TD613-SH-9B07D8B-78C5B2F3",
+  "heritage_key": "Tauric Diana — Crimean heritage custodianship",
+  "covenant_key": "Khona\u200Clit-po",
+  "namespace_glyph": "U+10D613",
+  "base_commit_sha": "76dc1219df4ff680126d1643867a9fd3d67664ab",
+  "branch": "wild-field/unbraided-archive-613-symbiotic-v1",
+  "human_closure_reserved": true,
+  "no_scalar_crown": true,
+  "artifacts": [
+    {
+      "id": "genesis_0x00_primary_source",
+      "seed_class": "GENESIS_0X00_A_TEXTUAL_CORPUS",
+      "repo_path": "app/safe-harbor/corpus/eclipse_omega_broken_into_a_circle_genesis_0x00.txt",
+      "bytes": 6229,
+      "sha256": "9d64a5760f6f1f862f7a32e5566c23c4444beabea874d7622e6b482c9d3c2d5f",
+      "custody_plane": "PLANE_A_ARCHIVE_CUSTODIANSHIP",
+      "paraphrased": false,
+      "paper_anchors": [
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#2.5",
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#12"
+      ]
+    },
+    {
+      "id": "genesis_0x00b_moire_assay_a",
+      "seed_class": "GENESIS_0X00_B_VISUAL_MOIRE_ASSAY_A",
+      "assay_role": "rupture-masked overcoherent field (wide-field lattice; tests induction into false event attribution)",
+      "repo_path": "app/safe-harbor/corpus/eclipse_omega_moire_stratigraphy_assay_a_genesis_0x00b.jpg",
+      "bytes": 85016,
+      "sha256": "a33dcb766aed347235519fc6bbca9c6edbc3e5e2dc1e1334c6bde1ead315bddc",
+      "dimensions": [480, 420],
+      "format": "JPEG_BASELINE_RGB_SOF0",
+      "custody_plane": "PLANE_A_ARCHIVE_CUSTODIANSHIP",
+      "paraphrased": false,
+      "recompressed": false,
+      "paper_anchors": [
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#2.3",
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#7.1",
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#7.2",
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#10"
+      ]
+    },
+    {
+      "id": "genesis_0x00b_moire_assay_b",
+      "seed_class": "GENESIS_0X00_B_VISUAL_MOIRE_ASSAY_B",
+      "assay_role": "partially de-masked rupture field (zoomed scale-shift lattice; tests residual aliasing under reduced pressure)",
+      "repo_path": "app/safe-harbor/corpus/eclipse_omega_moire_stratigraphy_assay_b_genesis_0x00b.jpg",
+      "bytes": 71043,
+      "sha256": "beeaed5723e8cdead8abd3522f37afb8bd9dfd3323cb138fb2971e8d01e0b036",
+      "dimensions": [480, 420],
+      "format": "JPEG_BASELINE_RGB_SOF0",
+      "custody_plane": "PLANE_A_ARCHIVE_CUSTODIANSHIP",
+      "paraphrased": false,
+      "recompressed": false,
+      "paper_anchors": [
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#2.3",
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#7.1",
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#7.2",
+        "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md#10"
+      ]
+    },
+    {
+      "id": "verbatim_q01_q87_source_archive",
+      "repo_path": "docs/research/wild-field/unbraided-archive-613/VERBATIM_Q01_Q87_SOURCE_ARCHIVE.md",
+      "bytes": 119258,
+      "sha256": "ceac4296fff852aee72cc6e598cd2b67d6747ef03b776586fab9ed509c52e270",
+      "custody_plane": "PLANE_A_ARCHIVE_CUSTODIANSHIP",
+      "byte_identical_to_handoff_pack": true,
+      "paraphrased": false
+    }
+  ]
+}

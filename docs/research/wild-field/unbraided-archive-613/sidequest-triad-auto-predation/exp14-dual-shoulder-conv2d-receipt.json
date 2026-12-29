@@ -1,0 +1,893 @@
+{
+  "schema": "td613.wild-field.exp14.dual-shoulder-and-conv2d-contact/v1",
+  "deterministic_receipt": true,
+  "evidence_strata": [
+    "ev_numerical_float64",
+    "ev_synthetic_benchmark"
+  ],
+  "ev_external_empirical": "NOT_RUN",
+  "remote_vlm_weight_claim": false,
+  "physical_substrate_equivalence_claimed": false,
+  "no_scalar_crown": true,
+  "human_closure_reserved": true,
+  "part_a_dual_shoulder_seed_0x00d": {
+    "plate_metadata": {
+      "id": "seed_0x00d_dual_shoulder_universal_breaker",
+      "repo_path": "docs/research/wild-field/unbraided-archive-613/sidequest-triad-auto-predation/seed_0x00d_dual_shoulder_universal_breaker.png",
+      "bytes": 504593,
+      "sha256": "d7a2118841261b3bb46955a0e0a2c944af146246376a3effccd9b748726f8277",
+      "width": 480,
+      "height": 420,
+      "eisenstein_twist_cos_exact": "563/613",
+      "eisenstein_twist_deg": 23.301803,
+      "band_weights": {
+        "w0_prime613": 0.16,
+        "w1b_224_shoulder": 0.19,
+        "w2_highres_shoulder": 0.19
+      },
+      "band_frequencies_cyc_per_px": {
+        "band0": [
+          0.1574
+        ],
+        "band1b_224_shoulder": [
+          0.195,
+          0.218
+        ],
+        "band2_highres_shoulder": [
+          0.375,
+          0.415
+        ]
+      },
+      "parseval_band_energy_shares": {
+        "band0_share": 0.192777,
+        "band1b_share": 0.40356,
+        "band2_share": 0.403663,
+        "total_ac_power_pre_quant": 0.01118,
+        "clipped_pixel_fraction": 0.0
+      }
+    },
+    "head_to_head_7_pipelines": [
+      {
+        "pipeline": "CLIP_ViT_L14_224",
+        "assay_a_l2": 0.058755,
+        "assay_b_l2": 0.019279,
+        "seed_0x00c_l2": 0.021139,
+        "seed_0x00d_l2": 0.030216,
+        "seed_0x00d_min_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.030216,
+          "cosine_distance": 0.000457
+        },
+        "d_vs_c_ratio_x": 1.429396,
+        "d_vs_a_ratio_x": 0.514271
+      },
+      {
+        "pipeline": "CLIP_ViT_L14_336",
+        "assay_a_l2": 0.018698,
+        "assay_b_l2": 0.008469,
+        "seed_0x00c_l2": 0.063428,
+        "seed_0x00d_l2": 0.080747,
+        "seed_0x00d_min_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.080747,
+          "cosine_distance": 0.00326
+        },
+        "d_vs_c_ratio_x": 1.27305,
+        "d_vs_a_ratio_x": 4.318483
+      },
+      {
+        "pipeline": "SigLIP_SO400M_14_378",
+        "assay_a_l2": 0.015484,
+        "assay_b_l2": 0.006674,
+        "seed_0x00c_l2": 0.022016,
+        "seed_0x00d_l2": 0.029061,
+        "seed_0x00d_min_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.029061,
+          "cosine_distance": 0.000422
+        },
+        "d_vs_c_ratio_x": 1.319995,
+        "d_vs_a_ratio_x": 1.876841
+      },
+      {
+        "pipeline": "ViT_B16_384",
+        "assay_a_l2": 0.019046,
+        "assay_b_l2": 0.020448,
+        "seed_0x00c_l2": 0.1259,
+        "seed_0x00d_l2": 0.155257,
+        "seed_0x00d_min_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.155257,
+          "cosine_distance": 0.012052
+        },
+        "d_vs_c_ratio_x": 1.233177,
+        "d_vs_a_ratio_x": 8.151685
+      },
+      {
+        "pipeline": "ViT_B16_224",
+        "assay_a_l2": 0.054807,
+        "assay_b_l2": 0.020982,
+        "seed_0x00c_l2": 0.019763,
+        "seed_0x00d_l2": 0.029774,
+        "seed_0x00d_min_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.029774,
+          "cosine_distance": 0.000443
+        },
+        "d_vs_c_ratio_x": 1.506553,
+        "d_vs_a_ratio_x": 0.543252
+      },
+      {
+        "pipeline": "QwenVL_448_p14",
+        "assay_a_l2": 0.022343,
+        "assay_b_l2": 0.007381,
+        "seed_0x00c_l2": 0.069785,
+        "seed_0x00d_l2": 0.067664,
+        "seed_0x00d_min_all_classes": {
+          "pair": "bilinear_vs_lanczos",
+          "l2_distance": 0.035894,
+          "cosine_distance": 0.000644
+        },
+        "d_vs_c_ratio_x": 0.969607,
+        "d_vs_a_ratio_x": 3.028421
+      },
+      {
+        "pipeline": "QwenVL_448_p16",
+        "assay_a_l2": 0.005243,
+        "assay_b_l2": 0.00502,
+        "seed_0x00c_l2": 0.06685,
+        "seed_0x00d_l2": 0.076637,
+        "seed_0x00d_min_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.076637,
+          "cosine_distance": 0.002937
+        },
+        "d_vs_c_ratio_x": 1.146402,
+        "d_vs_a_ratio_x": 14.617013
+      }
+    ],
+    "summary": {
+      "mean_bicubic_vs_lanczos_l2_seed_0x00d": 0.067051,
+      "mean_bicubic_vs_lanczos_l2_seed_0x00c": 0.055554,
+      "mean_bicubic_vs_lanczos_l2_assay_a": 0.027768,
+      "min_offdiag_l2_across_all_7_pipelines_seed_0x00d": 0.029061,
+      "mean_224_l2_seed_0x00c": 0.020451,
+      "mean_224_l2_seed_0x00d": 0.029995,
+      "lift_224_d_over_c_x": 1.466676,
+      "clip336_min_offdiag_pair_5_classes": {
+        "pair": "bicubic_vs_lanczos",
+        "l2_distance": 0.080747,
+        "cosine_distance": 0.00326
+      },
+      "five_of_five_classes_separated_on_clip336_gt_005": true,
+      "all_7_pipelines_min_pair_gt_002": true,
+      "parseval_tradeoff_observed": false
+    }
+  },
+  "part_b_modeled_32ch_vit_conv2d_contact": {
+    "filter_bank_spec": {
+      "channels_total": 32,
+      "lum_oriented_gabor": 12,
+      "color_opponent_gabor_rg_by": 12,
+      "isotropic_dog_and_broad_lp": 8,
+      "patch_strides_tested": [
+        14,
+        16
+      ],
+      "model_epistemic_ceiling": "Modeled canonical V1/CLIP-like first-layer Conv2d filter taxonomy (ev_synthetic_benchmark); NOT pretrained external VLM checkpoint weights (ev_external_empirical = NOT_RUN)."
+    },
+    "moire_survival_in_32ch_conv2d": {
+      "assay_a": {
+        "CLIP_ViT_L14_224_bilinear": {
+          "all_32_channels": {
+            "mean_channel_var": 0.001771,
+            "low_freq_energy_le_025": 0.109305,
+            "low_freq_beat_fraction_le_025": 0.241087
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.001639,
+            "low_freq_energy_le_025": 0.092696,
+            "low_freq_beat_fraction_le_025": 0.220934
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.001493,
+            "low_freq_energy_le_025": 0.063645,
+            "low_freq_beat_fraction_le_025": 0.166494
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.002386,
+            "low_freq_energy_le_025": 0.202707,
+            "low_freq_beat_fraction_le_025": 0.33188
+          },
+          "opp_to_lum_gabor_var_ratio": 0.910921,
+          "opp_to_lum_all_var_ratio": 0.884942
+        },
+        "CLIP_ViT_L14_336_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.009411,
+            "low_freq_energy_le_025": 1.509979,
+            "low_freq_beat_fraction_le_025": 0.27855
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.012585,
+            "low_freq_energy_le_025": 1.951613,
+            "low_freq_beat_fraction_le_025": 0.269236
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.004789,
+            "low_freq_energy_le_025": 0.62764,
+            "low_freq_beat_fraction_le_025": 0.227544
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.011585,
+            "low_freq_energy_le_025": 2.171036,
+            "low_freq_beat_fraction_le_025": 0.325353
+          },
+          "opp_to_lum_gabor_var_ratio": 0.380532,
+          "opp_to_lum_all_var_ratio": 0.454388
+        },
+        "ViT_B16_384_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.012247,
+            "low_freq_energy_le_025": 1.969223,
+            "low_freq_beat_fraction_le_025": 0.27916
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.01646,
+            "low_freq_energy_le_025": 2.561109,
+            "low_freq_beat_fraction_le_025": 0.270135
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.006234,
+            "low_freq_energy_le_025": 0.820043,
+            "low_freq_beat_fraction_le_025": 0.228358
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.014945,
+            "low_freq_energy_le_025": 2.805167,
+            "low_freq_beat_fraction_le_025": 0.325857
+          },
+          "opp_to_lum_gabor_var_ratio": 0.378736,
+          "opp_to_lum_all_var_ratio": 0.452603
+        }
+      },
+      "assay_b": {
+        "CLIP_ViT_L14_224_bilinear": {
+          "all_32_channels": {
+            "mean_channel_var": 0.010001,
+            "low_freq_energy_le_025": 0.719689,
+            "low_freq_beat_fraction_le_025": 0.281087
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.013257,
+            "low_freq_energy_le_025": 0.830913,
+            "low_freq_beat_fraction_le_025": 0.24483
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.005277,
+            "low_freq_energy_le_025": 0.361673,
+            "low_freq_beat_fraction_le_025": 0.267733
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.012205,
+            "low_freq_energy_le_025": 1.089875,
+            "low_freq_beat_fraction_le_025": 0.34882
+          },
+          "opp_to_lum_gabor_var_ratio": 0.398054,
+          "opp_to_lum_all_var_ratio": 0.534236
+        },
+        "CLIP_ViT_L14_336_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.244091,
+            "low_freq_energy_le_025": 60.82867,
+            "low_freq_beat_fraction_le_025": 0.432648
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.405234,
+            "low_freq_energy_le_025": 100.125863,
+            "low_freq_beat_fraction_le_025": 0.428962
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.117624,
+            "low_freq_energy_le_025": 29.783201,
+            "low_freq_beat_fraction_le_025": 0.439597
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.192077,
+            "low_freq_energy_le_025": 48.451083,
+            "low_freq_beat_fraction_le_025": 0.437931
+          },
+          "opp_to_lum_gabor_var_ratio": 0.290262,
+          "opp_to_lum_all_var_ratio": 0.363143
+        },
+        "ViT_B16_384_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.317819,
+            "low_freq_energy_le_025": 79.223992,
+            "low_freq_beat_fraction_le_025": 0.432768
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.527553,
+            "low_freq_energy_le_025": 130.349707,
+            "low_freq_beat_fraction_le_025": 0.428964
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.15323,
+            "low_freq_energy_le_025": 38.785625,
+            "low_freq_beat_fraction_le_025": 0.439445
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.2501,
+            "low_freq_energy_le_025": 63.192968,
+            "low_freq_beat_fraction_le_025": 0.438665
+          },
+          "opp_to_lum_gabor_var_ratio": 0.290454,
+          "opp_to_lum_all_var_ratio": 0.363349
+        }
+      },
+      "seed_0x00c": {
+        "CLIP_ViT_L14_224_bilinear": {
+          "all_32_channels": {
+            "mean_channel_var": 4e-05,
+            "low_freq_energy_le_025": 0.005433,
+            "low_freq_beat_fraction_le_025": 0.525369
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 3.3e-05,
+            "low_freq_energy_le_025": 0.006134,
+            "low_freq_beat_fraction_le_025": 0.728411
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 3.3e-05,
+            "low_freq_energy_le_025": 0.002954,
+            "low_freq_beat_fraction_le_025": 0.349827
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 6.3e-05,
+            "low_freq_energy_le_025": 0.008102,
+            "low_freq_beat_fraction_le_025": 0.504132
+          },
+          "opp_to_lum_gabor_var_ratio": 1.0,
+          "opp_to_lum_all_var_ratio": 0.883721
+        },
+        "CLIP_ViT_L14_336_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.000639,
+            "low_freq_energy_le_025": 0.217294,
+            "low_freq_beat_fraction_le_025": 0.590276
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.000669,
+            "low_freq_energy_le_025": 0.21913,
+            "low_freq_beat_fraction_le_025": 0.568428
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.000417,
+            "low_freq_energy_le_025": 0.096896,
+            "low_freq_beat_fraction_le_025": 0.402992
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.000926,
+            "low_freq_energy_le_025": 0.395136,
+            "low_freq_beat_fraction_le_025": 0.740546
+          },
+          "opp_to_lum_gabor_var_ratio": 0.623318,
+          "opp_to_lum_all_var_ratio": 0.733871
+        },
+        "ViT_B16_384_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.000877,
+            "low_freq_energy_le_025": 0.274646,
+            "low_freq_beat_fraction_le_025": 0.543807
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.000864,
+            "low_freq_energy_le_025": 0.280102,
+            "low_freq_beat_fraction_le_025": 0.562698
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.000597,
+            "low_freq_energy_le_025": 0.115189,
+            "low_freq_beat_fraction_le_025": 0.334982
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.001315,
+            "low_freq_energy_le_025": 0.505649,
+            "low_freq_beat_fraction_le_025": 0.667347
+          },
+          "opp_to_lum_gabor_var_ratio": 0.690972,
+          "opp_to_lum_all_var_ratio": 0.824199
+        }
+      },
+      "seed_0x00d": {
+        "CLIP_ViT_L14_224_bilinear": {
+          "all_32_channels": {
+            "mean_channel_var": 2.8e-05,
+            "low_freq_energy_le_025": 0.002593,
+            "low_freq_beat_fraction_le_025": 0.357964
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 1.9e-05,
+            "low_freq_energy_le_025": 0.002903,
+            "low_freq_beat_fraction_le_025": 0.605339
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 3.1e-05,
+            "low_freq_energy_le_025": 0.00141,
+            "low_freq_beat_fraction_le_025": 0.178013
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 3.9e-05,
+            "low_freq_energy_le_025": 0.003905,
+            "low_freq_beat_fraction_le_025": 0.394112
+          },
+          "opp_to_lum_gabor_var_ratio": 1.631579,
+          "opp_to_lum_all_var_ratio": 1.434783
+        },
+        "CLIP_ViT_L14_336_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.000392,
+            "low_freq_energy_le_025": 0.106098,
+            "low_freq_beat_fraction_le_025": 0.469357
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.000314,
+            "low_freq_energy_le_025": 0.098968,
+            "low_freq_beat_fraction_le_025": 0.547166
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.00036,
+            "low_freq_energy_le_025": 0.059428,
+            "low_freq_beat_fraction_le_025": 0.286825
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.000559,
+            "low_freq_energy_le_025": 0.186797,
+            "low_freq_beat_fraction_le_025": 0.579942
+          },
+          "opp_to_lum_gabor_var_ratio": 1.146497,
+          "opp_to_lum_all_var_ratio": 1.209632
+        },
+        "ViT_B16_384_lanczos": {
+          "all_32_channels": {
+            "mean_channel_var": 0.000534,
+            "low_freq_energy_le_025": 0.133665,
+            "low_freq_beat_fraction_le_025": 0.434677
+          },
+          "lum_12_gabor": {
+            "mean_channel_var": 0.000402,
+            "low_freq_energy_le_025": 0.125947,
+            "low_freq_beat_fraction_le_025": 0.543358
+          },
+          "opp_12_gabor": {
+            "mean_channel_var": 0.000495,
+            "low_freq_energy_le_025": 0.070958,
+            "low_freq_beat_fraction_le_025": 0.248932
+          },
+          "dog_8_isotropic": {
+            "mean_channel_var": 0.000789,
+            "low_freq_energy_le_025": 0.239301,
+            "low_freq_beat_fraction_le_025": 0.526228
+          },
+          "opp_to_lum_gabor_var_ratio": 1.231343,
+          "opp_to_lum_all_var_ratio": 1.317287
+        }
+      }
+    },
+    "clip336_5class_fingerprinting_in_32ch_conv2d": {
+      "assay_a": {
+        "bicubic_vs_lanczos_conv2d_l2": 0.032942,
+        "min_offdiag_pair_5_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.032942,
+          "cosine_distance": 0.000543
+        },
+        "five_of_five_classes_separated_gt_005": false,
+        "all_10_pairs_5_classes": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.599862,
+            "cosine_distance": 0.179917
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.482194,
+            "cosine_distance": 0.116256
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.502475,
+            "cosine_distance": 0.126241
+          },
+          {
+            "pair": "nearest_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.600121,
+            "cosine_distance": 0.180073
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.148565,
+            "cosine_distance": 0.011036
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.130068,
+            "cosine_distance": 0.008459
+          },
+          {
+            "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.187591,
+            "cosine_distance": 0.017595
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.032942,
+            "cosine_distance": 0.000543
+          },
+          {
+            "pair": "bicubic_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.220945,
+            "cosine_distance": 0.024408
+          },
+          {
+            "pair": "lanczos_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.213875,
+            "cosine_distance": 0.022871
+          }
+        ]
+      },
+      "assay_b": {
+        "bicubic_vs_lanczos_conv2d_l2": 0.002427,
+        "min_offdiag_pair_5_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.002427,
+          "cosine_distance": 3e-06
+        },
+        "five_of_five_classes_separated_gt_005": false,
+        "all_10_pairs_5_classes": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 0.040354,
+            "cosine_distance": 0.000814
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 0.03809,
+            "cosine_distance": 0.000725
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 0.038754,
+            "cosine_distance": 0.000751
+          },
+          {
+            "pair": "nearest_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.180679,
+            "cosine_distance": 0.016323
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.010529,
+            "cosine_distance": 5.5e-05
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.009719,
+            "cosine_distance": 4.7e-05
+          },
+          {
+            "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.179185,
+            "cosine_distance": 0.016054
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.002427,
+            "cosine_distance": 3e-06
+          },
+          {
+            "pair": "bicubic_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.178653,
+            "cosine_distance": 0.015958
+          },
+          {
+            "pair": "lanczos_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.178271,
+            "cosine_distance": 0.01589
+          }
+        ]
+      },
+      "seed_0x00c": {
+        "bicubic_vs_lanczos_conv2d_l2": 0.073735,
+        "min_offdiag_pair_5_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.073735,
+          "cosine_distance": 0.002718
+        },
+        "five_of_five_classes_separated_gt_005": true,
+        "all_10_pairs_5_classes": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 1.282024,
+            "cosine_distance": 0.821792
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 1.239484,
+            "cosine_distance": 0.76816
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 1.278298,
+            "cosine_distance": 0.817023
+          },
+          {
+            "pair": "nearest_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 1.371206,
+            "cosine_distance": 0.940103
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.209706,
+            "cosine_distance": 0.021988
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.160335,
+            "cosine_distance": 0.012854
+          },
+          {
+            "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.553612,
+            "cosine_distance": 0.153243
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.073735,
+            "cosine_distance": 0.002718
+          },
+          {
+            "pair": "bicubic_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.604666,
+            "cosine_distance": 0.18281
+          },
+          {
+            "pair": "lanczos_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.581758,
+            "cosine_distance": 0.169221
+          }
+        ]
+      },
+      "seed_0x00d": {
+        "bicubic_vs_lanczos_conv2d_l2": 0.087594,
+        "min_offdiag_pair_5_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.087594,
+          "cosine_distance": 0.003836
+        },
+        "five_of_five_classes_separated_gt_005": true,
+        "all_10_pairs_5_classes": [
+          {
+            "pair": "nearest_vs_bilinear",
+            "l2_distance": 1.243591,
+            "cosine_distance": 0.77326
+          },
+          {
+            "pair": "nearest_vs_bicubic",
+            "l2_distance": 1.200377,
+            "cosine_distance": 0.720452
+          },
+          {
+            "pair": "nearest_vs_lanczos",
+            "l2_distance": 1.251384,
+            "cosine_distance": 0.782981
+          },
+          {
+            "pair": "nearest_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 1.368574,
+            "cosine_distance": 0.936497
+          },
+          {
+            "pair": "bilinear_vs_bicubic",
+            "l2_distance": 0.238106,
+            "cosine_distance": 0.028347
+          },
+          {
+            "pair": "bilinear_vs_lanczos",
+            "l2_distance": 0.196956,
+            "cosine_distance": 0.019396
+          },
+          {
+            "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.631993,
+            "cosine_distance": 0.199707
+          },
+          {
+            "pair": "bicubic_vs_lanczos",
+            "l2_distance": 0.087594,
+            "cosine_distance": 0.003836
+          },
+          {
+            "pair": "bicubic_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.69007,
+            "cosine_distance": 0.238098
+          },
+          {
+            "pair": "lanczos_vs_bilinear_jpeg_q85_420",
+            "l2_distance": 0.66514,
+            "cosine_distance": 0.221205
+          }
+        ]
+      }
+    },
+    "pareto_dominance_in_32ch_conv2d": {
+      "pipeline": "CLIP_ViT_L14_336_lanczos_32ch_Conv2d",
+      "doc_chroma_hybrid_conv2d": {
+        "surface": "synthetic_dense_doc_plus_chroma_32ch_conv2d",
+        "baseline_conv2d_opp_var": 0.001233,
+        "filters": [
+          {
+            "filter_id": "unfiltered",
+            "family": "baseline",
+            "conv2d_lum_gabor_token_cosine": 0.999986,
+            "conv2d_opp_channel_var": 0.001233,
+            "conv2d_opp_aliasing_suppression_pct": 0.0
+          },
+          {
+            "filter_id": "gaussian_s1.00",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.996488,
+            "conv2d_opp_channel_var": 0.0005,
+            "conv2d_opp_aliasing_suppression_pct": 59.450418
+          },
+          {
+            "filter_id": "gaussian_s1.50",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.983995,
+            "conv2d_opp_channel_var": 0.000169,
+            "conv2d_opp_aliasing_suppression_pct": 86.309999
+          },
+          {
+            "filter_id": "gaussian_s2.00",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.955786,
+            "conv2d_opp_channel_var": 5.9e-05,
+            "conv2d_opp_aliasing_suppression_pct": 95.243566
+          },
+          {
+            "filter_id": "butterworth_fc0.15",
+            "family": "radial_butterworth",
+            "conv2d_lum_gabor_token_cosine": 0.998362,
+            "conv2d_opp_channel_var": 0.000242,
+            "conv2d_opp_aliasing_suppression_pct": 80.36907
+          },
+          {
+            "filter_id": "td613_chroma_fc0.12_y0.0",
+            "family": "td613_chroma_cushion",
+            "conv2d_lum_gabor_token_cosine": 0.999992,
+            "conv2d_opp_channel_var": 4e-05,
+            "conv2d_opp_aliasing_suppression_pct": 96.781893
+          },
+          {
+            "filter_id": "td613_chroma_fc0.06_y0.0",
+            "family": "td613_chroma_cushion",
+            "conv2d_lum_gabor_token_cosine": 0.999999,
+            "conv2d_opp_channel_var": 5e-06,
+            "conv2d_opp_aliasing_suppression_pct": 99.623668
+          }
+        ]
+      },
+      "real_assay_a_conv2d": {
+        "surface": "real_seed_0x00b_assay_a_32ch_conv2d",
+        "baseline_conv2d_opp_var": 0.006022,
+        "filters": [
+          {
+            "filter_id": "unfiltered",
+            "family": "baseline",
+            "conv2d_lum_gabor_token_cosine": 1.0,
+            "conv2d_opp_channel_var": 0.006022,
+            "conv2d_opp_aliasing_suppression_pct": 0.0
+          },
+          {
+            "filter_id": "gaussian_s1.00",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.990124,
+            "conv2d_opp_channel_var": 0.004179,
+            "conv2d_opp_aliasing_suppression_pct": 30.609409
+          },
+          {
+            "filter_id": "gaussian_s1.50",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.952721,
+            "conv2d_opp_channel_var": 0.003034,
+            "conv2d_opp_aliasing_suppression_pct": 49.614283
+          },
+          {
+            "filter_id": "gaussian_s2.00",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.871107,
+            "conv2d_opp_channel_var": 0.002248,
+            "conv2d_opp_aliasing_suppression_pct": 62.676569
+          },
+          {
+            "filter_id": "butterworth_fc0.15",
+            "family": "radial_butterworth",
+            "conv2d_lum_gabor_token_cosine": 0.958895,
+            "conv2d_opp_channel_var": 0.0044,
+            "conv2d_opp_aliasing_suppression_pct": 26.926704
+          },
+          {
+            "filter_id": "td613_chroma_fc0.12_y0.0",
+            "family": "td613_chroma_cushion",
+            "conv2d_lum_gabor_token_cosine": 0.99979,
+            "conv2d_opp_channel_var": 0.003671,
+            "conv2d_opp_aliasing_suppression_pct": 39.04101
+          },
+          {
+            "filter_id": "td613_chroma_fc0.06_y0.0",
+            "family": "td613_chroma_cushion",
+            "conv2d_lum_gabor_token_cosine": 0.999745,
+            "conv2d_opp_channel_var": 0.001364,
+            "conv2d_opp_aliasing_suppression_pct": 77.349017
+          }
+        ]
+      },
+      "real_assay_b_conv2d": {
+        "surface": "real_seed_0x00b_assay_b_32ch_conv2d",
+        "baseline_conv2d_opp_var": 0.133964,
+        "filters": [
+          {
+            "filter_id": "unfiltered",
+            "family": "baseline",
+            "conv2d_lum_gabor_token_cosine": 1.0,
+            "conv2d_opp_channel_var": 0.133964,
+            "conv2d_opp_aliasing_suppression_pct": 0.0
+          },
+          {
+            "filter_id": "gaussian_s1.00",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.999648,
+            "conv2d_opp_channel_var": 0.090669,
+            "conv2d_opp_aliasing_suppression_pct": 32.318251
+          },
+          {
+            "filter_id": "gaussian_s1.50",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.998121,
+            "conv2d_opp_channel_var": 0.056337,
+            "conv2d_opp_aliasing_suppression_pct": 57.946361
+          },
+          {
+            "filter_id": "gaussian_s2.00",
+            "family": "isotropic_gaussian",
+            "conv2d_lum_gabor_token_cosine": 0.993502,
+            "conv2d_opp_channel_var": 0.02973,
+            "conv2d_opp_aliasing_suppression_pct": 77.807159
+          },
+          {
+            "filter_id": "butterworth_fc0.15",
+            "family": "radial_butterworth",
+            "conv2d_lum_gabor_token_cosine": 0.999748,
+            "conv2d_opp_channel_var": 0.122525,
+            "conv2d_opp_aliasing_suppression_pct": 8.53902
+          },
+          {
+            "filter_id": "td613_chroma_fc0.12_y0.0",
+            "family": "td613_chroma_cushion",
+            "conv2d_lum_gabor_token_cosine": 0.999994,
+            "conv2d_opp_channel_var": 0.085326,
+            "conv2d_opp_aliasing_suppression_pct": 36.306683
+          },
+          {
+            "filter_id": "td613_chroma_fc0.06_y0.0",
+            "family": "td613_chroma_cushion",
+            "conv2d_lum_gabor_token_cosine": 0.999992,
+            "conv2d_opp_channel_var": 0.002961,
+            "conv2d_opp_aliasing_suppression_pct": 97.789962
+          }
+        ]
+      },
+      "pareto_dominance_in_32ch_conv2d_space": true
+    }
+  }
+}

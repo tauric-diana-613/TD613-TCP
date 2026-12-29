@@ -205,3 +205,11 @@ export async function verifyHigherOrderInterferenceReplay(value, options = {}) {
     && SHA256.test(String(value.replay_digest || ''))
     && value.replay_digest === await canonicalDigest(REPLAY_DOMAIN, without(value, 'replay_digest'), options));
 }
+
+export {
+  SUPERMOIRE_WHT_KPM_SCHEMA,
+  runSparseWalshHadamardSyzygyRecovery,
+  evaluateContinuousHermitianChebyshevKpm,
+  auditDyadicBlindnessSimplicialLift,
+  evaluateSpacetimeTropicalAndQ3Quorum,
+} from './td613-supermoire-wht-kpm-scaling.js';

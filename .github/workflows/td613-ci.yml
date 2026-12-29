@@ -2,7 +2,7 @@ name: TD613 Consolidated Validation
 
 on:
   pull_request:
-    branches: [main, research/vixen-seven-estate-braid-g4-20261120, research/vixen-seven-estate-braid-g5-20261120, research/vixen-seven-estate-braid-g7-20261120, research/vixen-seven-estate-braid-g6-20261121, research/vixen-dual-estate-encyclopedia-20261108]
+    branches: [main, wild-field/house-of-many-addresses-v34-unified, research/vixen-seven-estate-braid-g4-20261120, research/vixen-seven-estate-braid-g5-20261120, research/vixen-seven-estate-braid-g7-20261120, research/vixen-seven-estate-braid-g6-20261121, research/vixen-dual-estate-encyclopedia-20261108]
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
@@ -426,10 +426,20 @@ jobs:
           node --test tests/recon-salon-v41-late2026-perceptual-and-eip7702-execution.test.mjs
           node --test tests/western-horizon-precommitment-cli.test.mjs
           node --test tests/recon-salon-v41-reproducible-zip.test.mjs
+          node --test tests/td613-symbiotic-seam-router-smoke.test.mjs
+          node --test tests/genesis-0x00-aacp-invariants.test.mjs
+          node --test tests/unbraided-archive-613-chambers.test.mjs
+          node --test tests/thoma-pectra-evm-execution.test.mjs
           node --test tests/td613-janus613-v3-coupled-engine.test.mjs
           node --test tests/recon-salon-janus613-v3-interop.test.mjs
+          node --test tests/recon-salon-zeta-bo-interoperability-reconciliation.test.mjs
+          node --test tests/recon-salon-unbraided-genesis-interop.test.mjs
+          node --test tests/unbraided-genesis-janus613-v4-interop.test.mjs
           node --test tests/zeta-bo-unbraided-layer1-hardening.test.mjs
+          node --test tests/zeta-bo-unbraided-fusion-02-03.test.mjs
           node --test tests/zeta-bo-janus613-02-04-coupled.test.mjs
+          node --test tests/quadridirectional-four-archive-matrix.test.mjs
+          node --test tests/tetra-prism-613.test.mjs
           python3 -B scripts/verify-zeta-bo-theorem-sympy.py --require-sympy
       - name: Execute clean exact-head Dollhouse browser witness
         run: |

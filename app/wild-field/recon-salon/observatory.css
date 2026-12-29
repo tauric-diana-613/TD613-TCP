@@ -683,12 +683,175 @@ table.obs-table th {
 .opsec-modal {
   position: fixed;
   inset: 0;
-  z-index: 45;
+  z-index: 80;
   background: rgba(5, 8, 13, 0.78);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+}
+
+/* TD613 Giving-Style Front-Door Operator Secret Membrane */
+.recon-session-membrane {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 8, 12, 0.74);
+  backdrop-filter: blur(14px) saturate(118%);
+}
+
+[data-register="parchment-ink"] .recon-session-membrane {
+  background: rgba(244, 239, 229, 0.86);
+}
+
+.recon-session-card {
+  position: relative;
+  isolation: isolate;
+  width: min(520px, 100%);
+  padding: clamp(24px, 4.5vw, 42px);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  background:
+    linear-gradient(145deg, rgba(90, 200, 183, 0.07), transparent 44%),
+    linear-gradient(320deg, rgba(218, 172, 88, 0.08), transparent 46%),
+    var(--bg-card);
+  box-shadow: var(--shadow);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  overflow: hidden;
+}
+
+.recon-session-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 300px;
+  height: 300px;
+  right: -185px;
+  top: -195px;
+  border: 1px solid var(--border);
+  transform: rotate(38deg);
+  pointer-events: none;
+}
+
+.recon-gate-seal {
+  float: right;
+  color: var(--signal);
+  font-size: 30px;
+  line-height: 1;
+  opacity: 0.78;
+}
+
+.recon-gate-eyebrow {
+  margin: 0 0 6px;
+  color: var(--signal);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.recon-session-card h2 {
+  margin: 0 0 10px;
+  font-family: 'Syne', 'Space Grotesk', sans-serif;
+  font-size: clamp(1.85rem, 6vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.recon-gate-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 0 0 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.recon-gate-copy {
+  margin: 0 0 16px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.recon-gate-form {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.recon-gate-form .field-label {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.recon-gate-file-drop {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.recon-gate-file-drop input[type="file"] {
+  font-size: 0.78rem;
+  max-width: 100%;
+}
+
+.recon-gate-submit {
+  width: 100%;
+  padding: 10px 16px;
+}
+
+.recon-gate-aux {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.recon-gate-status {
+  min-height: 20px;
+  margin: 8px 0 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.recon-gate-status.is-error {
+  color: var(--danger);
+}
+
+.recon-gate-status.is-ok {
+  color: var(--ok);
+}
+
+.recon-gate-footnote {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .opsec-sheet {
@@ -768,7 +931,19 @@ table.obs-table th {
 
 .kpi-pill {
   max-width: 100%;
+  white-space: normal;
   overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
+  flex-wrap: wrap;
+}
+
+.badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.3;
 }
 
 select {
@@ -788,6 +963,18 @@ select {
   .obs-signal-bar {
     padding: 0 12px;
   }
+  .signal-strip {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .signal-kpis {
+    gap: 6px;
+    width: 100%;
+  }
+  .kpi-pill {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+  }
   .obs-brand-sub {
     display: none;
   }
@@ -798,6 +985,11 @@ select {
   .tool-chip {
     padding: 3px 7px;
     font-size: 0.7rem;
+  }
+  .recon-session-card {
+    clip-path: none;
+    border-radius: 12px;
+    padding: 20px;
   }
 }
 

@@ -41,6 +41,16 @@ import {
 } from '../../hush-unified-audit-packet.js';
 import { buildProtectedLiteralLockbox } from '../../hush-protected-literal-lockbox.js';
 import {
+  evaluateNineteenAxiomDisjointness,
+  classifyDashNamingRoute,
+} from '../../td613-genesis-0x00-aacp-kernel.js';
+import {
+  evaluateUnifiedSubmissionCheckpoint,
+  ORDER_CLASS,
+} from '../../td613-unified-submission-checkpoints.js';
+import { ReceiverCumulativeKnowledgeLedger } from '../../td613-cross-enclave-synergy-ledger.js';
+import { evaluateQuadModalExposureTensor } from '../../td613-quad-modal-exposure-ledger.js';
+import {
   computeFadtFiberBounds,
   evaluateFadtCoordinateRecovery,
 } from '../../dollhouse-fadt-reparative-assistance.js';
@@ -2354,4 +2364,94 @@ export async function exportHousePublicEvidencePacket({
       : [],
     reserved_successor_modality: RESERVED_SUCCESSOR_MODALITY,
   };
+}
+
+/**
+ * Unbraided Archive Genesis (PR #1872) × Recon Salon Observatory Plane-C Outward Egress Guard:
+ * Composes Chamber I 19-axiom disjointness & dash-routing (SWR-01), Chamber VIII Plane-C
+ * interactive [Yes/No] export redaction checkpoint (SWR-25), Chamber X reload-persistent
+ * ReceiverCumulativeKnowledgeLedger with NC-25 colluding-receiver quotienting (SWR-30), and
+ * Chamber X Quad-Modal Exposure Tensor + Triad Seam #1 non-linear QIF witness (SWR-31).
+ */
+export function auditUnbraidedOutwardEgressGuard({
+  sourceText = '',
+  outwardText = '',
+  protectedLiterals = [],
+  receiverId = 'external_receiver',
+  releaseId = 'egress_1',
+  channelKey = 'outward_packet',
+  jointPopulationRows = null,
+  ledgerCheckpoint = null,
+  collusionClusters = null,
+  exportRedactionOptInChoice = null,
+  includeQuadModalTensor = true,
+} = {}) {
+  const axiomAudit = evaluateNineteenAxiomDisjointness({
+    sourceText: String(sourceText ?? ''),
+    candidateFraming: String(outwardText ?? ''),
+  });
+  const dashAudit = classifyDashNamingRoute(String(outwardText ?? ''));
+  const missingLiterals = (Array.isArray(protectedLiterals) ? protectedLiterals : [])
+    .filter((lit) => lit && !String(outwardText ?? '').includes(String(lit)));
+
+  const checkpointAudit = evaluateUnifiedSubmissionCheckpoint({
+    orderClass: ORDER_CLASS.ORDER_A_READ_ONLY,
+    plane: 'PLANE_C_EGRESS_EXPORT_CONSENT',
+    exportToExternalReceiver: true,
+    exportRedactionOptInChoice,
+  });
+
+  const ledger = ledgerCheckpoint
+    ? ReceiverCumulativeKnowledgeLedger.fromCheckpoint(ledgerCheckpoint)
+    : new ReceiverCumulativeKnowledgeLedger();
+  const synergyAudit = Array.isArray(jointPopulationRows)
+    ? ledger.evaluateAndRecordRelease({
+      receiverId,
+      releaseId,
+      channelKey,
+      jointPopulationRows,
+      collusionClusters,
+      plane: 'PLANE_C_EGRESS_EXPORT_CONSENT',
+    })
+    : null;
+  const nextLedgerCheckpoint = ledger.serializeCheckpoint();
+
+  const quadModalAudit = includeQuadModalTensor ? evaluateQuadModalExposureTensor() : null;
+
+  const axiomClean = axiomAudit.disposition !== 'HARD_STOP_BLOCK';
+  const dashClean = dashAudit.route_class !== 'invalid';
+  const literalsPreserved = missingLiterals.length === 0;
+  const checkpointAdmitted = checkpointAudit.admitted === true;
+  const synergyAdmitted = synergyAudit === null ? true : synergyAudit.admitted === true;
+  const admitted = axiomClean && dashClean && literalsPreserved && checkpointAdmitted && synergyAdmitted;
+
+  const blockers = [];
+  if (!axiomClean) blockers.push('GENESIS_0X00_AXIOM_COLLAPSE');
+  if (!dashClean) blockers.push('GENESIS_0X00_INVALID_DASH_OR_GLYPH_ROUTE');
+  if (!literalsPreserved) blockers.push('PROTECTED_LITERAL_DROPPED');
+  if (!checkpointAdmitted) blockers.push(checkpointAudit.blockers[0]?.code || 'PLANE_C_CHECKPOINT_HELD');
+  if (!synergyAdmitted) blockers.push(synergyAudit.disposition);
+
+  return Object.freeze({
+    schema: 'td613.recon-salon.unbraided-outward-egress-guard/v1',
+    plane: 'PLANE_C_EGRESS_EXPORT_CONSENT',
+    admitted,
+    disposition: admitted ? 'OUTWARD_EGRESS_UNBRAIDED_GUARD_ADMITTED' : blockers[0],
+    blockers: Object.freeze(blockers),
+    axiom_clean: axiomClean,
+    dash_route_class: dashAudit.route_class,
+    missing_literals: Object.freeze(missingLiterals),
+    checkpoint_admitted: checkpointAdmitted,
+    synergy_admitted: synergyAdmitted,
+    axiom_audit: axiomAudit,
+    dash_audit: dashAudit,
+    checkpoint_audit: checkpointAudit,
+    synergy_audit: synergyAudit,
+    next_ledger_checkpoint: nextLedgerCheckpoint,
+    quad_modal_audit: quadModalAudit,
+    no_scalar_crown: true,
+    signing_authority: false,
+    broadcast_authority: false,
+    human_closure_required: true,
+  });
 }

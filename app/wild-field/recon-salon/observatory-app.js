@@ -164,6 +164,13 @@ import {
   terminateLocalOperatorBridgeSession,
   renderLiveOperatorWorkbench,
 } from './live-operator-workbench.js';
+import {
+  readEmbeddedLocalGateVerifier,
+  isValidLocalGateVerifier,
+  verifyLocalGateSecret,
+  parseLocalGateSecretText,
+  createLocalGateRateLimiter,
+} from '../../engine/recon-salon-v3/observatory/local-gate-verifier.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -187,6 +194,308 @@ function pretty(obj) {
 const REGISTERS = ['slate-brass', 'obsidian-cyan', 'parchment-ink'];
 const custodyLifecycle = createCustodyLifecycle();
 const pendingSessionTransitions = new Set();
+const localGateRateLimiter = createLocalGateRateLimiter({ maxAttempts: 5, windowMs: 60_000 });
+let frontDoorBootComplete = false;
+let frontDoorLocalArchiveUnlocked = false;
+let frontDoorDevUnkeyedUnlocked = false;
+let frontDoorGateBusy = false;
+let frontDoorGateMessage = 'Checking the active operator boundary…';
+let frontDoorGateMessageTone = 'neutral';
+let sharedAccessControlState = null;
+
+function resolveFrontDoorGateContext() {
+  const locProto = typeof window !== 'undefined' && window.location?.protocol ? window.location.protocol : 'file:';
+  const bridgeKind = state.liveOp?.bridgeKind || 'NONE';
+  const embeddedVerifier = readEmbeddedLocalGateVerifier();
+  const hasKeyedVerifier = isValidLocalGateVerifier(embeddedVerifier);
+
+  if (bridgeKind === 'LOCAL_PYTHON_HOST') {
+    return {
+      mode: 'LOCAL_PYTHON_HOST',
+      unlocked: Boolean(state.liveOp?.authenticated),
+      checking: !frontDoorBootComplete,
+      verifier: null,
+      label: 'LOCAL_PYTHON_HOST · 127.0.0.1 Cookie + CSRF Boundary',
+      copy: 'Authenticated through the local Python loopback host on 127.0.0.1. If your session expired or was locked, sign in again at the loopback login page.',
+    };
+  }
+  if (bridgeKind === 'NODE_OS_DAEMON') {
+    return {
+      mode: 'NODE_OS_DAEMON',
+      unlocked: Boolean(state.liveOp?.authenticated),
+      checking: !frontDoorBootComplete,
+      verifier: null,
+      label: 'NODE_OS_DAEMON · 127.0.0.1 Isolated Process Boundary',
+      copy: 'Enter your local operator secret (or drop your .txt key file) to open an HttpOnly SameSite=Strict loopback session with the isolated OS daemon.',
+    };
+  }
+  if (locProto === 'file:') {
+    if (hasKeyedVerifier) {
+      const fp = embeddedVerifier.key_fingerprint_sha256_prefix ? ` · key ${embeddedVerifier.key_fingerprint_sha256_prefix}` : '';
+      return {
+        mode: 'LOCAL_ARCHIVE_PBKDF2',
+        unlocked: Boolean(frontDoorLocalArchiveUnlocked),
+        checking: false,
+        verifier: embeddedVerifier,
+        label: `LOCAL_ARCHIVE_PBKDF2 · Offline Salted Verifier${fp}`,
+        copy: 'Standalone offline archive locked behind a salted PBKDF2-HMAC-SHA256 operator secret verifier. Enter your off-GitHub operator gate secret or drop TD613_RECON_SALON_LOCAL_GATE_KEY.txt.',
+      };
+    }
+    return {
+      mode: 'LOCAL_ARCHIVE_UNKEYED_DEV',
+      unlocked: Boolean(frontDoorDevUnkeyedUnlocked),
+      checking: false,
+      verifier: embeddedVerifier,
+      label: 'LOCAL_ARCHIVE_UNKEYED_DEV · Unkeyed Offline Dev Build',
+      copy: 'This offline HTML was built without a bound PBKDF2 operator key. For private operator lock, rebuild with --gate-secret-file or --generate-local-gate-key outside Git, or launch via Recon_Salon_Local_Host.py.',
+    };
+  }
+  return {
+    mode: 'HOSTED_VERCEL_NEON',
+    unlocked: Boolean(state.operatorSession?.authenticated && state.executionBoundary === 'OPERATOR_AUTHENTICATED'),
+    checking: !frontDoorBootComplete,
+    verifier: null,
+    label: 'HOSTED_BOUNDARY · HttpOnly SameSite=Strict + Neon Durable Revocation',
+    copy: 'Open a short-lived signed operator session. The access secret is transmitted only to the same-origin Recon Salon boundary (/api/khonapolit?operation=recon-salon-session) and is never stored by this page.',
+  };
+}
+
+function renderFrontDoorGate() {
+  const membrane = $('#recon-session-membrane');
+  const shell = $('#obs-shell');
+  if (!membrane || !shell) return;
+
+  const ctx = resolveFrontDoorGateContext();
+  const docState = ctx.checking ? 'checking' : (ctx.unlocked ? 'open' : 'locked');
+  document.documentElement.setAttribute('data-session', docState);
+
+  membrane.hidden = ctx.unlocked;
+  shell.hidden = !ctx.unlocked;
+
+  const pill = $('#recon-gate-mode-pill');
+  if (pill) pill.textContent = ctx.label;
+  const copy = $('#recon-gate-copy');
+  if (copy) copy.textContent = ctx.copy;
+
+  const form = $('#recon-gate-form');
+  const aux = $('#recon-gate-aux-actions');
+  const submitBtn = $('#btn-recon-gate-unlock');
+  const statusEl = $('#recon-gate-status');
+
+  if (form) {
+    form.hidden = ctx.mode === 'LOCAL_PYTHON_HOST' || ctx.mode === 'LOCAL_ARCHIVE_UNKEYED_DEV';
+  }
+  if (submitBtn) {
+    submitBtn.disabled = frontDoorGateBusy || ctx.checking;
+    submitBtn.textContent = frontDoorGateBusy ? 'Verifying secret…' : 'Open Recon Salon';
+  }
+
+  if (aux) {
+    if (ctx.mode === 'LOCAL_PYTHON_HOST' && !ctx.unlocked) {
+      aux.hidden = false;
+      aux.innerHTML = `<a class="btn-primary" href="/" style="display:inline-flex;align-items:center;text-decoration:none;padding:9px 14px;border-radius:9px;">Open Local Python Login Gate (/)</a>`;
+    } else if (ctx.mode === 'LOCAL_ARCHIVE_UNKEYED_DEV' && !ctx.unlocked) {
+      aux.hidden = false;
+      aux.innerHTML = `<button type="button" class="btn-secondary" id="btn-open-unkeyed-dev" data-testid="btn-open-unkeyed-dev">Open unkeyed local dev build (no live gate secret bound)</button>`;
+      $('#btn-open-unkeyed-dev', aux)?.addEventListener('click', () => {
+        frontDoorDevUnkeyedUnlocked = true;
+        frontDoorGateMessage = 'Unkeyed local dev build opened in memory.';
+        frontDoorGateMessageTone = 'ok';
+        renderMain();
+      });
+    } else {
+      aux.hidden = true;
+      aux.innerHTML = '';
+    }
+  }
+
+  if (statusEl) {
+    statusEl.textContent = ctx.checking ? 'Checking the active operator boundary…' : frontDoorGateMessage;
+    statusEl.classList.toggle('is-error', frontDoorGateMessageTone === 'error');
+    statusEl.classList.toggle('is-ok', frontDoorGateMessageTone === 'ok');
+  }
+}
+
+async function refreshHostedSharedAccessControl(capturedGen) {
+  if (!state.operatorSession?.authenticated || state.operatorSession?.role !== 'OWNER') {
+    sharedAccessControlState = null;
+    renderTools();
+    return;
+  }
+  const res = await callOperatorSessionEndpoint('session.shared-access.status', {});
+  if (res?.stale || !custodyLifecycle.isCurrent(capturedGen)) return;
+  if (res?.ok && res?.body?.data) {
+    sharedAccessControlState = res.body.data;
+  } else {
+    sharedAccessControlState = null;
+  }
+  renderTools();
+}
+
+async function submitFrontDoorSecret(rawSecret) {
+  if (frontDoorGateBusy) return;
+  const ctx = resolveFrontDoorGateContext();
+  const candidate = parseLocalGateSecretText(rawSecret);
+  const gen = custodyLifecycle.getGeneration();
+
+  if (!candidate) {
+    frontDoorGateMessage = 'Enter an operator access secret or drop a local key file.';
+    frontDoorGateMessageTone = 'error';
+    renderFrontDoorGate();
+    return;
+  }
+
+  frontDoorGateBusy = true;
+  frontDoorGateMessage = 'Verifying operator credential…';
+  frontDoorGateMessageTone = 'neutral';
+  renderFrontDoorGate();
+
+  try {
+    if (ctx.mode === 'LOCAL_ARCHIVE_PBKDF2') {
+      const rate = localGateRateLimiter.check();
+      if (!rate.allowed) {
+        frontDoorGateMessage = `Too many rejected attempts. Wait ${rate.retryAfterSec}s before retrying.`;
+        frontDoorGateMessageTone = 'error';
+        return;
+      }
+      const verified = await verifyLocalGateSecret(candidate, ctx.verifier);
+      if (!custodyLifecycle.isCurrent(gen)) return;
+      if (!verified.ok) {
+        localGateRateLimiter.recordFailure();
+        frontDoorGateMessage = verified.message || 'Operator gate secret rejected.';
+        frontDoorGateMessageTone = 'error';
+        return;
+      }
+      localGateRateLimiter.reset();
+      frontDoorLocalArchiveUnlocked = true;
+      state.localSecretBoundaryState = 'LOCAL_GATE_PBKDF2_UNLOCKED';
+      frontDoorGateMessage = 'Local archive operator boundary unlocked (RAM-only).';
+      frontDoorGateMessageTone = 'ok';
+      renderMain();
+      return;
+    }
+
+    if (ctx.mode === 'NODE_OS_DAEMON') {
+      const resp = await fetch('/local-api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operator_secret: candidate }),
+      });
+      const json = await resp.json().catch(() => null);
+      if (!custodyLifecycle.isCurrent(gen)) return;
+      if (!resp.ok || !json?.ok) {
+        frontDoorGateMessage = json?.error_code || 'INVALID_OPERATOR_SECRET';
+        frontDoorGateMessageTone = 'error';
+        return;
+      }
+      await probeLocalOperatorBridge(state.liveOp);
+      if (!custodyLifecycle.isCurrent(gen)) return;
+      registerLiveBoundary();
+      state.localSecretBoundaryState = state.liveOp.vaultSessionActive ? 'DAEMON_KEY_LOADED' : 'DAEMON_AUTHENTICATED';
+      frontDoorGateMessage = 'Local OS daemon session active.';
+      frontDoorGateMessageTone = 'ok';
+      renderMain();
+      return;
+    }
+
+    if (ctx.mode === 'HOSTED_VERCEL_NEON') {
+      const res = await callOperatorSessionEndpoint('session.create', { access_secret: candidate }, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' });
+      if (res.stale || !custodyLifecycle.isCurrent(gen)) return;
+      state.operatorSessionResult = res;
+      if (!res.ok) {
+        frontDoorGateMessage = res.body?.error?.message || res.body?.error?.code || res.transportError || 'Operator authentication rejected.';
+        frontDoorGateMessageTone = 'error';
+        return;
+      }
+      frontDoorGateMessage = `Signed hosted session open (${state.operatorSession?.role || 'OPERATOR'}).`;
+      frontDoorGateMessageTone = 'ok';
+      renderMain();
+      if (state.operatorSession?.role === 'OWNER') {
+        void refreshHostedSharedAccessControl(gen);
+      }
+    }
+  } catch (err) {
+    frontDoorGateMessage = err?.message || 'Operator gate verification failed.';
+    frontDoorGateMessageTone = 'error';
+  } finally {
+    frontDoorGateBusy = false;
+    renderFrontDoorGate();
+  }
+}
+
+async function lockFrontDoorSession() {
+  const ctx = resolveFrontDoorGateContext();
+  frontDoorLocalArchiveUnlocked = false;
+  frontDoorDevUnkeyedUnlocked = false;
+  sharedAccessControlState = null;
+
+  if (ctx.mode === 'LOCAL_PYTHON_HOST' || ctx.mode === 'NODE_OS_DAEMON') {
+    await terminateLocalOperatorBridgeSession(state.liveOp, (lbl) => {
+      state.localSecretBoundaryState = lbl;
+    }).catch(() => {});
+    if (ctx.mode === 'LOCAL_PYTHON_HOST' && typeof window !== 'undefined') {
+      window.location.assign('/');
+      return;
+    }
+    await probeLocalOperatorBridge(state.liveOp).catch(() => false);
+    frontDoorGateMessage = 'Local operator session closed and membrane relocked.';
+    frontDoorGateMessageTone = 'neutral';
+    renderMain();
+    return;
+  }
+
+  if (ctx.mode === 'HOSTED_VERCEL_NEON' && state.operatorSession?.authenticated) {
+    const res = await callOperatorSessionEndpoint('session.close', { reason: 'FRONT_DOOR_LOCK' });
+    state.operatorSessionResult = res;
+    frontDoorGateMessage = res?.ok
+      ? 'Hosted session revoked durably and membrane relocked.'
+      : 'Local session cleared; remote revocation status requires verification.';
+    frontDoorGateMessageTone = res?.ok ? 'neutral' : 'error';
+    renderMain();
+    return;
+  }
+
+  frontDoorGateMessage = 'Operator membrane locked. Re-enter your secret to resume.';
+  frontDoorGateMessageTone = 'neutral';
+  renderMain();
+}
+
+async function handleOwnerSharedAccessToggle() {
+  const btn = $('#btn-shared-access-control');
+  if (!btn || !state.operatorSession?.authenticated || state.operatorSession?.role !== 'OWNER') return;
+  btn.disabled = true;
+  try {
+    const gen = custodyLifecycle.getGeneration();
+    const stRes = await callOperatorSessionEndpoint('session.shared-access.status', {});
+    if (stRes?.stale || !custodyLifecycle.isCurrent(gen)) return;
+    const st = stRes?.body?.data;
+    if (!st?.configured || !st?.owner_session) {
+      sharedAccessControlState = null;
+      renderTools();
+      return;
+    }
+    const locked = st.shared_access === 'LOCKED';
+    const confirmMsg = locked
+      ? 'Reopen shared Recon Salon operator access? Previously evicted operator sessions remain invalid.'
+      : 'Lock shared Recon Salon operator access and immediately evict every non-owner operator session?';
+    if (typeof window !== 'undefined' && !window.confirm(confirmMsg)) return;
+    const ownerSecret = typeof window !== 'undefined'
+      ? window.prompt('Enter the separate Recon Salon owner secret to authorize this access change.')
+      : '';
+    if (!ownerSecret) return;
+    const op = locked ? 'session.shared-access.enable' : 'session.shared-access.revoke';
+    const res = await callOperatorSessionEndpoint(op, { owner_secret: ownerSecret });
+    if (res?.stale || !custodyLifecycle.isCurrent(gen)) return;
+    state.operatorActionResult = res;
+    if (res?.ok && res?.body?.data) {
+      sharedAccessControlState = res.body.data;
+    }
+    renderMain();
+  } finally {
+    btn.disabled = false;
+  }
+}
 
 function initialState() {
   const practice = demoHarborRelayPracticeCase();
@@ -397,9 +706,25 @@ function renderTools() {
   }
   const ingressBtn = $('#btn-open-operator-ingress');
   if (ingressBtn) {
-    const authed = state.executionBoundary === 'OPERATOR_AUTHENTICATED' || (state.liveOp?.bridgeAvailable && state.liveOp?.authenticated);
+    const authed = state.executionBoundary === 'OPERATOR_AUTHENTICATED' || (state.liveOp?.bridgeAvailable && state.liveOp?.authenticated) || frontDoorLocalArchiveUnlocked;
     ingressBtn.textContent = authed ? 'Operator Active ✓' : 'Operator Login';
     ingressBtn.classList.toggle('is-active', Boolean(state.operatorIngressModalOpen || authed));
+  }
+  const sharedBtn = $('#btn-shared-access-control');
+  if (sharedBtn) {
+    const showShared = Boolean(
+      state.operatorSession?.authenticated
+      && state.operatorSession?.role === 'OWNER'
+      && sharedAccessControlState?.configured,
+    );
+    sharedBtn.hidden = !showShared;
+    if (showShared) {
+      const locked = sharedAccessControlState.shared_access === 'LOCKED';
+      sharedBtn.textContent = locked ? 'Reopen shared access' : 'Close shared access';
+      sharedBtn.dataset.sharedAccess = String(sharedAccessControlState.shared_access || 'UNKNOWN').toLowerCase();
+      sharedBtn.classList.toggle('is-danger', !locked);
+      sharedBtn.classList.toggle('is-active', locked);
+    }
   }
   document.documentElement.setAttribute('data-register', state.registerTheme);
   $('#obs-shell')?.classList.toggle('hma-quiet-mode', Boolean(state.quietMode));
@@ -3050,6 +3375,11 @@ async function runHostedExitOrResetReconciliationImpl({ mode = 'VERIFIED_EXIT' }
   };
 
   if (isVerifiedExit) {
+    frontDoorLocalArchiveUnlocked = false;
+    frontDoorDevUnkeyedUnlocked = false;
+    sharedAccessControlState = null;
+    frontDoorGateMessage = 'Verified exit completed; operator membrane relocked.';
+    frontDoorGateMessageTone = 'neutral';
     state = {
       ...next,
       visualRestOnly: true,
@@ -3128,6 +3458,7 @@ function renderMain() {
     if (v21.parentNode !== v21Dock) v21Dock.appendChild(v21);
   }
 
+  renderFrontDoorGate();
   renderRoomTabs();
   renderTools();
   refreshSignalBar();
@@ -3161,6 +3492,34 @@ function bindGlobalChrome() {
     state.operatorIngressModalOpen = true;
     renderOperatorIngressModal();
     renderTools();
+  });
+  $('#btn-shared-access-control')?.addEventListener('click', () => {
+    void handleOwnerSharedAccessToggle();
+  });
+  $('#btn-lock-gate')?.addEventListener('click', () => {
+    void lockFrontDoorSession();
+  });
+  $('#recon-gate-form')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const inp = $('#recon-gate-secret');
+    const secret = inp ? inp.value : '';
+    if (inp) inp.value = '';
+    void submitFrontDoorSecret(secret);
+  });
+  $('#recon-gate-file-input')?.addEventListener('change', async (ev) => {
+    const fileInput = ev.target;
+    const file = fileInput?.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      fileInput.value = '';
+      await submitFrontDoorSecret(text);
+    } catch {
+      fileInput.value = '';
+      frontDoorGateMessage = 'Unable to read selected key file.';
+      frontDoorGateMessageTone = 'error';
+      renderFrontDoorGate();
+    }
   });
   $('#btn-toggle-register')?.addEventListener('click', () => {
     state.registerMode = state.registerMode === 'plain' ? 'formal' : 'plain';
@@ -3396,28 +3755,69 @@ function bootObservatory() {
   probeLocalOperatorBridge(state.liveOp, {
     onCrossTabLogout: () => {
       state.localSecretBoundaryState = 'STANDBY_SYNTHETIC_ONLY';
+      frontDoorGateMessage = 'Local operator session ended in another tab. Re-authenticate to continue.';
+      frontDoorGateMessageTone = 'neutral';
       renderMain();
     },
   }).then((bridgeActive) => {
     if (!custodyLifecycle.isCurrent(bootGen)) { custodyLifecycle.recordStaleDrop(); return; }
     if (bridgeActive) {
+      frontDoorBootComplete = true;
       registerLiveBoundary();
-      state.localSecretBoundaryState = state.liveOp.vaultSessionActive
-        ? (state.liveOp.bridgeKind === 'NODE_OS_DAEMON' ? 'DAEMON_KEY_LOADED' : 'TAB_KEY_LOADED')
-        : state.liveOp.bridgeKind === 'NODE_OS_DAEMON'
-          ? (state.liveOp.authenticated ? 'DAEMON_AUTHENTICATED' : 'DAEMON_LOCKED')
-          : `${state.liveOp.bridgeKind}_READY`;
+      const ctx = resolveFrontDoorGateContext();
+      if (ctx.mode === 'LOCAL_ARCHIVE_PBKDF2') {
+        state.localSecretBoundaryState = frontDoorLocalArchiveUnlocked ? 'LOCAL_GATE_PBKDF2_UNLOCKED' : 'LOCAL_GATE_PBKDF2_LOCKED';
+        frontDoorGateMessage = frontDoorLocalArchiveUnlocked
+          ? 'Local archive operator boundary unlocked (RAM-only).'
+          : 'Locked — enter your off-GitHub operator gate secret or drop TD613_RECON_SALON_LOCAL_GATE_KEY.txt.';
+        frontDoorGateMessageTone = frontDoorLocalArchiveUnlocked ? 'ok' : 'neutral';
+      } else if (ctx.mode === 'LOCAL_ARCHIVE_UNKEYED_DEV') {
+        state.localSecretBoundaryState = 'STANDALONE_UNKEYED_DEV';
+        frontDoorGateMessage = 'Unkeyed offline dev build — no PBKDF2 operator key bound.';
+        frontDoorGateMessageTone = 'neutral';
+      } else {
+        state.localSecretBoundaryState = state.liveOp.vaultSessionActive
+          ? (state.liveOp.bridgeKind === 'NODE_OS_DAEMON' ? 'DAEMON_KEY_LOADED' : 'TAB_KEY_LOADED')
+          : state.liveOp.bridgeKind === 'NODE_OS_DAEMON'
+            ? (state.liveOp.authenticated ? 'DAEMON_AUTHENTICATED' : 'DAEMON_LOCKED')
+            : `${state.liveOp.bridgeKind}_READY`;
+        frontDoorGateMessage = state.liveOp.authenticated
+          ? 'Local loopback operator boundary verified.'
+          : 'Enter your local operator secret to unlock the isolated loopback daemon.';
+        frontDoorGateMessageTone = state.liveOp.authenticated ? 'ok' : 'neutral';
+      }
       renderMain();
       return;
     }
     if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
       callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
         if (!custodyLifecycle.isCurrent(bootGen) || res?.stale) return;
+        frontDoorBootComplete = true;
         if (res?.body || res?.transportError || res?.httpStatus) {
           state.operatorSessionResult = res;
-          renderMain();
         }
+        if (state.operatorSession?.authenticated) {
+          frontDoorGateMessage = `Signed hosted session active (${state.operatorSession.role || 'OPERATOR'}).`;
+          frontDoorGateMessageTone = 'ok';
+          if (state.operatorSession.role === 'OWNER') {
+            void refreshHostedSharedAccessControl(bootGen);
+          }
+        } else {
+          frontDoorGateMessage = res?.transportError
+            ? 'Hosted operator session endpoint unreachable; front-door boundary remains closed.'
+            : 'Enter your Recon Salon operator access secret to open a signed session.';
+          frontDoorGateMessageTone = res?.transportError ? 'error' : 'neutral';
+        }
+        renderMain();
       });
+    } else {
+      frontDoorBootComplete = true;
+      const ctx = resolveFrontDoorGateContext();
+      frontDoorGateMessage = ctx.mode === 'LOCAL_ARCHIVE_PBKDF2'
+        ? 'Enter your off-GitHub operator gate secret or drop TD613_RECON_SALON_LOCAL_GATE_KEY.txt.'
+        : 'Unkeyed offline development build — no PBKDF2 operator key bound.';
+      frontDoorGateMessageTone = 'neutral';
+      renderMain();
     }
   });
 

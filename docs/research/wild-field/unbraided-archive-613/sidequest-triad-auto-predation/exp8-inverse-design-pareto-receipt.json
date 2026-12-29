@@ -1,0 +1,1437 @@
+{
+  "schema": "td613.wild-field.exp8.inverse-design-and-antialiasing-pareto/v1",
+  "deterministic_receipt": true,
+  "no_scalar_crown": true,
+  "human_closure_reserved": true,
+  "physical_substrate_equivalence_claimed": false,
+  "evidence_strata": [
+    "ev_numerical_float64",
+    "ev_synthetic_benchmark"
+  ],
+  "ev_external_empirical": "NOT_RUN",
+  "remote_vlm_weight_claim": false,
+  "part_a_fadt_preprocessor_quotient_breaker_seed_0x00c": {
+    "plate_metadata": {
+      "id": "seed_0x00c_prime613_preprocessor_breaker",
+      "repo_path": "docs/research/wild-field/unbraided-archive-613/sidequest-triad-auto-predation/seed_0x00c_prime613_preprocessor_breaker.png",
+      "bytes": 522161,
+      "sha256": "16f3367ad10dff94eb4135dee13e075d661d71e0611e144ae64714be6d660bc4",
+      "width": 480,
+      "height": 420,
+      "eisenstein_twist_cos_exact": "563/613",
+      "eisenstein_twist_deg": 23.301803,
+      "band1_freq_cyc_per_px": 0.1574,
+      "band2_nyquist_shoulder_freqs_cyc_per_px": [
+        0.375,
+        0.415
+      ]
+    },
+    "aggregate_summary_28_runs": {
+      "mean_low_freq_rgb_fraction_le_025": 0.198598,
+      "max_low_freq_rgb_fraction_le_025": 0.528333,
+      "mean_low_freq_rgb_energy_le_025": 0.007059,
+      "max_low_freq_rgb_energy_le_025": 0.059014,
+      "raw_chrom_to_lum_var_ratio": 12.545799,
+      "mean_patch_chrom_to_lum_var_ratio": 9.760433,
+      "mean_chrom_to_lum_retention_ratio": 1.135963,
+      "min_4kernel_offdiag_l2_across_pipelines": 0.019763,
+      "mean_4kernel_offdiag_l2_across_pipelines": 0.48742,
+      "all_4_kernels_strictly_separable_on_every_pipeline": true
+    },
+    "bicubic_vs_lanczos_head_to_head": [
+      {
+        "pipeline": "CLIP_ViT_L14_224",
+        "assay_a_bicubic_vs_lanczos_l2": 0.058755,
+        "assay_b_bicubic_vs_lanczos_l2": 0.019279,
+        "seed_0x00c_bicubic_vs_lanczos_l2": 0.021139,
+        "seed_0x00c_bicubic_vs_lanczos_cos": 0.000223,
+        "lift_over_assay_a_x": 0.359782,
+        "lift_over_assay_b_x": 1.096478,
+        "seed_0x00c_min_pair_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.021139,
+          "cosine_distance": 0.000223
+        }
+      },
+      {
+        "pipeline": "CLIP_ViT_L14_336",
+        "assay_a_bicubic_vs_lanczos_l2": 0.018698,
+        "assay_b_bicubic_vs_lanczos_l2": 0.008469,
+        "seed_0x00c_bicubic_vs_lanczos_l2": 0.063428,
+        "seed_0x00c_bicubic_vs_lanczos_cos": 0.002012,
+        "lift_over_assay_a_x": 3.392234,
+        "lift_over_assay_b_x": 7.489432,
+        "seed_0x00c_min_pair_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.063428,
+          "cosine_distance": 0.002012
+        }
+      },
+      {
+        "pipeline": "SigLIP_SO400M_14_378",
+        "assay_a_bicubic_vs_lanczos_l2": 0.015484,
+        "assay_b_bicubic_vs_lanczos_l2": 0.006674,
+        "seed_0x00c_bicubic_vs_lanczos_l2": 0.022016,
+        "seed_0x00c_bicubic_vs_lanczos_cos": 0.000242,
+        "lift_over_assay_a_x": 1.421855,
+        "lift_over_assay_b_x": 3.298771,
+        "seed_0x00c_min_pair_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.022016,
+          "cosine_distance": 0.000242
+        }
+      },
+      {
+        "pipeline": "ViT_B16_384",
+        "assay_a_bicubic_vs_lanczos_l2": 0.019046,
+        "assay_b_bicubic_vs_lanczos_l2": 0.020448,
+        "seed_0x00c_bicubic_vs_lanczos_l2": 0.1259,
+        "seed_0x00c_bicubic_vs_lanczos_cos": 0.007925,
+        "lift_over_assay_a_x": 6.610312,
+        "lift_over_assay_b_x": 6.157081,
+        "seed_0x00c_min_pair_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.1259,
+          "cosine_distance": 0.007925
+        }
+      },
+      {
+        "pipeline": "ViT_B16_224",
+        "assay_a_bicubic_vs_lanczos_l2": 0.054807,
+        "assay_b_bicubic_vs_lanczos_l2": 0.020982,
+        "seed_0x00c_bicubic_vs_lanczos_l2": 0.019763,
+        "seed_0x00c_bicubic_vs_lanczos_cos": 0.000195,
+        "lift_over_assay_a_x": 0.360593,
+        "lift_over_assay_b_x": 0.941903,
+        "seed_0x00c_min_pair_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.019763,
+          "cosine_distance": 0.000195
+        }
+      },
+      {
+        "pipeline": "QwenVL_448_p14",
+        "assay_a_bicubic_vs_lanczos_l2": 0.022343,
+        "assay_b_bicubic_vs_lanczos_l2": 0.007381,
+        "seed_0x00c_bicubic_vs_lanczos_l2": 0.069785,
+        "seed_0x00c_bicubic_vs_lanczos_cos": 0.002435,
+        "lift_over_assay_a_x": 3.12335,
+        "lift_over_assay_b_x": 9.454681,
+        "seed_0x00c_min_pair_all_classes": {
+          "pair": "bilinear_vs_lanczos",
+          "l2_distance": 0.029875,
+          "cosine_distance": 0.000446
+        }
+      },
+      {
+        "pipeline": "QwenVL_448_p16",
+        "assay_a_bicubic_vs_lanczos_l2": 0.005243,
+        "assay_b_bicubic_vs_lanczos_l2": 0.00502,
+        "seed_0x00c_bicubic_vs_lanczos_l2": 0.06685,
+        "seed_0x00c_bicubic_vs_lanczos_cos": 0.002234,
+        "lift_over_assay_a_x": 12.750334,
+        "lift_over_assay_b_x": 13.316733,
+        "seed_0x00c_min_pair_all_classes": {
+          "pair": "bicubic_vs_lanczos",
+          "l2_distance": 0.06685,
+          "cosine_distance": 0.002234
+        }
+      }
+    ],
+    "mean_bicubic_vs_lanczos_l2_across_7_pipelines": {
+      "assay_a": 0.027768,
+      "assay_b": 0.012608,
+      "seed_0x00c": 0.055554,
+      "mean_lift_over_assay_a_x": 2.000664,
+      "mean_lift_over_assay_b_x": 4.406434
+    },
+    "min_bicubic_vs_lanczos_l2_across_7_pipelines": 0.019763,
+    "max_bicubic_vs_lanczos_l2_across_7_pipelines": 0.1259,
+    "clip336_all_10_pairs_5_classes": [
+      {
+        "pair": "nearest_vs_bilinear",
+        "l2_distance": 1.055776,
+        "cosine_distance": 0.557331
+      },
+      {
+        "pair": "nearest_vs_bicubic",
+        "l2_distance": 0.97905,
+        "cosine_distance": 0.479269
+      },
+      {
+        "pair": "nearest_vs_lanczos",
+        "l2_distance": 0.951412,
+        "cosine_distance": 0.452593
+      },
+      {
+        "pair": "nearest_vs_bilinear_jpeg_q85_420",
+        "l2_distance": 0.974039,
+        "cosine_distance": 0.474376
+      },
+      {
+        "pair": "bilinear_vs_bicubic",
+        "l2_distance": 0.249066,
+        "cosine_distance": 0.031017
+      },
+      {
+        "pair": "bilinear_vs_lanczos",
+        "l2_distance": 0.212559,
+        "cosine_distance": 0.022591
+      },
+      {
+        "pair": "bilinear_vs_bilinear_jpeg_q85_420",
+        "l2_distance": 0.156969,
+        "cosine_distance": 0.01232
+      },
+      {
+        "pair": "bicubic_vs_lanczos",
+        "l2_distance": 0.063428,
+        "cosine_distance": 0.002012
+      },
+      {
+        "pair": "bicubic_vs_bilinear_jpeg_q85_420",
+        "l2_distance": 0.244285,
+        "cosine_distance": 0.029838
+      },
+      {
+        "pair": "lanczos_vs_bilinear_jpeg_q85_420",
+        "l2_distance": 0.197766,
+        "cosine_distance": 0.019556
+      }
+    ],
+    "clip336_min_offdiag_pair": {
+      "pair": "bicubic_vs_lanczos",
+      "l2_distance": 0.063428,
+      "cosine_distance": 0.002012
+    },
+    "five_of_five_classes_separated_on_clip336_gt_005": true,
+    "all_4_kernels_separated_gt_001_every_pipeline": true,
+    "patch_stride_14_vs_16_separability": [
+      {
+        "comparison": "raster224_p14_vs_p16",
+        "pipeline_a": "CLIP_ViT_L14_224",
+        "pipeline_b": "ViT_B16_224",
+        "l2_distance_48d_spectral_desc": 1.37443,
+        "cosine_distance_48d_spectral_desc": 0.944529
+      },
+      {
+        "comparison": "raster448_p14_vs_p16",
+        "pipeline_a": "QwenVL_448_p14",
+        "pipeline_b": "QwenVL_448_p16",
+        "l2_distance_48d_spectral_desc": 1.376004,
+        "cosine_distance_48d_spectral_desc": 0.946694
+      },
+      {
+        "comparison": "raster378p14_vs_384p16",
+        "pipeline_a": "SigLIP_SO400M_14_378",
+        "pipeline_b": "ViT_B16_384",
+        "l2_distance_48d_spectral_desc": 1.239726,
+        "cosine_distance_48d_spectral_desc": 0.768461
+      }
+    ]
+  },
+  "part_b_defensive_antialiasing_pareto_frontier": {
+    "real_assay_a_pareto": {
+      "benchmark": "real_seed_0x00b_assay_a",
+      "unfiltered_baseline": {
+        "mean_low_freq_rgb_energy": 0.042409,
+        "mean_patch_chrom_var": 0.00027,
+        "targets": {
+          "CLIP_ViT_L14_224_bilinear": {
+            "low_freq_rgb_energy_le_025": 0.011889,
+            "low_freq_rgb_fraction_le_025": 0.48559,
+            "patch_chrom_var": 0.000132
+          },
+          "CLIP_ViT_L14_336_lanczos": {
+            "low_freq_rgb_energy_le_025": 0.05813,
+            "low_freq_rgb_fraction_le_025": 0.267698,
+            "patch_chrom_var": 0.000342
+          },
+          "ViT_B16_384_lanczos": {
+            "low_freq_rgb_energy_le_025": 0.057209,
+            "low_freq_rgb_fraction_le_025": 0.268513,
+            "patch_chrom_var": 0.000336
+          }
+        }
+      },
+      "filter_sweep": [
+        {
+          "filter_id": "gaussian_s0.50",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 37.689515,
+          "lum_ssim": 0.994378,
+          "mean_low_freq_rgb_energy": 0.039629,
+          "rgb_beat_suppression_pct": 6.555212,
+          "mean_patch_chrom_var": 0.000252,
+          "chrom_patch_aliasing_suppression_pct": 6.666667,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.01176,
+              "low_freq_rgb_fraction_le_025": 0.48842,
+              "patch_chrom_var": 0.00013
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.053987,
+              "low_freq_rgb_fraction_le_025": 0.276288,
+              "patch_chrom_var": 0.000314
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.05314,
+              "low_freq_rgb_fraction_le_025": 0.276769,
+              "patch_chrom_var": 0.00031
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s0.75",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 29.967113,
+          "lum_ssim": 0.962164,
+          "mean_low_freq_rgb_energy": 0.036112,
+          "rgb_beat_suppression_pct": 14.848263,
+          "mean_patch_chrom_var": 0.000227,
+          "chrom_patch_aliasing_suppression_pct": 15.925926,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011613,
+              "low_freq_rgb_fraction_le_025": 0.491234,
+              "patch_chrom_var": 0.000126
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.048522,
+              "low_freq_rgb_fraction_le_025": 0.292337,
+              "patch_chrom_var": 0.000278
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.0482,
+              "low_freq_rgb_fraction_le_025": 0.293748,
+              "patch_chrom_var": 0.000276
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s1.00",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 25.936394,
+          "lum_ssim": 0.891938,
+          "mean_low_freq_rgb_energy": 0.033115,
+          "rgb_beat_suppression_pct": 21.91516,
+          "mean_patch_chrom_var": 0.000205,
+          "chrom_patch_aliasing_suppression_pct": 24.074074,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011553,
+              "low_freq_rgb_fraction_le_025": 0.492766,
+              "patch_chrom_var": 0.000124
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.044026,
+              "low_freq_rgb_fraction_le_025": 0.313058,
+              "patch_chrom_var": 0.000247
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.043766,
+              "low_freq_rgb_fraction_le_025": 0.313889,
+              "patch_chrom_var": 0.000245
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s1.50",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 21.295901,
+          "lum_ssim": 0.619884,
+          "mean_low_freq_rgb_energy": 0.029375,
+          "rgb_beat_suppression_pct": 30.734042,
+          "mean_patch_chrom_var": 0.000175,
+          "chrom_patch_aliasing_suppression_pct": 35.185185,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011604,
+              "low_freq_rgb_fraction_le_025": 0.49268,
+              "patch_chrom_var": 0.000118
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.038375,
+              "low_freq_rgb_fraction_le_025": 0.366404,
+              "patch_chrom_var": 0.000203
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.038146,
+              "low_freq_rgb_fraction_le_025": 0.365602,
+              "patch_chrom_var": 0.000203
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s2.00",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 19.125852,
+          "lum_ssim": 0.324976,
+          "mean_low_freq_rgb_energy": 0.028695,
+          "rgb_beat_suppression_pct": 32.337476,
+          "mean_patch_chrom_var": 0.000161,
+          "chrom_patch_aliasing_suppression_pct": 40.37037,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011864,
+              "low_freq_rgb_fraction_le_025": 0.496099,
+              "patch_chrom_var": 0.000114
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.036971,
+              "low_freq_rgb_fraction_le_025": 0.411704,
+              "patch_chrom_var": 0.000185
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.037251,
+              "low_freq_rgb_fraction_le_025": 0.414877,
+              "patch_chrom_var": 0.000185
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.30",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 41.891319,
+          "lum_ssim": 0.997616,
+          "mean_low_freq_rgb_energy": 0.042506,
+          "rgb_beat_suppression_pct": -0.228725,
+          "mean_patch_chrom_var": 0.00027,
+          "chrom_patch_aliasing_suppression_pct": 0.0,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011871,
+              "low_freq_rgb_fraction_le_025": 0.485019,
+              "patch_chrom_var": 0.000132
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.058215,
+              "low_freq_rgb_fraction_le_025": 0.267611,
+              "patch_chrom_var": 0.000342
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.057432,
+              "low_freq_rgb_fraction_le_025": 0.268423,
+              "patch_chrom_var": 0.000336
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.25",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 39.412499,
+          "lum_ssim": 0.995684,
+          "mean_low_freq_rgb_energy": 0.042016,
+          "rgb_beat_suppression_pct": 0.92669,
+          "mean_patch_chrom_var": 0.000266,
+          "chrom_patch_aliasing_suppression_pct": 1.481481,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011899,
+              "low_freq_rgb_fraction_le_025": 0.48569,
+              "patch_chrom_var": 0.000131
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.057408,
+              "low_freq_rgb_fraction_le_025": 0.269353,
+              "patch_chrom_var": 0.000336
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.056741,
+              "low_freq_rgb_fraction_le_025": 0.270511,
+              "patch_chrom_var": 0.000331
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.20",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 33.201554,
+          "lum_ssim": 0.981867,
+          "mean_low_freq_rgb_energy": 0.038757,
+          "rgb_beat_suppression_pct": 8.61138,
+          "mean_patch_chrom_var": 0.000247,
+          "chrom_patch_aliasing_suppression_pct": 8.518519,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011824,
+              "low_freq_rgb_fraction_le_025": 0.490431,
+              "patch_chrom_var": 0.000128
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.052475,
+              "low_freq_rgb_fraction_le_025": 0.276207,
+              "patch_chrom_var": 0.000307
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.051971,
+              "low_freq_rgb_fraction_le_025": 0.277599,
+              "patch_chrom_var": 0.000304
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.15",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 22.282139,
+          "lum_ssim": 0.709599,
+          "mean_low_freq_rgb_energy": 0.030029,
+          "rgb_beat_suppression_pct": 29.191917,
+          "mean_patch_chrom_var": 0.000182,
+          "chrom_patch_aliasing_suppression_pct": 32.592593,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.011509,
+              "low_freq_rgb_fraction_le_025": 0.483404,
+              "patch_chrom_var": 0.000119
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.039319,
+              "low_freq_rgb_fraction_le_025": 0.339967,
+              "patch_chrom_var": 0.000214
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.039259,
+              "low_freq_rgb_fraction_le_025": 0.340093,
+              "patch_chrom_var": 0.000213
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.12_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 99.0,
+          "lum_ssim": 1.0,
+          "mean_low_freq_rgb_energy": 0.041166,
+          "rgb_beat_suppression_pct": 2.930982,
+          "mean_patch_chrom_var": 0.000159,
+          "chrom_patch_aliasing_suppression_pct": 41.111111,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.012918,
+              "low_freq_rgb_fraction_le_025": 0.500763,
+              "patch_chrom_var": 0.000112
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.055726,
+              "low_freq_rgb_fraction_le_025": 0.304756,
+              "patch_chrom_var": 0.000182
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.054853,
+              "low_freq_rgb_fraction_le_025": 0.305839,
+              "patch_chrom_var": 0.000182
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": true
+        },
+        {
+          "filter_id": "td613_chroma_fc0.08_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 99.0,
+          "lum_ssim": 1.0,
+          "mean_low_freq_rgb_energy": 0.041877,
+          "rgb_beat_suppression_pct": 1.254451,
+          "mean_patch_chrom_var": 0.00016,
+          "chrom_patch_aliasing_suppression_pct": 40.740741,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.013347,
+              "low_freq_rgb_fraction_le_025": 0.500134,
+              "patch_chrom_var": 0.00011
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.056539,
+              "low_freq_rgb_fraction_le_025": 0.300653,
+              "patch_chrom_var": 0.000186
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.055746,
+              "low_freq_rgb_fraction_le_025": 0.301482,
+              "patch_chrom_var": 0.000185
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.06_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 99.0,
+          "lum_ssim": 1.0,
+          "mean_low_freq_rgb_energy": 0.042312,
+          "rgb_beat_suppression_pct": 0.228725,
+          "mean_patch_chrom_var": 0.000162,
+          "chrom_patch_aliasing_suppression_pct": 40.0,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.013481,
+              "low_freq_rgb_fraction_le_025": 0.503805,
+              "patch_chrom_var": 0.000107
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.057103,
+              "low_freq_rgb_fraction_le_025": 0.296939,
+              "patch_chrom_var": 0.000189
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.056353,
+              "low_freq_rgb_fraction_le_025": 0.29851,
+              "patch_chrom_var": 0.000189
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.08_y0.4",
+          "family": "td613_chroma_cushion_plus_mild_y",
+          "lum_psnr_db": 46.078464,
+          "lum_ssim": 0.999231,
+          "mean_low_freq_rgb_energy": 0.040982,
+          "rgb_beat_suppression_pct": 3.364852,
+          "mean_patch_chrom_var": 0.00016,
+          "chrom_patch_aliasing_suppression_pct": 40.740741,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.013265,
+              "low_freq_rgb_fraction_le_025": 0.497977,
+              "patch_chrom_var": 0.00011
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.055151,
+              "low_freq_rgb_fraction_le_025": 0.303265,
+              "patch_chrom_var": 0.000186
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.054529,
+              "low_freq_rgb_fraction_le_025": 0.305029,
+              "patch_chrom_var": 0.000186
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        }
+      ],
+      "pareto_frontier_ids": [
+        "td613_chroma_fc0.12_y0.0"
+      ]
+    },
+    "real_assay_b_pareto": {
+      "benchmark": "real_seed_0x00b_assay_b",
+      "unfiltered_baseline": {
+        "mean_low_freq_rgb_energy": 0.111328,
+        "mean_patch_chrom_var": 0.000621,
+        "targets": {
+          "CLIP_ViT_L14_224_bilinear": {
+            "low_freq_rgb_energy_le_025": 0.028441,
+            "low_freq_rgb_fraction_le_025": 0.310264,
+            "patch_chrom_var": 0.000466
+          },
+          "CLIP_ViT_L14_336_lanczos": {
+            "low_freq_rgb_energy_le_025": 0.154304,
+            "low_freq_rgb_fraction_le_025": 0.486735,
+            "patch_chrom_var": 0.0007
+          },
+          "ViT_B16_384_lanczos": {
+            "low_freq_rgb_energy_le_025": 0.151239,
+            "low_freq_rgb_fraction_le_025": 0.48648,
+            "patch_chrom_var": 0.000696
+          }
+        }
+      },
+      "filter_sweep": [
+        {
+          "filter_id": "gaussian_s0.50",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 44.135516,
+          "lum_ssim": 0.99864,
+          "mean_low_freq_rgb_energy": 0.106112,
+          "rgb_beat_suppression_pct": 4.685254,
+          "mean_patch_chrom_var": 0.000597,
+          "chrom_patch_aliasing_suppression_pct": 3.864734,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.027364,
+              "low_freq_rgb_fraction_le_025": 0.312888,
+              "patch_chrom_var": 0.000447
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.146809,
+              "low_freq_rgb_fraction_le_025": 0.483653,
+              "patch_chrom_var": 0.000674
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.144163,
+              "low_freq_rgb_fraction_le_025": 0.484164,
+              "patch_chrom_var": 0.000669
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s0.75",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 36.236449,
+          "lum_ssim": 0.99134,
+          "mean_low_freq_rgb_energy": 0.098806,
+          "rgb_beat_suppression_pct": 11.247844,
+          "mean_patch_chrom_var": 0.000562,
+          "chrom_patch_aliasing_suppression_pct": 9.500805,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.025753,
+              "low_freq_rgb_fraction_le_025": 0.315779,
+              "patch_chrom_var": 0.000421
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.136439,
+              "low_freq_rgb_fraction_le_025": 0.479842,
+              "patch_chrom_var": 0.000634
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.134225,
+              "low_freq_rgb_fraction_le_025": 0.480559,
+              "patch_chrom_var": 0.00063
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s1.00",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 31.835515,
+          "lum_ssim": 0.975232,
+          "mean_low_freq_rgb_energy": 0.090771,
+          "rgb_beat_suppression_pct": 18.465256,
+          "mean_patch_chrom_var": 0.000524,
+          "chrom_patch_aliasing_suppression_pct": 15.619968,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.023936,
+              "low_freq_rgb_fraction_le_025": 0.318897,
+              "patch_chrom_var": 0.000393
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.124894,
+              "low_freq_rgb_fraction_le_025": 0.473681,
+              "patch_chrom_var": 0.000591
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.123483,
+              "low_freq_rgb_fraction_le_025": 0.475241,
+              "patch_chrom_var": 0.000589
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s1.50",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 26.073932,
+          "lum_ssim": 0.894623,
+          "mean_low_freq_rgb_energy": 0.075097,
+          "rgb_beat_suppression_pct": 32.544373,
+          "mean_patch_chrom_var": 0.000445,
+          "chrom_patch_aliasing_suppression_pct": 28.341385,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.020861,
+              "low_freq_rgb_fraction_le_025": 0.335819,
+              "patch_chrom_var": 0.000335
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.102716,
+              "low_freq_rgb_fraction_le_025": 0.465582,
+              "patch_chrom_var": 0.0005
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.101715,
+              "low_freq_rgb_fraction_le_025": 0.466448,
+              "patch_chrom_var": 0.000499
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s2.00",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 22.588387,
+          "lum_ssim": 0.735483,
+          "mean_low_freq_rgb_energy": 0.062796,
+          "rgb_beat_suppression_pct": 43.593705,
+          "mean_patch_chrom_var": 0.000378,
+          "chrom_patch_aliasing_suppression_pct": 39.130435,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.01851,
+              "low_freq_rgb_fraction_le_025": 0.359436,
+              "patch_chrom_var": 0.000286
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.085201,
+              "low_freq_rgb_fraction_le_025": 0.463507,
+              "patch_chrom_var": 0.000425
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.084676,
+              "low_freq_rgb_fraction_le_025": 0.464268,
+              "patch_chrom_var": 0.000424
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.30",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 45.05429,
+          "lum_ssim": 0.998282,
+          "mean_low_freq_rgb_energy": 0.111222,
+          "rgb_beat_suppression_pct": 0.095214,
+          "mean_patch_chrom_var": 0.000615,
+          "chrom_patch_aliasing_suppression_pct": 0.966184,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.028468,
+              "low_freq_rgb_fraction_le_025": 0.31106,
+              "patch_chrom_var": 0.000463
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.153735,
+              "low_freq_rgb_fraction_le_025": 0.487597,
+              "patch_chrom_var": 0.000694
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.151462,
+              "low_freq_rgb_fraction_le_025": 0.488785,
+              "patch_chrom_var": 0.000689
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.25",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 43.230163,
+          "lum_ssim": 0.997364,
+          "mean_low_freq_rgb_energy": 0.111115,
+          "rgb_beat_suppression_pct": 0.191327,
+          "mean_patch_chrom_var": 0.000614,
+          "chrom_patch_aliasing_suppression_pct": 1.127214,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.028393,
+              "low_freq_rgb_fraction_le_025": 0.310993,
+              "patch_chrom_var": 0.000461
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.153623,
+              "low_freq_rgb_fraction_le_025": 0.48739,
+              "patch_chrom_var": 0.000692
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.15133,
+              "low_freq_rgb_fraction_le_025": 0.489155,
+              "patch_chrom_var": 0.000687
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.20",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 41.247953,
+          "lum_ssim": 0.995799,
+          "mean_low_freq_rgb_energy": 0.110926,
+          "rgb_beat_suppression_pct": 0.361095,
+          "mean_patch_chrom_var": 0.000609,
+          "chrom_patch_aliasing_suppression_pct": 1.932367,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.028301,
+              "low_freq_rgb_fraction_le_025": 0.310953,
+              "patch_chrom_var": 0.000457
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.1534,
+              "low_freq_rgb_fraction_le_025": 0.487955,
+              "patch_chrom_var": 0.000688
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.151076,
+              "low_freq_rgb_fraction_le_025": 0.488742,
+              "patch_chrom_var": 0.000683
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.15",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 37.071253,
+          "lum_ssim": 0.98997,
+          "mean_low_freq_rgb_energy": 0.105025,
+          "rgb_beat_suppression_pct": 5.661648,
+          "mean_patch_chrom_var": 0.000584,
+          "chrom_patch_aliasing_suppression_pct": 5.958132,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.026968,
+              "low_freq_rgb_fraction_le_025": 0.311355,
+              "patch_chrom_var": 0.000435
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.145228,
+              "low_freq_rgb_fraction_le_025": 0.47994,
+              "patch_chrom_var": 0.00066
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.14288,
+              "low_freq_rgb_fraction_le_025": 0.481359,
+              "patch_chrom_var": 0.000656
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.12_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 99.0,
+          "lum_ssim": 1.0,
+          "mean_low_freq_rgb_energy": 0.096994,
+          "rgb_beat_suppression_pct": 12.875467,
+          "mean_patch_chrom_var": 0.000501,
+          "chrom_patch_aliasing_suppression_pct": 19.323671,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.025511,
+              "low_freq_rgb_fraction_le_025": 0.317791,
+              "patch_chrom_var": 0.000365
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.133921,
+              "low_freq_rgb_fraction_le_025": 0.471169,
+              "patch_chrom_var": 0.000571
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.131551,
+              "low_freq_rgb_fraction_le_025": 0.471136,
+              "patch_chrom_var": 0.000567
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.08_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 99.0,
+          "lum_ssim": 1.0,
+          "mean_low_freq_rgb_energy": 0.084755,
+          "rgb_beat_suppression_pct": 23.869108,
+          "mean_patch_chrom_var": 0.000298,
+          "chrom_patch_aliasing_suppression_pct": 52.012882,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.023725,
+              "low_freq_rgb_fraction_le_025": 0.353351,
+              "patch_chrom_var": 0.000209
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.115897,
+              "low_freq_rgb_fraction_le_025": 0.478509,
+              "patch_chrom_var": 0.000343
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.114643,
+              "low_freq_rgb_fraction_le_025": 0.478493,
+              "patch_chrom_var": 0.000342
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.06_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 99.0,
+          "lum_ssim": 1.0,
+          "mean_low_freq_rgb_energy": 0.08464,
+          "rgb_beat_suppression_pct": 23.972406,
+          "mean_patch_chrom_var": 0.000278,
+          "chrom_patch_aliasing_suppression_pct": 55.233494,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.024173,
+              "low_freq_rgb_fraction_le_025": 0.352738,
+              "patch_chrom_var": 0.00021
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.115635,
+              "low_freq_rgb_fraction_le_025": 0.488645,
+              "patch_chrom_var": 0.000312
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.114112,
+              "low_freq_rgb_fraction_le_025": 0.486588,
+              "patch_chrom_var": 0.000312
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": true
+        },
+        {
+          "filter_id": "td613_chroma_fc0.08_y0.4",
+          "family": "td613_chroma_cushion_plus_mild_y",
+          "lum_psnr_db": 52.552104,
+          "lum_ssim": 0.999808,
+          "mean_low_freq_rgb_energy": 0.083721,
+          "rgb_beat_suppression_pct": 24.797895,
+          "mean_patch_chrom_var": 0.000298,
+          "chrom_patch_aliasing_suppression_pct": 52.012882,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.023427,
+              "low_freq_rgb_fraction_le_025": 0.354017,
+              "patch_chrom_var": 0.00021
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.114314,
+              "low_freq_rgb_fraction_le_025": 0.477682,
+              "patch_chrom_var": 0.000343
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 0.113423,
+              "low_freq_rgb_fraction_le_025": 0.478844,
+              "patch_chrom_var": 0.000343
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        }
+      ],
+      "pareto_frontier_ids": [
+        "td613_chroma_fc0.06_y0.0"
+      ]
+    },
+    "synthetic_dense_doc_plus_chroma_pareto": {
+      "benchmark": "synthetic_dense_doc_plus_chroma_carrier",
+      "unfiltered_baseline": {
+        "mean_low_freq_rgb_energy": 2.582789,
+        "mean_patch_chrom_var": 7.7e-05,
+        "targets": {
+          "CLIP_ViT_L14_224_bilinear": {
+            "low_freq_rgb_energy_le_025": 0.66925,
+            "low_freq_rgb_fraction_le_025": 0.420562,
+            "patch_chrom_var": 1e-05
+          },
+          "CLIP_ViT_L14_336_lanczos": {
+            "low_freq_rgb_energy_le_025": 3.531021,
+            "low_freq_rgb_fraction_le_025": 0.419934,
+            "patch_chrom_var": 0.000112
+          },
+          "ViT_B16_384_lanczos": {
+            "low_freq_rgb_energy_le_025": 3.548095,
+            "low_freq_rgb_fraction_le_025": 0.419561,
+            "patch_chrom_var": 0.000109
+          }
+        }
+      },
+      "filter_sweep": [
+        {
+          "filter_id": "gaussian_s0.50",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 27.966151,
+          "lum_ssim": 0.97305,
+          "mean_low_freq_rgb_energy": 2.546362,
+          "rgb_beat_suppression_pct": 1.410375,
+          "mean_patch_chrom_var": 6.5e-05,
+          "chrom_patch_aliasing_suppression_pct": 15.584416,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.664356,
+              "low_freq_rgb_fraction_le_025": 0.421283,
+              "patch_chrom_var": 8e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.482875,
+              "low_freq_rgb_fraction_le_025": 0.424605,
+              "patch_chrom_var": 9.5e-05
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.491856,
+              "low_freq_rgb_fraction_le_025": 0.424757,
+              "patch_chrom_var": 9.3e-05
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s0.75",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 21.292626,
+          "lum_ssim": 0.855534,
+          "mean_low_freq_rgb_energy": 2.498129,
+          "rgb_beat_suppression_pct": 3.277852,
+          "mean_patch_chrom_var": 4.8e-05,
+          "chrom_patch_aliasing_suppression_pct": 37.662338,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.658001,
+              "low_freq_rgb_fraction_le_025": 0.422174,
+              "patch_chrom_var": 6e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.417939,
+              "low_freq_rgb_fraction_le_025": 0.430922,
+              "patch_chrom_var": 6.9e-05
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.418447,
+              "low_freq_rgb_fraction_le_025": 0.432263,
+              "patch_chrom_var": 6.7e-05
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s1.00",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 19.137502,
+          "lum_ssim": 0.752457,
+          "mean_low_freq_rgb_energy": 2.46148,
+          "rgb_beat_suppression_pct": 4.696822,
+          "mean_patch_chrom_var": 3.3e-05,
+          "chrom_patch_aliasing_suppression_pct": 57.142857,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.652027,
+              "low_freq_rgb_fraction_le_025": 0.4232,
+              "patch_chrom_var": 5e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.366708,
+              "low_freq_rgb_fraction_le_025": 0.437911,
+              "patch_chrom_var": 4.7e-05
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.365705,
+              "low_freq_rgb_fraction_le_025": 0.439325,
+              "patch_chrom_var": 4.6e-05
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s1.50",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 17.149672,
+          "lum_ssim": 0.59839,
+          "mean_low_freq_rgb_energy": 2.401435,
+          "rgb_beat_suppression_pct": 7.021634,
+          "mean_patch_chrom_var": 1.3e-05,
+          "chrom_patch_aliasing_suppression_pct": 83.116883,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.642051,
+              "low_freq_rgb_fraction_le_025": 0.426209,
+              "patch_chrom_var": 3e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.281027,
+              "low_freq_rgb_fraction_le_025": 0.453695,
+              "patch_chrom_var": 1.8e-05
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.281228,
+              "low_freq_rgb_fraction_le_025": 0.454648,
+              "patch_chrom_var": 1.7e-05
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "gaussian_s2.00",
+          "family": "isotropic_gaussian",
+          "lum_psnr_db": 16.081747,
+          "lum_ssim": 0.49023,
+          "mean_low_freq_rgb_energy": 2.353998,
+          "rgb_beat_suppression_pct": 8.858292,
+          "mean_patch_chrom_var": 6e-06,
+          "chrom_patch_aliasing_suppression_pct": 92.207792,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.633608,
+              "low_freq_rgb_fraction_le_025": 0.429773,
+              "patch_chrom_var": 3e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.214916,
+              "low_freq_rgb_fraction_le_025": 0.471628,
+              "patch_chrom_var": 8e-06
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.213471,
+              "low_freq_rgb_fraction_le_025": 0.472494,
+              "patch_chrom_var": 7e-06
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.30",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 21.776861,
+          "lum_ssim": 0.86981,
+          "mean_low_freq_rgb_energy": 2.537469,
+          "rgb_beat_suppression_pct": 1.754692,
+          "mean_patch_chrom_var": 7.7e-05,
+          "chrom_patch_aliasing_suppression_pct": 0.0,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.664608,
+              "low_freq_rgb_fraction_le_025": 0.420529,
+              "patch_chrom_var": 1e-05
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.473572,
+              "low_freq_rgb_fraction_le_025": 0.421133,
+              "patch_chrom_var": 0.000112
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.474228,
+              "low_freq_rgb_fraction_le_025": 0.422651,
+              "patch_chrom_var": 0.000109
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.25",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 20.260448,
+          "lum_ssim": 0.814554,
+          "mean_low_freq_rgb_energy": 2.52383,
+          "rgb_beat_suppression_pct": 2.282765,
+          "mean_patch_chrom_var": 7.5e-05,
+          "chrom_patch_aliasing_suppression_pct": 2.597403,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.663011,
+              "low_freq_rgb_fraction_le_025": 0.420966,
+              "patch_chrom_var": 1e-05
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.455258,
+              "low_freq_rgb_fraction_le_025": 0.42347,
+              "patch_chrom_var": 0.000109
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.45322,
+              "low_freq_rgb_fraction_le_025": 0.424888,
+              "patch_chrom_var": 0.000106
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.20",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 19.169999,
+          "lum_ssim": 0.747572,
+          "mean_low_freq_rgb_energy": 2.50576,
+          "rgb_beat_suppression_pct": 2.982396,
+          "mean_patch_chrom_var": 6.2e-05,
+          "chrom_patch_aliasing_suppression_pct": 19.480519,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.660625,
+              "low_freq_rgb_fraction_le_025": 0.420961,
+              "patch_chrom_var": 8e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.430585,
+              "low_freq_rgb_fraction_le_025": 0.427492,
+              "patch_chrom_var": 9.1e-05
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.426069,
+              "low_freq_rgb_fraction_le_025": 0.428916,
+              "patch_chrom_var": 8.9e-05
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "butterworth_fc0.15",
+          "family": "radial_butterworth",
+          "lum_psnr_db": 17.440737,
+          "lum_ssim": 0.613433,
+          "mean_low_freq_rgb_energy": 2.454752,
+          "rgb_beat_suppression_pct": 4.957316,
+          "mean_patch_chrom_var": 1.5e-05,
+          "chrom_patch_aliasing_suppression_pct": 80.519481,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.652842,
+              "low_freq_rgb_fraction_le_025": 0.420392,
+              "patch_chrom_var": 2e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.35672,
+              "low_freq_rgb_fraction_le_025": 0.431411,
+              "patch_chrom_var": 2.2e-05
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.354693,
+              "low_freq_rgb_fraction_le_025": 0.432657,
+              "patch_chrom_var": 2.1e-05
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.12_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 72.785916,
+          "lum_ssim": 0.999994,
+          "mean_low_freq_rgb_energy": 2.570114,
+          "rgb_beat_suppression_pct": 0.490749,
+          "mean_patch_chrom_var": 2e-06,
+          "chrom_patch_aliasing_suppression_pct": 97.402597,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.668369,
+              "low_freq_rgb_fraction_le_025": 0.420412,
+              "patch_chrom_var": 1e-06
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.513861,
+              "low_freq_rgb_fraction_le_025": 0.419065,
+              "patch_chrom_var": 2e-06
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.528112,
+              "low_freq_rgb_fraction_le_025": 0.418798,
+              "patch_chrom_var": 2e-06
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        },
+        {
+          "filter_id": "td613_chroma_fc0.08_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 72.785907,
+          "lum_ssim": 0.999994,
+          "mean_low_freq_rgb_energy": 2.564578,
+          "rgb_beat_suppression_pct": 0.705091,
+          "mean_patch_chrom_var": 0.0,
+          "chrom_patch_aliasing_suppression_pct": 100.0,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.668807,
+              "low_freq_rgb_fraction_le_025": 0.420637,
+              "patch_chrom_var": 0.0
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.499415,
+              "low_freq_rgb_fraction_le_025": 0.418604,
+              "patch_chrom_var": 0.0
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.525511,
+              "low_freq_rgb_fraction_le_025": 0.418463,
+              "patch_chrom_var": 0.0
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": true
+        },
+        {
+          "filter_id": "td613_chroma_fc0.06_y0.0",
+          "family": "td613_chroma_cushion",
+          "lum_psnr_db": 72.785907,
+          "lum_ssim": 0.999994,
+          "mean_low_freq_rgb_energy": 2.565849,
+          "rgb_beat_suppression_pct": 0.65588,
+          "mean_patch_chrom_var": 0.0,
+          "chrom_patch_aliasing_suppression_pct": 100.0,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.669446,
+              "low_freq_rgb_fraction_le_025": 0.420873,
+              "patch_chrom_var": 0.0
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.500923,
+              "low_freq_rgb_fraction_le_025": 0.418712,
+              "patch_chrom_var": 0.0
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.527179,
+              "low_freq_rgb_fraction_le_025": 0.418591,
+              "patch_chrom_var": 0.0
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": true
+        },
+        {
+          "filter_id": "td613_chroma_fc0.08_y0.4",
+          "family": "td613_chroma_cushion_plus_mild_y",
+          "lum_psnr_db": 36.317528,
+          "lum_ssim": 0.996455,
+          "mean_low_freq_rgb_energy": 2.570021,
+          "rgb_beat_suppression_pct": 0.494349,
+          "mean_patch_chrom_var": 0.0,
+          "chrom_patch_aliasing_suppression_pct": 100.0,
+          "targets": {
+            "CLIP_ViT_L14_224_bilinear": {
+              "low_freq_rgb_energy_le_025": 0.671137,
+              "low_freq_rgb_fraction_le_025": 0.420989,
+              "patch_chrom_var": 0.0
+            },
+            "CLIP_ViT_L14_336_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.513838,
+              "low_freq_rgb_fraction_le_025": 0.421268,
+              "patch_chrom_var": 0.0
+            },
+            "ViT_B16_384_lanczos": {
+              "low_freq_rgb_energy_le_025": 3.525088,
+              "low_freq_rgb_fraction_le_025": 0.420721,
+              "patch_chrom_var": 0.0
+            }
+          },
+          "pareto_optimal_ssim_vs_chrom_suppression": false
+        }
+      ],
+      "pareto_frontier_ids": [
+        "td613_chroma_fc0.08_y0.0",
+        "td613_chroma_fc0.06_y0.0"
+      ]
+    },
+    "headline_doc_dominance": {
+      "td613_chroma_fc006_lum_ssim": 0.999994,
+      "td613_chroma_fc006_lum_psnr_db": 72.785907,
+      "td613_chroma_fc006_chrom_suppression_pct": 100.0,
+      "best_isotropic_gaussian": {
+        "id": "gaussian_s2.00",
+        "lum_ssim": 0.49023,
+        "chrom_suppression_pct": 92.207792
+      },
+      "best_radial_butterworth": {
+        "id": "butterworth_fc0.15",
+        "lum_ssim": 0.613433,
+        "chrom_suppression_pct": 80.519481
+      },
+      "td613_chroma_cushion_strictly_pareto_dominates_isotropic_on_chroma_hybrid": true
+    },
+    "honest_claim_ceiling_pure_luminance_vpi_control": {
+      "chroma_only_defeats_luminance_vpi": false,
+      "chroma_only_fc006_rgb_beat_suppression_pct": 0.0,
+      "isotropic_gaussian_s150_rgb_beat_suppression_pct": 6.542235,
+      "ceiling_statement": "Chroma-only pre-filtering crushes isoluminant/chromatic ViT patch moire with zero luminance blur (SSIM ~ 1.0), but CANNOT defeat a pure-luminance downscaling VPI attack \u2014 luminance Nyquist pre-filtering remains mandatory for pure-Y attacks."
+    }
+  }
+}

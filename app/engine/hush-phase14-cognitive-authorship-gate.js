@@ -1,5 +1,7 @@
 import { HUSH_PHASE14_DETECTOR_NON_CLAIMS, resolvePhase14ProcessProfile } from '../data/hush-phase14-cognitive-process-profiles.js';
+import { evaluatePhaseQuenchRestGate } from './td613-genesis-0x00-aacp-kernel.js';
 
+export { evaluatePhaseQuenchRestGate };
 export const HUSH_PHASE14_GATE_SCHEMA = 'td613-hush-cognitive-authorship-gate/v1';
 
 const COMPLETE_MARKERS = ['in conclusion', 'overall', 'in summary', 'ultimately', 'this shows that', 'moving forward', 'it is important to note', 'therefore', 'as a result'];

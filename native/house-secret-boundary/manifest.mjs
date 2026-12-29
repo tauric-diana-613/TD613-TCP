@@ -15,6 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const MANIFEST_SCHEMA = 'td613.hma.native-boundary-manifest/v1';
 
 export const BOUNDARY_ARTIFACT_FILES = Object.freeze([
+  'airgap-signing-envelope.mjs',
   'bip39-english-wordlist.mjs',
   'crypto-profiles.mjs',
   'daemon.mjs',

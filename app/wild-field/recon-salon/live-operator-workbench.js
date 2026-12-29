@@ -58,6 +58,31 @@ import {
   runFullZetaBoPredatorBattery,
   assayLiveThomaRescuePlan,
 } from '../../engine/dollhouse-zeta-bo-predator.js';
+import {
+  createHash as pureCreateHash,
+  generateKeyPairSync as pureGenerateKeyPairSync,
+  sign as pureEdSign,
+  verify as pureEdVerify,
+} from './standalone/node-crypto-shim.js';
+import {
+  runUnbraidedArchive613MutantBattery,
+} from '../../engine/dollhouse-zeta-bo-unbraided-chambers.js';
+import {
+  buildProtectedLiteralLockbox,
+  verifyProtectedLiteralLockbox,
+} from '../../engine/hush-protected-literal-lockbox.js';
+import { scoreSourceResidue } from '../../engine/hush-source-residue.js';
+import {
+  generateAntiStrobeSchedule,
+  generatePeriodicJitteredBaseline,
+  analyzeSpectralPeriodicityDft,
+  analyzeSpectralPeriodicityRayleighFisher,
+} from '../../engine/td613-anti-strobe-scheduler.js';
+import {
+  auditHypergraphQ3MhsV3,
+  shardAndVerifyThomaCaseVaultV3,
+} from '../../engine/td613-janus613-v3-coupled-engine.js';
+import * as directFlightInteropBus from './tetra-prism-613/tp-live-flight-interop-bus.js';
 import { BIP39_ENGLISH_WORDS } from '../../engine/recon-salon-v3/house-of-many-addresses/bip39-english-wordlist.js';
 import {
   THOMA_RELEASE_VERSION,
@@ -143,7 +168,7 @@ const DEFAULT_EVM_NETWORKS = [
   { id: 'polygon', chain_id: 137, name: 'Polygon PoS', rpc_url: 'https://polygon-bor-rpc.publicnode.com', checked: false },
   { id: 'sepolia', chain_id: 11155111, name: 'Ethereum Sepolia (Testnet)', rpc_url: 'https://ethereum-sepolia-rpc.publicnode.com', checked: false },
   { id: 'baseSepolia', chain_id: 84532, name: 'Base Sepolia (Testnet)', rpc_url: 'https://base-sepolia-rpc.publicnode.com', checked: false },
-  { id: 'holesky', chain_id: 17000, name: 'Ethereum Holesky (Testnet)', rpc_url: 'https://ethereum-holesky-rpc.publicnode.com', checked: false },
+  { id: 'hoodi', chain_id: 560048, name: 'Ethereum Hoodi (Testnet)', rpc_url: 'https://ethereum-hoodi-rpc.publicnode.com', checked: false },
 ];
 
 export function detectSecretPatternInRpcNote(noteText) {
@@ -259,6 +284,32 @@ async function getStandaloneEngine(mode = 'STANDALONE_FILE', rawFetch = null) {
     standalonePromiseMode = mode;
     standalonePromise = import('./standalone/standalone-engine.js').then(({ createStandaloneEngine }) => {
       const baseFetch = rawFetch || ((...a) => globalThis.fetch(...a));
+      const ALLOWED_PROXY_HEADERS = {
+        'x-flashbots-signature': 'X-Flashbots-Signature',
+        'grpc-metadata-macaroon': 'Grpc-Metadata-macaroon',
+        'x-api-key': 'X-Api-Key',
+        authorization: 'Authorization',
+      };
+      const extractAllowedProxyHeaders = (rawHeaders) => {
+        if (!rawHeaders) return null;
+        let entries = [];
+        if (typeof Headers === 'function' && rawHeaders instanceof Headers) {
+          entries = Array.from(rawHeaders.entries());
+        } else if (Array.isArray(rawHeaders)) {
+          entries = rawHeaders;
+        } else if (typeof rawHeaders === 'object') {
+          entries = Object.entries(rawHeaders);
+        }
+        const out = {};
+        for (const [k, v] of entries) {
+          const canon = ALLOWED_PROXY_HEADERS[String(k || '').trim().toLowerCase()];
+          if (!canon || typeof v !== 'string') continue;
+          const cleanV = v.trim();
+          if (!cleanV || cleanV.length > 8192 || /[\r\n\0]/.test(cleanV)) continue;
+          out[canon] = cleanV;
+        }
+        return Object.keys(out).length > 0 ? out : null;
+      };
       const engineFetch = mode === 'LOCAL_PYTHON_HOST'
         ? async (url, options = {}) => {
             const target = String(url || '');
@@ -266,11 +317,18 @@ async function getStandaloneEngine(mode = 'STANDALONE_FILE', rawFetch = null) {
             const method = String(options.method || 'GET').toUpperCase();
             const headers = { 'Content-Type': 'application/json' };
             if (pythonHostCsrfToken) headers['X-TD613-Local-CSRF'] = pythonHostCsrfToken;
+            const forwardedHeaders = extractAllowedProxyHeaders(options.headers);
+            const proxyBody = {
+              url: target,
+              method,
+              body: typeof options.body === 'string' ? options.body : undefined,
+            };
+            if (forwardedHeaders) proxyBody.headers = forwardedHeaders;
             return baseFetch('/local-api/public-rpc', {
               method: 'POST',
               credentials: 'same-origin',
               headers,
-              body: JSON.stringify({ url: target, method, body: typeof options.body === 'string' ? options.body : undefined }),
+              body: JSON.stringify(proxyBody),
               signal: options.signal,
             });
           }
@@ -282,6 +340,34 @@ async function getStandaloneEngine(mode = 'STANDALONE_FILE', rawFetch = null) {
     });
   }
   return standalonePromise;
+}
+
+async function safeSha256Hex(val) {
+  const s = String(val);
+  if (globalThis.crypto?.subtle?.digest) {
+    const data = new TextEncoder().encode(s);
+    const buf = await globalThis.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  return pureCreateHash('sha256').update(s).digest('hex');
+}
+
+async function safeSignVerifyPair(msgText) {
+  const msgBytes = new TextEncoder().encode(String(msgText));
+  if (globalThis.crypto?.subtle?.generateKey) {
+    const keys = await globalThis.crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const sigBuf = await globalThis.crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keys.privateKey, msgBytes);
+    const verified = await globalThis.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, keys.publicKey, sigBuf, msgBytes);
+    const pubJwk = await globalThis.crypto.subtle.exportKey('jwk', keys.publicKey);
+    const sigHex = Array.from(new Uint8Array(sigBuf), (x) => x.toString(16).padStart(2, '0')).join('');
+    return { publicKey: pubJwk, signature: sigHex, verified };
+  }
+  const { publicKey, privateKey } = pureGenerateKeyPairSync('ed25519');
+  const sigBuf = pureEdSign(null, msgBytes, privateKey);
+  const verified = pureEdVerify(null, msgBytes, publicKey, sigBuf);
+  const pubDerHex = Array.from(publicKey.export(), (x) => x.toString(16).padStart(2, '0')).join('');
+  const sigHex = Array.from(sigBuf, (x) => x.toString(16).padStart(2, '0')).join('');
+  return { publicKey: { kty: 'OKP', crv: 'Ed25519', der_hex: pubDerHex }, signature: sigHex, verified };
 }
 
 export async function evaluateInteractiveFrontierFormulaLab({
@@ -308,11 +394,7 @@ export async function evaluateInteractiveFrontierFormulaLab({
     ? candidates.map((x) => String(x).trim()).filter(Boolean)
     : ['alpha', 'beta', 'gamma'];
   const digestCache = new Map();
-  const sha256Hex = async (val) => {
-    const data = new TextEncoder().encode(String(val));
-    const buf = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
-  };
+  const sha256Hex = (val) => safeSha256Hex(val);
   for (const val of cleanCandidates) {
     digestCache.set(val, await sha256Hex(val));
   }
@@ -339,18 +421,13 @@ export async function evaluateInteractiveFrontierFormulaLab({
     prior: [p0, 1 - p0],
     posterior: [q0, 1 - q0],
   });
-  const labKeys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const labMsgText = `lab-claim-${secretWord}`;
-  const labMsgBytes = new TextEncoder().encode(labMsgText);
-  const labSigBuf = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, labKeys.privateKey, labMsgBytes);
-  const labVerified = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, labKeys.publicKey, labSigBuf, labMsgBytes);
-  const labPubJwk = await crypto.subtle.exportKey('jwk', labKeys.publicKey);
-  const labSigHex = Array.from(new Uint8Array(labSigBuf), (x) => x.toString(16).padStart(2, '0')).join('');
+  const labSigned = await safeSignVerifyPair(labMsgText);
   const authorityGame = evaluateAuthorityVerificationGame({
-    publicKey: labPubJwk,
+    publicKey: labSigned.publicKey,
     message: labMsgText,
-    signature: labSigHex,
-    verified: labVerified,
+    signature: labSigned.signature,
+    verified: labSigned.verified,
     authoritySource,
     recoveryEvidence: { established: authoritySource === 'INDEPENDENTLY_RECOVERED' },
   });
@@ -414,17 +491,14 @@ export async function evaluateInteractiveFrontierFormulaLab({
   });
 }
 
-async function runControlledResearchWitness() {
+export async function runControlledResearchWitness() {
   const hypotheses = [
     { id: 'cw-a', secret: 'alpha', weight: 1, observations: { prefix: 'a', parity: 1 } },
     { id: 'cw-b', secret: 'beta', weight: 1, observations: { prefix: 'b', parity: 0 } },
     { id: 'cw-c', secret: 'gamma', weight: 1, observations: { prefix: 'g', parity: 1 } },
   ];
   const digestCache = new Map();
-  const sha256Hex = async (value) => Array.from(
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value)))),
-    (x) => x.toString(16).padStart(2, '0'),
-  ).join('');
+  const sha256Hex = (value) => safeSha256Hex(value);
   for (const value of ['alpha', 'beta', 'gamma']) {
     digestCache.set(value, await sha256Hex(value));
     const jsonVal = JSON.stringify(value);
@@ -504,18 +578,14 @@ async function runControlledResearchWitness() {
       { id: 'parity', feature: 'parity', computeCost: 1, disclosureCost: 0 },
     ],
   });
-  const authorityKeys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-  const authorityMessage = new TextEncoder().encode('fresh-controlled-message');
-  const authoritySignature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, authorityKeys.privateKey, authorityMessage);
-  const authorityVerified = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, authorityKeys.publicKey, authoritySignature, authorityMessage);
-  const authorityPublic = await crypto.subtle.exportKey('jwk', authorityKeys.publicKey);
+  const authoritySigned = await safeSignVerifyPair('fresh-controlled-message');
   const authority = adjudicateFreshAuthorityWitness({
     suppliedAuthorityId: 'entrant-authority',
     recoveredAuthorityId: 'controlled-independent-authority',
     message: 'fresh-controlled-message',
-    publicKey: authorityPublic,
-    signature: Array.from(new Uint8Array(authoritySignature), (x) => x.toString(16).padStart(2, '0')).join(''),
-    verified: authorityVerified,
+    publicKey: authoritySigned.publicKey,
+    signature: authoritySigned.signature,
+    verified: authoritySigned.verified,
     provenance: { recovery_result: recovery.result_type },
   });
   const restriction = adjudicateControlledRestrictionIntervention({
@@ -544,10 +614,10 @@ async function runControlledResearchWitness() {
   });
   const informationBoundary = evaluateDualInformationBoundary({ prior: [0.5, 0.5], posterior: [1, 0] });
   const authorityGame = evaluateAuthorityVerificationGame({
-    publicKey: authorityPublic,
+    publicKey: authoritySigned.publicKey,
     message: 'fresh-controlled-message',
     signature: authority.signature,
-    verified: authorityVerified,
+    verified: authoritySigned.verified,
     authoritySource: 'INDEPENDENTLY_RECOVERED',
     recoveryEvidence: { established: authority.established },
   });
@@ -691,7 +761,7 @@ export function buildShareableEvidence(source, {
   const secretField = /(?:^|_)(?:mnemonic|seed|wif_key|wif_private_key|wif_secret|private(?:_keys?)?|recovery_phrase|passphrases?(?!_labels?)|password|secret|client_secret|access_token|refresh_token|auth_token|api_key|csrf_token|bearer|authorization|proxy_authorization|cookies?|set_cookie|provider_credentials?|clues_note)(?:_|$)/i;
   const protectedResearchField = /(?:^|_)(?:protected_material|recovered_material|candidate_preimage|matches)(?:_|$)/i;
   const oracleHintField = /(?:^|_)oracle_hint_log(?:_|$)/i;
-  const hashAllowField = /(?:^|_)(?:transaction_hash|tx_hash|txid|target_digest|manifest_sha256|sha256|hash|block_hash|parent_hash|commitment|target_commitment|ground_truth_commitment|digest_a|digest_b|first_tx|second_tx|receipt_sha256|digest|topics|r|s|signature|calldata|data|logs_bloom|bytecode|code|public_key|merkle_root)(?:_|$)/i;
+  const hashAllowField = /(?:^|_)(?:transaction_hash|tx_hash|txid|target_digest|manifest_sha256|sha256|hash|block_hash|parent_hash|commitment|target_commitment|ground_truth_commitment|digest_a|digest_b|first_tx|second_tx|receipt_sha256|digest|topics|r|s|signature|calldata|logs_bloom|bytecode|public_key|merkle_root)(?:_|$)/i;
   const normalizeKey = (key) => String(key).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
   const stripText = (value, normKey = '') => {
     let out = String(value)
@@ -945,7 +1015,7 @@ export function createTransientCaseContainer() {
     customSolMint: '',
     matrixResult: null,
     tokenContractsText: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\n0xdAC17F958D2ee523a2206206994597C13D831ec7',
-    btcEsploraUrl: 'https://blockstream.info/api',
+    btcEsploraUrl: 'https://mempool.space/api',
     solRpcUrl: 'https://api.mainnet-beta.solana.com',
     scanBtcEnabled: true,
     scanSolEnabled: true,
@@ -959,6 +1029,54 @@ export function createTransientCaseContainer() {
     firstAlertAcknowledgedAtUtc: null,
     atomicPacketResult: null,
     atomicPacketSafeSinkInput: '',
+    atomicPacketTargetEoaInput: '',
+    atomicPacketSponsorInput: '',
+    atomicPacketErc20ContractInput: '',
+    atomicPacketErc20AmountInput: '',
+    atomicPacketSoleOwnershipConfirmed: false,
+    atomicPacketVerifyResult: null,
+    atomicPacketVerifyHumanAck: false,
+    rpcPreflightResult: null,
+    rpcPreflightUrlsText: '',
+    rpbPrecommitJsonText: '',
+    rpbPrecommitResult: null,
+    blindRun1Snapshot: null,
+    blindRun2Snapshot: null,
+    rpbFirstMutationUtc: '',
+    rpbTwoRunParityResult: null,
+    fundingSinkCheckResult: null,
+    fundingSinkBalanceWei: '0',
+    fundingSinkEstGas: '65000',
+    fundingSinkMaxFeeWei: '20000000000',
+    fundingSinkAddress: '',
+    fundingSinkCodeHex: '0x',
+    fundedSweeperProbeResult: null,
+    fundedSweeperVictim: '',
+    fundedSweeperAllowPublicProbe: false,
+    l2NonceVelocityResult: null,
+    l2NonceTargetAddr: '',
+    l2NonceSamples: 3,
+    airgapReturnFramesText: '',
+    airgapReturnVerifyResult: null,
+    solTransferDest: '',
+    solTransferLamports: '1000000',
+    solTransferBlockhash: '',
+    solTransferBuiltResult: null,
+    solTxStatusSig: '',
+    solTxStatusResult: null,
+    eip7702AuthChainId: 11155111,
+    eip7702AuthDelegate: '0x0000000000000000000000000000000000000000',
+    eip7702AuthNonce: 0,
+    eip7702AuthResult: null,
+    flashbotsSignBodyText: '',
+    flashbotsKeyPath: "m/44'/60'/0'/0/1",
+    flashbotsHeaderResult: null,
+    privateBundleRelayUrl: 'https://relay-sepolia.flashbots.net',
+    privateBundleChainId: 11155111,
+    privateBundleTxsText: '',
+    privateBundleTargetBlock: '',
+    privateBundleMethod: 'eth_callBundle',
+    privateBundleDispatchResult: null,
     contractAuditResult: null,
     ensAuditResult: null,
     historyFromBlock: 0,
@@ -1062,6 +1180,17 @@ export function createTransientCaseContainer() {
     janusHypergraphQ3Result: null,
     janusVaultV3Result: null,
     janusCoevolutionResult: null,
+    unbraidedJanusV4Result: null,
+    zetaBoUnbraidedFusionResult: null,
+    zetaBoJanusV5Result: null,
+    quadridirectionalMatrixResult: null,
+    liveFlightNemesisResult: null,
+    aegisFlightExportAuditResult: null,
+    aegisFlightVaultShardResult: null,
+    liveFlightJanusCoevolutionResult: null,
+    unifiedFlightCouplingResult: null,
+    antiStrobeEventCount: 12,
+    antiStrobeRescueCadenceResult: null,
     cryptanalyticResearch: null,
     interactiveLabResult: null,
     lastVaultDownloadStatus: null,
@@ -1247,6 +1376,39 @@ export async function probeLocalOperatorBridge(liveOp, opts = {}) {
   liveOp.bridgeAvailable = false;
   liveOp.bridgeKind = 'NONE';
   return false;
+}
+
+export function wipeLiveOperatorWorkbenchRam(liveOp = null, hostEl = null) {
+  if (standaloneEngineInstance && typeof standaloneEngineInstance.wipe === 'function') {
+    try { standaloneEngineInstance.wipe(); } catch {}
+  }
+  if (standalonePromise && typeof standalonePromise.then === 'function') {
+    standalonePromise.then((inst) => {
+      try { inst?.wipe?.(); } catch {}
+    }).catch(() => {});
+  }
+  pythonHostCsrfToken = null;
+  latestLiveOpRef = null;
+  latestWorkbenchOnUpdate = null;
+  if (liveOp && typeof liveOp === 'object') {
+    try { liveOp.searchAbort?.abort(); } catch {}
+    const nextWorkEpoch = (liveOp.localWorkEpoch || 0) + 1;
+    const nextReceiptEpoch = (liveOp.receiptEpoch || 0) + 1;
+    const fresh = createLiveOperatorState();
+    fresh.localWorkEpoch = nextWorkEpoch;
+    fresh.receiptEpoch = nextReceiptEpoch;
+    Object.assign(liveOp, fresh);
+  }
+  if (hostEl && typeof hostEl === 'object') {
+    if (typeof hostEl.querySelectorAll === 'function') {
+      hostEl.querySelectorAll('input, textarea').forEach((el) => {
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+        else el.value = '';
+      });
+    }
+    if ('innerHTML' in hostEl) hostEl.innerHTML = '';
+  }
+  return { wiped: true, timestamp_utc: new Date().toISOString() };
 }
 
 export async function terminateLocalOperatorBridgeSession(liveOp, onBoundarySync = null, { redirectToRoot = false } = {}) {
@@ -1791,9 +1953,15 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     liveOp.receiptEpoch = (liveOp.receiptEpoch || 0) + 1;
     liveOp.firstAlertAcknowledgedAtUtc = null;
     liveOp.atomicPacketResult = null;
+    liveOp.airgapStatusResult = null;
+    liveOp.unbraidedSeamAuditResult = null;
+    liveOp.unsignedAirgapBuildResult = null;
     liveOp.janusHypergraphQ3Result = null;
     liveOp.janusVaultV3Result = null;
     liveOp.janusCoevolutionResult = null;
+    liveOp.unbraidedJanusV4Result = null;
+    liveOp.zetaBoUnbraidedFusionResult = null;
+    liveOp.zetaBoJanusV5Result = null;
     if (typeof onTerminateAndPurgeCase === 'function') {
       await onTerminateAndPurgeCase(reasonLabel);
       return;
@@ -2189,10 +2357,38 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
     liveOp.statusMessage = `Logged RPC-${nextIdx} cleanly (secret-echo guard passed).`;
     onUpdate();
   });
-  container.querySelector('#btn-export-rpc-redpens-md')?.addEventListener('click', () => {
-    const md = formatRpcRedpenLogMarkdown(liveOp.rpcFieldNotes || []);
-    downloadBlobFile('RPC_REDPEN_LOG.md', md, 'text/markdown;charset=utf-8');
-    liveOp.statusMessage = `Exported RPC_REDPEN_LOG.md (${(liveOp.rpcFieldNotes || []).length} entries).`;
+  container.querySelector('#btn-export-rpc-redpens-md')?.addEventListener('click', async () => {
+    const baseMd = formatRpcRedpenLogMarkdown(liveOp.rpcFieldNotes || []);
+    let finalMd = baseMd;
+    let lockboxSummary = 'not_run';
+    try {
+      const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+      const witness = await bus.runLiveFlightAegisShield(liveOp, {
+        mode: 'export_audit',
+        sourceText: baseMd,
+        candidateText: baseMd,
+      });
+      const b2 = witness?.bay2_export_audit || {};
+      lockboxSummary = b2.lockbox_status || 'audited';
+      const stylo = b2.stylometric_8_features || {};
+      finalMd = [
+        baseMd.trimEnd(),
+        '',
+        '---',
+        '',
+        '## AEGIS-613 Bay II Pre-Egress Lockbox & 8-Feature Stylometric Witness (Non-Blocking Advisory)',
+        '',
+        `- **Lockbox Status:** \`${lockboxSummary}\` (preservation score: \`${b2.lockbox_preservation_score ?? 'N/A'}\`, missing literals: \`${(b2.missing_literals || []).length}\`)`,
+        `- **Source Residue Risk:** \`${b2.source_residue_risk ?? 'N/A'}\``,
+        `- **8-Feature Stylometric Snapshot:** \`word_count=${stylo.word_count ?? 0}\`, \`type_token_ratio=${stylo.type_token_ratio ?? 0}\`, \`mean_word_len=${stylo.mean_word_length ?? 0}\`, \`function_word_ratio=${stylo.function_word_ratio ?? 0}\``,
+        `- **Offline AEGIS CLI Prose Audit:** \`${Boolean(b2.aegis_cli_prose_audit)}\` · **Standing:** \`ADVISORY_NON_BLOCKING · signing_authority=false · HUMAN_CLOSURE_RESERVED\``,
+        '',
+      ].join('\n');
+    } catch {
+      // Never block operator export if advisory audit encounters an edge case
+    }
+    downloadBlobFile('RPC_REDPEN_LOG.md', finalMd, 'text/markdown;charset=utf-8');
+    liveOp.statusMessage = `Exported RPC_REDPEN_LOG.md (${(liveOp.rpcFieldNotes || []).length} entries · AEGIS Bay II advisory=${lockboxSummary}).`;
     onUpdate();
   });
 
@@ -3434,17 +3630,28 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
               <pre class="output-box" data-testid="zeta-nc-theorems-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaNcTheoremSuite))}</pre>
             </details>
           ` : ''}
-          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult ? 'open' : ''}>
-            <summary><strong>Active ZETA-BO (NC-1..NC-21), JANUS-613 v3 Coupled Audits (COUPLED-09..12), First-Alert Monitor &amp; Airgap UR 2.0 Readiness (RPB-7 / RPB-B-0.XXVIII–XXXIV)</strong></summary>
-            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21, including NC-8/8-EXT, NC-10..NC-14, NC-16..NC-17, NC-19, NC-21), inherited JANUS-613 v3 BigInt Hypergraph Q3 RPC, F_613 H^1 Case-Vault, and Airlocked Co-Evolution / S^9xS^1 audits (adversarial_capability != operational_authorization), direct First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and air-gapped UR 2.0 QR + CSPRNG-hedged BIP-340 readiness.</p>
+          <details style="margin-top:10px;" data-testid="active-zeta-nc1-21-and-airgap-panel" ${liveOp.activeZetaNc1To21Result || liveOp.firstAlertManualResult || liveOp.atomicBundlePlanResult || liveOp.airgapStatusResult || liveOp.unbraidedSeamAuditResult || liveOp.unsignedAirgapBuildResult || liveOp.janusHypergraphQ3Result || liveOp.janusVaultV3Result || liveOp.janusCoevolutionResult || liveOp.unbraidedJanusV4Result || liveOp.zetaBoUnbraidedFusionResult || liveOp.zetaBoJanusV5Result || liveOp.quadridirectionalMatrixResult || liveOp.liveFlightNemesisResult || liveOp.aegisFlightExportAuditResult || liveOp.aegisFlightVaultShardResult || liveOp.liveFlightJanusCoevolutionResult ? 'open' : ''}>
+            <summary><strong>Active ZETA-BO (NC-1..NC-21), Unbraided Archive Genesis (Chambers I–XII · SWR-01..36), JANUS-613 v3/v5, Quadridirectional Δ³ (60/60), AEGIS × NEMESIS × JANUS Live Flight Interop, First-Alert &amp; Airgap UR 2.0</strong></summary>
+            <p class="muted" style="margin:6px 0 8px;">Lazy-evaluated offline frontier suite covering all 21 reconciled propositions (NC-1..NC-21), the 12-Chamber Unbraided Archive Federated Seam Router (SWR-01..36, 87/87 quotes, RED-Scar #1..#11, Quad-Modal Exposure &amp; Anti-Strobe), JANUS-613 v3/v4/v5 coupled audits, the live 60/60 Quadridirectional Δ³ Matrix, direct AEGIS-613 × NEMESIS-613 × JANUS-613 live-flight red-teaming &amp; sharding (adversarial_capability != operational_authorization; signing_authority = false), First-Alert bot-monitoring audit, dry-run Atomic EIP-7702 bundle planning, and real non-signing Airgap UR 2.0 QR + CSPRNG-hedged BIP-340 Order-B envelope construction.</p>
             <div class="btn-row">
               <button type="button" class="btn-secondary" id="btn-run-active-zeta-nc1-21" data-testid="btn-run-active-zeta-nc1-21">Verify Full NC-1..NC-21 &amp; Predator Suite</button>
+              <button type="button" class="btn-secondary" id="btn-run-unbraided-seam-audit" data-testid="btn-run-unbraided-seam-audit">Run 12-Chamber Unbraided Seam Audit (SWR-01..36)</button>
               <button type="button" class="btn-secondary" id="btn-run-janus-hypergraph-q3" data-testid="btn-run-janus-hypergraph-q3">Run JANUS v3 Hypergraph Q3 RPC Audit</button>
               <button type="button" class="btn-secondary" id="btn-run-janus-vault-v3" data-testid="btn-run-janus-vault-v3">Verify JANUS-VAULT-613-V3 F_613 H^1 Roundtrip</button>
               <button type="button" class="btn-secondary" id="btn-run-janus-coevolution" data-testid="btn-run-janus-coevolution">Run JANUS v3 Co-Evolution &amp; S^9xS^1 Audit</button>
+              <button type="button" class="btn-secondary" id="btn-run-unbraided-janus-v4-bridge" data-testid="btn-run-unbraided-janus-v4-bridge">Run Unbraided × JANUS v4 Bridge (COUPLED-13..16)</button>
+              <button type="button" class="btn-secondary" id="btn-run-zeta-bo-unbraided-fusion" data-testid="btn-run-zeta-bo-unbraided-fusion">Run ZETA-BO × Unbraided Fusion (COUPLED-17..20 · 50/50)</button>
+              <button type="button" class="btn-secondary" id="btn-run-zeta-bo-janus-v5" data-testid="btn-run-zeta-bo-janus-v5">Run ZETA-BO × JANUS v5 Grand Unified (COUPLED-21..24 · 55/55)</button>
+              <button type="button" class="btn-primary" id="btn-run-quadridirectional-matrix" data-testid="btn-run-quadridirectional-matrix">Run Quadridirectional Δ³ Matrix (60/60 · Live Flight RPC)</button>
+              <button type="button" class="btn-primary" id="btn-run-live-flight-nemesis" data-testid="btn-run-live-flight-nemesis">Run Live Flight NEMESIS Red-Team (CAP-01..06 · Tarjan · MHS · DAG)</button>
+              <button type="button" class="btn-secondary" id="btn-run-aegis-flight-export-audit" data-testid="btn-run-aegis-flight-export-audit">Run AEGIS-613 Export Lockbox + 8-Feature Stylometry Audit</button>
+              <button type="button" class="btn-secondary" id="btn-run-aegis-flight-vault-shard" data-testid="btn-run-aegis-flight-vault-shard">Shard Live Flight Manifest via JANUS-VAULT-V2/V3 (Blinded HKDF)</button>
+              <button type="button" class="btn-secondary" id="btn-run-live-flight-janus-coevolution" data-testid="btn-run-live-flight-janus-coevolution">Run Live Flight JANUS v1–v5 Co-Evolution (Injected NEMESIS)</button>
+              <button type="button" class="btn-primary" id="btn-run-unified-flight-coupling" data-testid="btn-run-unified-flight-coupling">Synthesize Non-Scalar 4-Archive Flight Coupling Ledger</button>
               <button type="button" class="btn-secondary" id="btn-run-first-alert-monitor" data-testid="btn-run-first-alert-monitor">Run First-Alert Bot Monitor</button>
               <button type="button" class="btn-secondary" id="btn-plan-atomic-eip7702-bundle" data-testid="btn-plan-atomic-eip7702-bundle">Plan Atomic EIP-7702 Bundle</button>
               <button type="button" class="btn-chip" id="btn-check-airgap-envelope" data-testid="btn-check-airgap-envelope">Inspect Airgap UR 2.0 / BIP-340 Status</button>
+              <button type="button" class="btn-chip" id="btn-build-unsigned-airgap-envelope" data-testid="btn-build-unsigned-airgap-envelope">Build Unsigned Airgap UR 2.0 Envelope (Non-Signing)</button>
             </div>
             ${liveOp.activeZetaNc1To21Result ? `
               <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="active-nc1-21-badges">
@@ -3476,6 +3683,37 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                 <pre class="output-box" data-testid="airgap-status-out" style="max-height:180px;margin-top:6px;">${esc(pretty(liveOp.airgapStatusResult))}</pre>
               </div>
             ` : ''}
+            ${liveOp.unbraidedSeamAuditResult ? `
+              <div style="margin-top:8px;" data-testid="unbraided-seam-audit-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.unbraidedSeamAuditResult.seam_traversal?.all_12_chambers_traversed ? 'badge-ok' : 'badge-hold'}">Chambers I–XII: ${liveOp.unbraidedSeamAuditResult.seam_traversal?.all_12_chambers_traversed ? 'TRAVERSED' : 'HELD'}</span>
+                  <span class="badge ${liveOp.unbraidedSeamAuditResult.seam_traversal?.quote_reconciliation_87?.zero_drift_verified ? 'badge-ok' : 'badge-warn'}">Quotes: ${esc(liveOp.unbraidedSeamAuditResult.seam_traversal?.quote_reconciliation_87?.total_quotes ?? 0)}/87 (0 drift)</span>
+                  <span class="badge ${liveOp.unbraidedSeamAuditResult.seam_traversal?.all_seam_remainders_explicit ? 'badge-ok' : 'badge-hold'}">Explicit Seam Remainders: ${esc(liveOp.unbraidedSeamAuditResult.seam_traversal?.seams?.length ?? 0)}/3</span>
+                  <span class="badge">Causal Verdict: ${esc(liveOp.unbraidedSeamAuditResult.seam_traversal?.causal_propagation_summary?.overall_causal_verdict || 'UNKNOWN')}</span>
+                  <span class="badge">RED-Scar #1..#10 Active · U+2E3B REST</span>
+                </div>
+                <pre class="output-box" data-testid="unbraided-seam-audit-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.unbraidedSeamAuditResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.unsignedAirgapBuildResult ? `
+              <div style="margin-top:8px;" data-testid="unsigned-airgap-build-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.unsignedAirgapBuildResult.admitted ? 'badge-ok' : 'badge-hold'}">Unsigned Airgap UR 2.0: ${esc(liveOp.unsignedAirgapBuildResult.disposition)}</span>
+                  <span class="badge">Online Private Key Bytes: ${esc(String(liveOp.unsignedAirgapBuildResult.online_heap_private_key_bytes ?? 0))}</span>
+                  ${liveOp.unsignedAirgapBuildResult.ur20_qr_frames ? `<span class="badge">UR 2.0 Frames: ${esc(liveOp.unsignedAirgapBuildResult.ur20_qr_frames.length)}</span>` : ''}
+                  ${liveOp.unsignedAirgapBuildResult.cistern_route_transcript_digest ? `<span class="badge mono">Cistern: ${esc(String(liveOp.unsignedAirgapBuildResult.cistern_route_transcript_digest).slice(0, 14))}…</span>` : ''}
+                </div>
+                <pre class="output-box" data-testid="unsigned-airgap-build-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.unsignedAirgapBuildResult))}</pre>
+              </div>
+            ` : ''}
+            <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);" data-testid="airgap-verify-return-box">
+              <label class="field-label" for="airgap-return-frames-input">Verify Signed Airgap UR 2.0 Return Frames (JSON array or newline-separated <code>ur:bytes/...</code> frames)</label>
+              <textarea id="airgap-return-frames-input" data-testid="airgap-return-frames-input" class="mono" rows="2" placeholder="Paste returned UR 2.0 QR frames (one per line or JSON array)">${esc(liveOp.airgapReturnFramesText || '')}</textarea>
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="button" class="btn-chip" id="btn-verify-airgap-return" data-testid="btn-verify-airgap-return">Verify Signed Airgap Return</button>
+              </div>
+              ${liveOp.airgapReturnVerifyResult ? `<pre class="output-box" data-testid="airgap-verify-return-out" style="max-height:160px;margin-top:6px;">${esc(pretty(liveOp.airgapReturnVerifyResult))}</pre>` : ''}
+            </div>
             ${liveOp.janusHypergraphQ3Result ? `
               <div style="margin-top:8px;" data-testid="janus-hypergraph-q3-out-wrap">
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -3507,15 +3745,259 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
                 <pre class="output-box" data-testid="janus-coevolution-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.janusCoevolutionResult))}</pre>
               </div>
             ` : ''}
+            ${liveOp.unbraidedJanusV4Result ? `
+              <div style="margin-top:8px;" data-testid="unbraided-janus-v4-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.unbraidedJanusV4Result.all_verified ? 'badge-ok' : 'badge-hold'}">Unbraided × JANUS v4 (COUPLED-13..16): ${esc(liveOp.unbraidedJanusV4Result.coupled_16_18op_coevolution?.final_state || 'HELD')}</span>
+                  <span class="badge">Braid B_n Vault: ${esc(String(liveOp.unbraidedJanusV4Result.coupled_13_braid_vault_v4?.all_verified === true))}</span>
+                  <span class="badge">C_5 Hodge Wedge: ${esc(String(liveOp.unbraidedJanusV4Result.coupled_14_sheaf_hodge_wedge?.all_verified === true))}</span>
+                  <span class="badge">Transitive Hypergraph Egress: ${esc(String(liveOp.unbraidedJanusV4Result.coupled_15_hypergraph_collusion_egress?.all_verified === true))}</span>
+                  <span class="badge">adversarial_capability != operational_authorization</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="unbraided-janus-v4-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.unbraidedJanusV4Result))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.zetaBoUnbraidedFusionResult ? `
+              <div style="margin-top:8px;" data-testid="zeta-bo-unbraided-fusion-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.zetaBoUnbraidedFusionResult.all_verified ? 'badge-ok' : 'badge-hold'}">ZETA-BO × Unbraided Fusion (COUPLED-17..20): ${liveOp.zetaBoUnbraidedFusionResult.all_verified ? 'VERIFIED' : 'HELD'}</span>
+                  <span class="badge">50/50 Crucible: ${esc(String(liveOp.zetaBoUnbraidedFusionResult.coupled_20_50_mutant_crucible?.total_mutants_killed ?? 0))}/${esc(String(liveOp.zetaBoUnbraidedFusionResult.coupled_20_50_mutant_crucible?.total_mutants_tested ?? 50))}</span>
+                  <span class="badge">RED-Scar #1..#11: ${esc(String(liveOp.zetaBoUnbraidedFusionResult.coupled_19_eleven_red_scars_and_pa01_pa02?.total_red_scars_verified ?? 0))}</span>
+                  <span class="badge">Lean 4 + F_613 Burau Parity: ${esc(String(liveOp.zetaBoUnbraidedFusionResult.coupled_18_lean4_sympy_burau_parity?.all_verified === true))}</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="zeta-bo-unbraided-fusion-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaBoUnbraidedFusionResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.zetaBoJanusV5Result ? `
+              <div style="margin-top:8px;" data-testid="zeta-bo-janus-v5-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.zetaBoJanusV5Result.all_verified ? 'badge-ok' : 'badge-hold'}">ZETA-BO × JANUS v5 (COUPLED-21..24): ${esc(liveOp.zetaBoJanusV5Result.coupled_23_22op_coevolution_lean4?.final_state || 'HELD')}</span>
+                  <span class="badge">Grand Unified Crucible: ${esc(String(liveOp.zetaBoJanusV5Result.grand_unified_55_mutant_crucible?.total_mutants_killed ?? 0))}/${esc(String(liveOp.zetaBoJanusV5Result.grand_unified_55_mutant_crucible?.total_mutants_tested ?? 55))}</span>
+                  <span class="badge">22-Op Co-Evolution · Lean 4 Sec 7</span>
+                  <span class="badge">adversarial_capability != operational_authorization</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="zeta-bo-janus-v5-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.zetaBoJanusV5Result))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.quadridirectionalMatrixResult ? `
+              <div style="margin-top:8px;" data-testid="quadridirectional-matrix-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.quadridirectionalMatrixResult.all_verified !== false ? 'badge-ok' : 'badge-hold'}">Quadridirectional Δ³ (60/60): ${esc(String((liveOp.quadridirectionalMatrixResult.crucible_60_mutants || liveOp.quadridirectionalMatrixResult.mutant_crucible_60)?.total_mutants_killed ?? 0))}/${esc(String((liveOp.quadridirectionalMatrixResult.crucible_60_mutants || liveOp.quadridirectionalMatrixResult.mutant_crucible_60)?.total_mutants_tested ?? 60))}</span>
+                  <span class="badge">Cells: ${esc(String(liveOp.quadridirectionalMatrixResult.matrix_16_cells?.cells?.length ?? 16))}/16</span>
+                  <span class="badge">FACE_F124: ${esc((liveOp.quadridirectionalMatrixResult.ternary_4_faces || liveOp.quadridirectionalMatrixResult.ternary_faces)?.FACE_F124?.live_coupling?.disposition || (liveOp.quadridirectionalMatrixResult.ternary_4_faces || liveOp.quadridirectionalMatrixResult.ternary_faces)?.FACE_F124?.status || 'VERIFIED')}</span>
+                  <span class="badge">Euler χ=${esc(String(liveOp.quadridirectionalMatrixResult.interior_k1234?.euler_characteristic ?? 1))}</span>
+                  <span class="badge">no_scalar_crown=true</span>
+                </div>
+                <pre class="output-box" data-testid="quadridirectional-matrix-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.quadridirectionalMatrixResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.liveFlightNemesisResult ? `
+              <div style="margin-top:8px;" data-testid="live-flight-nemesis-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.liveFlightNemesisResult.offline_nemesis_executed ? 'badge-ok' : 'badge-warn'}">NEMESIS Red-Team: ${liveOp.liveFlightNemesisResult.offline_nemesis_executed ? 'FULL CAP-01..06 LIVE (6/6)' : 'PURE-ESM CORE'}</span>
+                  <span class="badge">MHS=${esc(String(liveOp.liveFlightNemesisResult.hypergraph_q3_mhs?.v3_mhs ?? 'N/A'))}</span>
+                  <span class="badge">Tarjan SCCs=${esc(String(liveOp.liveFlightNemesisResult.tarjan_scc_whirlpool?.scc_count ?? 0))}</span>
+                  <span class="badge">Attack-DAG Paths=${esc(String(liveOp.liveFlightNemesisResult.attack_dag_paths?.length ?? 0))}</span>
+                  <span class="badge">signing_authority=false</span>
+                </div>
+                <pre class="output-box" data-testid="live-flight-nemesis-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.liveFlightNemesisResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.aegisFlightExportAuditResult ? `
+              <div style="margin-top:8px;" data-testid="aegis-flight-export-audit-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.aegisFlightExportAuditResult.bay2_export_audit?.lockbox_status === 'preserved' ? 'badge-ok' : 'badge-warn'}">AEGIS Bay II Lockbox: ${esc(liveOp.aegisFlightExportAuditResult.bay2_export_audit?.lockbox_status || 'AUDITED')}</span>
+                  <span class="badge">8-Feature Stylometry</span>
+                  <span class="badge">Offline CLI: ${esc(String(Boolean(liveOp.aegisFlightExportAuditResult.bay2_export_audit?.aegis_cli_prose_audit)))}</span>
+                </div>
+                <pre class="output-box" data-testid="aegis-flight-export-audit-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.aegisFlightExportAuditResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.aegisFlightVaultShardResult ? `
+              <div style="margin-top:8px;" data-testid="aegis-flight-vault-shard-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge ${liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.ok ? 'badge-ok' : 'badge-hold'}">Vault-V3: ${esc(liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.janus_vault_v3?.vault_id || 'SHARDED')}</span>
+                  <span class="badge">Vault-V2 Blinded HKDF: ${esc(String(Boolean(liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.janus_vault_v2_blinded_hkdf?.reconstructed_exact)))}</span>
+                </div>
+                <pre class="output-box" data-testid="aegis-flight-vault-shard-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.aegisFlightVaultShardResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.liveFlightJanusCoevolutionResult ? `
+              <div style="margin-top:8px;" data-testid="live-flight-janus-coevolution-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge badge-ok">JANUS v1–v5 Co-Evolution: ${esc(liveOp.liveFlightJanusCoevolutionResult.nemesis_injection_mode || 'VERIFIED')}</span>
+                  <span class="badge">Saddle: ${esc(liveOp.liveFlightJanusCoevolutionResult.janus_v5_suite?.equilibrium_saddle || 'VERIFIED')}</span>
+                </div>
+                <pre class="output-box" data-testid="live-flight-janus-coevolution-out" style="max-height:200px;margin-top:6px;">${esc(pretty(liveOp.liveFlightJanusCoevolutionResult))}</pre>
+              </div>
+            ` : ''}
+            ${liveOp.unifiedFlightCouplingResult ? `
+              <div style="margin-top:8px;" data-testid="unified-flight-coupling-out-wrap">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <span class="badge badge-ok">4-Archive Flight Coupling · no_scalar_crown=true</span>
+                  <span class="badge ${(liveOp.unifiedFlightCouplingResult.emergent_causal_alerts || []).length === 0 ? 'badge-ok' : 'badge-warn'}">Causal Alerts: ${esc(String((liveOp.unifiedFlightCouplingResult.emergent_causal_alerts || []).length))}</span>
+                  <span class="badge">MHS=${esc(String(liveOp.unifiedFlightCouplingResult.archive_02_zeta_bo?.mhs_v3 ?? 'N/A'))}</span>
+                  <span class="badge">signing_authority=false</span>
+                </div>
+                <pre class="output-box" data-testid="unified-flight-coupling-out" style="max-height:220px;margin-top:6px;">${esc(pretty(liveOp.unifiedFlightCouplingResult))}</pre>
+              </div>
+            ` : ''}
+          </details>
+        </div>
+
+        <div class="card" style="margin-top:12px;" data-testid="rpb-b0-pretrial-custody-card">
+          <h4>RPB-B-0 Pretrial Custody, Blind Parity &amp; RPC Quorum Preflight (Axes A &amp; B · RPB-B-0.VI / XI / XXXI / XXXII)</h4>
+          <p class="muted" style="margin:0 0 8px;">Verify Emergence HQ's public blind pre-commitment envelope (<code>Axis A · 3.1</code>), record Run 1 → Run 2 canonical SHA-256 parity before first state mutation (<code>Axis B · 3.4.1</code>), and run live RPC Quorum Preflight (<code>RPB-B-0.VI</code>) feeding all downstream audits.</p>
+          <div style="margin-bottom:8px;">
+            <label class="field-label" for="rpb-precommit-json">Emergence HQ Public Pre-Commitment JSON (<code>td613.thoma.rpb-b0.blind-precommitment/v2</code>)</label>
+            <textarea id="rpb-precommit-json" data-testid="rpb-precommit-json" class="mono" rows="3" placeholder='{"challenge_4_isolated":true,"specimen_class":"NON_SYNTHETIC_DISPOSABLE_TEST_WALLET","custodians":["omalley"],"operator":"tauric.diana.613","sealed_at_utc":"...","flight_started_at_utc":"...","ground_truth_envelope_sha256":"..."}'>${esc(liveOp.rpbPrecommitJsonText || '')}</textarea>
+            <div class="btn-row" style="margin-top:6px;">
+              <button type="button" class="btn-secondary" id="btn-verify-rpb-precommit" data-testid="btn-verify-rpb-precommit">Verify &amp; Lock Pre-Commitment (Axis A)</button>
+            </div>
+            ${liveOp.rpbPrecommitResult ? `
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
+                <span class="badge ${liveOp.rpbPrecommitResult.passed ? 'badge-ok' : 'badge-danger'}">Pre-Commitment: ${liveOp.rpbPrecommitResult.passed ? 'VERIFIED' : 'HELD'}</span>
+                <span class="badge">Reveal Verified: ${esc(String(liveOp.rpbPrecommitResult.reveal_verified))}</span>
+              </div>
+              <pre class="output-box" data-testid="rpb-precommit-out" style="max-height:150px;margin-top:6px;">${esc(pretty(liveOp.rpbPrecommitResult))}</pre>
+            ` : ''}
+          </div>
+          <div style="margin-bottom:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="rpb-first-mutation-utc">First On-Chain Mutation UTC (optional chronology guard)</label>
+                <input type="text" id="rpb-first-mutation-utc" data-testid="rpb-first-mutation-utc" class="mono" value="${esc(liveOp.rpbFirstMutationUtc || '')}" placeholder="2026-12-29T12:00:00.000Z">
+              </div>
+              <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;">
+                <button type="button" class="btn-chip" id="btn-capture-blind-run1" data-testid="btn-capture-blind-run1">Capture Run 1 Snapshot${liveOp.blindRun1Snapshot ? ' ✓' : ''}</button>
+                <button type="button" class="btn-chip" id="btn-capture-blind-run2" data-testid="btn-capture-blind-run2">Capture Run 2 Snapshot${liveOp.blindRun2Snapshot ? ' ✓' : ''}</button>
+                <button type="button" class="btn-secondary" id="btn-verify-two-run-parity" data-testid="btn-verify-two-run-parity">Verify Run 1 → Run 2 Parity (Axis B)</button>
+              </div>
+            </div>
+            ${liveOp.rpbTwoRunParityResult ? `
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
+                <span class="badge ${liveOp.rpbTwoRunParityResult.passed ? 'badge-ok' : 'badge-danger'}">2-Run Parity: ${liveOp.rpbTwoRunParityResult.passed ? 'EXACT SHA-256 MATCH' : 'HELD'}</span>
+                <span class="badge mono">Run1: ${esc(String(liveOp.rpbTwoRunParityResult.run1_canonical_sha256 || '').slice(0, 14))}…</span>
+                <span class="badge mono">Run2: ${esc(String(liveOp.rpbTwoRunParityResult.run2_canonical_sha256 || '').slice(0, 14))}…</span>
+              </div>
+              <pre class="output-box" data-testid="rpb-two-run-parity-out" style="max-height:150px;margin-top:6px;">${esc(pretty(liveOp.rpbTwoRunParityResult))}</pre>
+            ` : ''}
+          </div>
+          <div style="margin-bottom:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <label class="field-label" for="rpb-preflight-rpc-urls">Live RPC Quorum Preflight URLs (RPB-B-0.VI · optional comma/newline list; blank uses checked EVM networks)</label>
+            <input type="text" id="rpb-preflight-rpc-urls" data-testid="rpb-preflight-rpc-urls" class="mono" value="${esc(liveOp.rpcPreflightUrlsText || '')}" placeholder="Leave blank for checked EVM RPCs, or paste comma-separated https://...">
+            <div class="btn-row" style="margin-top:6px;">
+              <button type="button" class="btn-primary" id="btn-run-rpc-preflight-audit" data-testid="btn-run-rpc-preflight-audit">Run Live RPC Quorum Preflight Audit (RPB-B-0.VI)</button>
+            </div>
+            ${liveOp.rpcPreflightResult ? `
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
+                <span class="badge ${liveOp.rpcPreflightResult.quorum_met ? 'badge-ok' : 'badge-warn'}">RPC Quorum: ${esc(liveOp.rpcPreflightResult.quorum_met ? 'MET' : 'HELD')}</span>
+                <span class="badge">Healthy m=${esc(liveOp.rpcPreflightResult.healthy_m ?? 0)}</span>
+                <span class="badge">Shared Aliases c=${esc(liveOp.rpcPreflightResult.shared_upstream_alias_count_c_shared ?? 0)}</span>
+              </div>
+              <pre class="output-box" data-testid="rpc-preflight-out" style="max-height:160px;margin-top:6px;">${esc(pretty(liveOp.rpcPreflightResult))}</pre>
+            ` : ''}
+          </div>
+          <details style="margin-top:8px;" data-testid="rpb-preflight-probes-panel" ${liveOp.fundingSinkCheckResult || liveOp.fundedSweeperProbeResult || liveOp.l2NonceVelocityResult ? 'open' : ''}>
+            <summary><strong>Flight Funding/Sink Check (XI) · Funded Sweeper Probe (XXXI) · L2 Nonce Velocity (XXXII)</strong></summary>
+            <div class="grid-3" style="margin-top:8px;">
+              <div>
+                <label class="field-label" for="rpb-funding-balance-wei">Balance (wei)</label>
+                <input type="text" id="rpb-funding-balance-wei" data-testid="rpb-funding-balance-wei" class="mono" value="${esc(liveOp.fundingSinkBalanceWei || '0')}">
+              </div>
+              <div>
+                <label class="field-label" for="rpb-funding-est-gas">Est. Gas</label>
+                <input type="text" id="rpb-funding-est-gas" class="mono" value="${esc(liveOp.fundingSinkEstGas || '65000')}">
+              </div>
+              <div>
+                <label class="field-label" for="rpb-funding-max-fee">Max Fee (wei)</label>
+                <input type="text" id="rpb-funding-max-fee" class="mono" value="${esc(liveOp.fundingSinkMaxFeeWei || '20000000000')}">
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:6px;">
+              <div>
+                <label class="field-label" for="rpb-funding-sink-addr">Safe-Sink Address (0x...)</label>
+                <input type="text" id="rpb-funding-sink-addr" data-testid="rpb-funding-sink-addr" class="mono" value="${esc(liveOp.fundingSinkAddress || liveOp.atomicPacketSafeSinkInput || '')}" placeholder="0x...">
+              </div>
+              <div>
+                <label class="field-label" for="rpb-funding-sink-code">Sink Code Hex</label>
+                <input type="text" id="rpb-funding-sink-code" class="mono" value="${esc(liveOp.fundingSinkCodeHex || '0x')}">
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button type="button" class="btn-secondary" id="btn-run-funding-sink-check" data-testid="btn-run-funding-sink-check">Run Flight Funding &amp; Sink Check (XI)</button>
+            </div>
+            ${liveOp.fundingSinkCheckResult ? `<pre class="output-box" data-testid="funding-sink-check-out" style="max-height:140px;margin-top:6px;">${esc(pretty(liveOp.fundingSinkCheckResult))}</pre>` : ''}
+            <hr style="border-color:var(--border);margin:10px 0;">
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="rpb-sweeper-victim-addr">Victim EOA for Funded Sweeper Probe (XXXI)</label>
+                <input type="text" id="rpb-sweeper-victim-addr" data-testid="rpb-sweeper-victim-addr" class="mono" value="${esc(liveOp.fundedSweeperVictim || '')}" placeholder="0x...">
+              </div>
+              <div style="display:flex;align-items:flex-end;">
+                <label style="display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;">
+                  <input type="checkbox" id="chk-sweeper-allow-public-probe" data-testid="chk-sweeper-allow-public-probe" ${liveOp.fundedSweeperAllowPublicProbe ? 'checked' : ''}>
+                  Allow public RPC synthetic probe (unchecked = NC-16 fail-closed)
+                </label>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button type="button" class="btn-secondary" id="btn-probe-funded-sweeper" data-testid="btn-probe-funded-sweeper">Probe Funded Sweeper Behavior (XXXI)</button>
+            </div>
+            ${liveOp.fundedSweeperProbeResult ? `<pre class="output-box" data-testid="funded-sweeper-probe-out" style="max-height:140px;margin-top:6px;">${esc(pretty(liveOp.fundedSweeperProbeResult))}</pre>` : ''}
+            <hr style="border-color:var(--border);margin:10px 0;">
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="rpb-l2-nonce-target">Target Address for L2 Nonce Velocity (XXXII)</label>
+                <input type="text" id="rpb-l2-nonce-target" data-testid="rpb-l2-nonce-target" class="mono" value="${esc(liveOp.l2NonceTargetAddr || '')}" placeholder="0x...">
+              </div>
+              <div>
+                <label class="field-label" for="rpb-l2-nonce-samples">Samples (2–10)</label>
+                <input type="number" id="rpb-l2-nonce-samples" min="2" max="10" value="${esc(liveOp.l2NonceSamples ?? 3)}">
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button type="button" class="btn-secondary" id="btn-probe-l2-nonce-velocity" data-testid="btn-probe-l2-nonce-velocity">Probe L2 Rapid Nonce Velocity (XXXII)</button>
+            </div>
+            ${liveOp.l2NonceVelocityResult ? `<pre class="output-box" data-testid="l2-nonce-velocity-out" style="max-height:140px;margin-top:6px;">${esc(pretty(liveOp.l2NonceVelocityResult))}</pre>` : ''}
           </details>
         </div>
 
         <div class="card" style="margin-top:12px;" data-testid="td613-atomic-packet-workbench">
           <h4>RPB-B-0.XXVIII · TD613 Atomic Private-Bundle Packetizer (Safe Harbor CJ-1 + Ash-Keep + Loom CAS + FADT)</h4>
           <p class="muted" style="margin:0 0 8px;">Compiles a deterministic, strictly non-signing, non-broadcasting 3-leg private-relay packet (<code>td613.thoma.atomic-rescue-packet/v1</code>) with Ash-Keep predecessor step/transition digests, Portable Loom CAS head lock, Safe Harbor Phase 5 single-use nonce, and live Dollhouse FADT exact-descent audit. Operator authority remains strictly reserved to acknowledge or terminate/purge.</p>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="td613-packet-target-eoa">Target Compromised/Delegated EOA (optional; blank uses discovered EVM row)</label>
+              <input type="text" id="td613-packet-target-eoa" data-testid="td613-packet-target-eoa" class="mono" value="${esc(liveOp.atomicPacketTargetEoaInput || '')}" placeholder="0x... (optional override)">
+            </div>
+            <div>
+              <label class="field-label" for="td613-packet-sponsor-address">Sponsor EOA Address (EIP-55 checksummed; pays gas for 3-leg / L2 rescue)</label>
+              <input type="text" id="td613-packet-sponsor-address" data-testid="td613-packet-sponsor-address" class="mono" value="${esc(liveOp.atomicPacketSponsorInput || '')}" placeholder="0x... (operator-controlled clean sponsor EOA)">
+            </div>
+          </div>
           <div style="margin-bottom:8px;">
             <label class="field-label" for="td613-packet-safe-sink">Operator Safe-Sink Destination Address (EIP-55 checksummed; never defaulted to public BIP-39 test vectors)</label>
             <input type="text" id="td613-packet-safe-sink" data-testid="td613-packet-safe-sink" class="mono" value="${esc(liveOp.atomicPacketSafeSinkInput || '')}" placeholder="0x... (operator-controlled clean non-delegated safe sink)">
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <label class="field-label" for="td613-packet-erc20-contract">ERC-20 Token Contract (optional; defaults to discovered nonzero token)</label>
+              <input type="text" id="td613-packet-erc20-contract" data-testid="td613-packet-erc20-contract" class="mono" value="${esc(liveOp.atomicPacketErc20ContractInput || '')}" placeholder="0x... (blank = discovered active token)">
+            </div>
+            <div>
+              <label class="field-label" for="td613-packet-erc20-amount">ERC-20 Rescue Amount (base units uint256; blank = discovered balance)</label>
+              <input type="text" id="td613-packet-erc20-amount" data-testid="td613-packet-erc20-amount" class="mono" value="${esc(liveOp.atomicPacketErc20AmountInput || '')}" placeholder="e.g. 1000000">
+            </div>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;">
+              <input type="checkbox" id="chk-packet-sole-ownership" data-testid="chk-packet-sole-ownership" ${liveOp.atomicPacketSoleOwnershipConfirmed ? 'checked' : ''}>
+              <strong>Human Operator Attestation:</strong> I confirm sole lawful ownership / authorization of the target EOA, sponsor, and safe-sink addresses (remains strictly non-signing &amp; non-broadcasting).
+            </label>
           </div>
           <div style="margin-bottom:8px;">
             <label class="field-label" for="packet-submission-mode">EIP-7702 Atomic Submission Mode (L1 Private Bundle vs NC-15 Non-PBS L2 Single-Tx Zero-ETH Rescue)</label>
@@ -3527,8 +4009,19 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           </div>
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-compile-td613-packet" data-testid="btn-compile-td613-packet">Compile TD613 Atomic Rescue Packet (Non-Signing)</button>
+            <button type="button" class="btn-secondary" id="btn-verify-td613-packet" data-testid="btn-verify-td613-packet" ${liveOp.atomicPacketResult ? '' : 'disabled'}>Verify &amp; Confirm Atomic Packet</button>
             <button type="button" class="btn-danger" id="btn-terminate-purge-packet" data-testid="btn-terminate-purge-packet">Terminate &amp; Purge Case / Session</button>
           </div>
+          <label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:4px;cursor:pointer;">
+            <input type="checkbox" id="chk-packet-verify-human-ack" data-testid="chk-packet-verify-human-ack" ${liveOp.atomicPacketVerifyHumanAck ? 'checked' : ''}>
+            Explicitly acknowledge packet consequences for Safe Harbor single-use nonce verification
+          </label>
+          ${liveOp.atomicPacketVerifyResult ? `
+            <div style="margin-top:6px;">
+              <span class="badge ${liveOp.atomicPacketVerifyResult.ok ? 'badge-ok' : 'badge-warn'}">Packet Verification: ${esc(liveOp.atomicPacketVerifyResult.status || (liveOp.atomicPacketVerifyResult.ok ? 'VERIFIED' : 'HELD'))}</span>
+              <pre class="output-box" data-testid="td613-atomic-packet-verify-out" style="max-height:160px;margin-top:6px;">${esc(pretty(liveOp.atomicPacketVerifyResult))}</pre>
+            </div>
+          ` : ''}
           ${liveOp.atomicPacketResult ? `
             <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;" data-testid="td613-atomic-packet-badges">
               <span class="badge">${esc(liveOp.atomicPacketResult.stopping_condition_state || 'COMPILED')}</span>
@@ -3561,7 +4054,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           </div>
           ${liveOp.pendingExportKind ? `
             <div class="card" data-testid="export-redact-dialog" role="dialog" aria-label="Export Redaction Confirmation" style="margin-top:10px;border:1px solid #daac58;">
-              <h5 style="margin:0 0 6px;">Redact sensitive fields on export? (${liveOp.pendingExportKind === 'md' ? 'Readable Synthesis (.md)' : 'Case Evidence (.json)'})</h5>
+              <h5 style="margin:0 0 6px;">Redact sensitive fields on export? (${liveOp.pendingExportKind === 'md' ? 'Readable Synthesis (.md)' : liveOp.pendingExportKind === 'zeta-fadt-json' ? 'ZETA–FADT Packet (.json)' : liveOp.pendingExportKind === 'zeta-fadt-md' ? 'ZETA–FADT Readable Synthesis (.md)' : 'Case Evidence (.json)'})</h5>
               <p class="muted" style="margin:0 0 8px;">Choose <strong>Yes</strong> to scrub secrets &amp; RPC credentials on export, or <strong>No</strong> to export complete raw fields verbatim.</p>
               <div class="btn-row" style="margin-top:0;">
                 <button type="button" class="btn-primary" id="btn-export-confirm-yes" data-testid="btn-export-confirm-yes">Yes — Export Redacted</button>
@@ -4254,18 +4747,17 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           walkProps(fullSuite);
           const props = [...collectedById.values()];
           const verifiedCount = props.filter((p) => p && (p.verified === true || p.passed === true || p.all_verified === true)).length;
-          const livePredatorBattery = runFullZetaBoPredatorBattery();
-          const predKilled = livePredatorBattery.estate_wide_mutation_sensitivity.mutants_killed;
-          const predTotal = livePredatorBattery.estate_wide_mutation_sensitivity.total_mutants_tested;
+          const ub = runUnbraidedArchive613MutantBattery();
           const liveThomaAssay = (liveOp.atomicBundlePlanResult || liveOp.firstAlertManualResult)
             ? assayLiveThomaRescuePlan({
                 firstAlert: liveOp.firstAlertManualResult || null,
                 bundlePlan: liveOp.atomicBundlePlanResult || null,
               })
             : null;
+          const liveKillSummary = `${ub.total_mutants_killed}/${ub.total_mutants_tested} (${ub.verified_baseline.killed}/${ub.verified_baseline.total} Predator + ${ub.new_chamber_mutants_killed}/${ub.new_chamber_mutants_tested} Chambers I-XII, live executed)`;
           liveOp.activeZetaNc1To21Result = {
             schema: fullSuite.schema || 'td613.thoma.v41.active-zeta-nc1-nc21/v1',
-            all_verified: Boolean(fullSuite.all_verified && props.length > 0 && verifiedCount === props.length && predKilled === predTotal),
+            all_verified: Boolean(fullSuite.all_verified && props.length > 0 && verifiedCount === props.length && ub.zero_survived_mutants),
             verified_count: verifiedCount,
             total_count: props.length,
             propositions_summary: props.map((p) => ({
@@ -4276,10 +4768,13 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             predator_and_estate_context: {
               lean4_kernel_theorems: 60,
               prague_evm_rescue_delegate_vectors: '5/5 PASS (Td613RescueDelegateV1.sol, 0 SLOAD/SSTORE)',
-              estate_single_mutant_kill_rate: `${predKilled}/${predTotal} Predator (live executed)`,
-              predator_mutants_killed: predKilled,
-              predator_mutants_tested: predTotal,
-              predator_all_crucibles_converged: livePredatorBattery.all_crucibles_converged_within_declared_pi_sim,
+              estate_single_mutant_kill_rate: liveKillSummary,
+              predator_mutants_killed: ub.verified_baseline.killed,
+              predator_mutants_tested: ub.verified_baseline.total,
+              unbraided_chambers_killed: ub.new_chamber_mutants_killed,
+              unbraided_chambers_tested: ub.new_chamber_mutants_tested,
+              total_mutants_killed: ub.total_mutants_killed,
+              total_mutants_tested: ub.total_mutants_tested,
               live_thoma_predator_assay: liveThomaAssay,
               red_scars_preserved: 'RED-Scar #1..#11',
               no_scalar_crown: true,
@@ -4287,7 +4782,7 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             },
             raw: fullSuite,
           };
-          liveOp.statusMessage = `Active ZETA-BO NC-1..NC-21 suite verified (${liveOp.activeZetaNc1To21Result.verified_count}/${liveOp.activeZetaNc1To21Result.total_count}) + live Predator ${predKilled}/${predTotal} offline.`;
+          liveOp.statusMessage = `Active ZETA-BO NC-1..NC-21 suite verified (${liveOp.activeZetaNc1To21Result.verified_count}/${liveOp.activeZetaNc1To21Result.total_count}) + live ${ub.total_mutants_killed}/${ub.total_mutants_tested} mutants offline.`;
         } catch (err) {
           liveOp.errorMessage = err?.message || 'ACTIVE_ZETA_NC1_21_FAILED';
         }
@@ -4316,26 +4811,51 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         }
         rerenderSelf();
       });
+      const readAtomicPacketInputs = () => {
+        const targetInput = String(bodyEl.querySelector('#td613-packet-target-eoa')?.value ?? liveOp.atomicPacketTargetEoaInput ?? '').trim();
+        const sponsorInput = String(bodyEl.querySelector('#td613-packet-sponsor-address')?.value ?? liveOp.atomicPacketSponsorInput ?? '').trim();
+        const sinkInput = String(bodyEl.querySelector('#td613-packet-safe-sink')?.value ?? liveOp.atomicPacketSafeSinkInput ?? '').trim();
+        const erc20Input = String(bodyEl.querySelector('#td613-packet-erc20-contract')?.value ?? liveOp.atomicPacketErc20ContractInput ?? '').trim();
+        const amtInput = String(bodyEl.querySelector('#td613-packet-erc20-amount')?.value ?? liveOp.atomicPacketErc20AmountInput ?? '').trim();
+        const soleChk = bodyEl.querySelector('#chk-packet-sole-ownership');
+        const soleConfirmed = soleChk ? Boolean(soleChk.checked) : Boolean(liveOp.atomicPacketSoleOwnershipConfirmed);
+        const modeSelect = String(bodyEl.querySelector('#packet-submission-mode')?.value || liveOp.atomicPacketSubmissionMode || 'SPONSOR_SUBMITTED_SET_CODE').trim();
+        liveOp.atomicPacketTargetEoaInput = targetInput;
+        liveOp.atomicPacketSponsorInput = sponsorInput;
+        liveOp.atomicPacketSafeSinkInput = sinkInput;
+        liveOp.atomicPacketErc20ContractInput = erc20Input;
+        liveOp.atomicPacketErc20AmountInput = amtInput;
+        liveOp.atomicPacketSoleOwnershipConfirmed = soleConfirmed;
+        liveOp.atomicPacketSubmissionMode = modeSelect;
+        return { targetInput, sponsorInput, sinkInput, erc20Input, amtInput, soleConfirmed, modeSelect };
+      };
       bodyEl.querySelector('#btn-plan-atomic-eip7702-bundle')?.addEventListener('click', async () => {
         liveOp.errorMessage = '';
         try {
-          const sinkInput = String(bodyEl.querySelector('#td613-packet-safe-sink')?.value || liveOp.atomicPacketSafeSinkInput || '').trim();
-          const modeSelect = String(bodyEl.querySelector('#packet-submission-mode')?.value || liveOp.atomicPacketSubmissionMode || 'SPONSOR_SUBMITTED_SET_CODE').trim();
+          const { targetInput, sponsorInput, sinkInput, erc20Input, amtInput, soleConfirmed, modeSelect } = readAtomicPacketInputs();
           const evmRows = (liveOp.harvestResult?.evm_harvests || []).flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
           const delRow = evmRows.find((r) => r?.eip7702_delegated || String(r?.code_hex || '').toLowerCase().startsWith('0xef0100')) || evmRows[0] || null;
           const chainNum = delRow?.chain_id && String(delRow.chain_id).startsWith('evm:') ? Number(String(delRow.chain_id).slice(4)) : 11155111;
+          const tok = (delRow?.token_balances || []).find((t) => t?.nonzero);
+          const resolvedCodeHex = delRow?.code_hex
+            || (delRow?.eip7702_delegate_target ? `0xef0100${String(delRow.eip7702_delegate_target).slice(2).toLowerCase()}` : '0x');
           const res = await localApi(liveOp, 'POST', '/local-api/evm/plan-atomic-eip7702-bundle', {
             chain_id: Number.isInteger(chainNum) && chainNum > 0 ? chainNum : 11155111,
-            target_eoa: delRow?.address || '',
-            sponsor_address: '',
+            target_eoa: targetInput || delRow?.address || '',
+            sponsor_address: sponsorInput,
             safe_sink_address: sinkInput,
-            target_code_hex: delRow?.code_hex || '0x',
+            target_code_hex: resolvedCodeHex,
             target_nonce_latest: Number(delRow?.tx_count ?? 0),
             target_nonce_pending: liveOp.simResult?.nonce_pending ?? Number(delRow?.tx_count ?? 0),
+            target_tx_count: Number(delRow?.tx_count ?? 0),
             submission_mode: modeSelect,
-            relay_url: chainNum === 1 ? 'https://relay.flashbots.net' : 'https://relay-sepolia.flashbots.net',
+            relay_url: modeSelect === 'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE'
+              ? 'https://base-rpc.publicnode.com'
+              : (chainNum === 1 ? 'https://relay.flashbots.net' : 'https://relay-sepolia.flashbots.net'),
+            erc20_contract: erc20Input || tok?.token || '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+            erc20_amount_base_units: amtInput || tok?.raw_balance || '1000000',
             human_acknowledged_bot_consequence: Boolean(liveOp.firstAlertAcknowledgedAtUtc),
-            operator_confirmed_sole_ownership: false,
+            operator_confirmed_sole_ownership: soleConfirmed,
           });
           if (!res.ok) {
             liveOp.errorMessage = res.json?.error_code || 'ATOMIC_BUNDLE_PLAN_FAILED';
@@ -4376,6 +4896,60 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'AIRGAP_STATUS_CHECK_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-unbraided-seam-audit')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/seam-audit', {
+            rpc_audit: liveOp.rpcPreflightResult || null,
+            include_mutant_battery: false,
+          });
+          if (res.ok && res.json?.data) {
+            liveOp.unbraidedSeamAuditResult = res.json.data;
+            const st = res.json.data.seam_traversal;
+            liveOp.statusMessage = `Unbraided Archive 12-Chamber Seam Audit complete (${st?.seams?.length || 0}/3 explicit remainders, ${st?.quote_reconciliation_87?.total_quotes || 0}/87 quotes, ${st?.elapsed_ms ?? 0} ms, non-signing).`;
+          } else {
+            liveOp.errorMessage = res.json?.error_code || 'UNBRAIDED_SEAM_AUDIT_FAILED';
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'UNBRAIDED_SEAM_AUDIT_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-build-unsigned-airgap-envelope')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const pkt = liveOp.atomicPacketResult || null;
+          const fallbackPubkeyHex = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
+          const currentBlock = Number(liveOp.rpcPreflightResult?.latest_block_number || pkt?.cas_freshness?.current_block || 21000000);
+          const maxBlock = Number(pkt?.cas_freshness?.max_block || (currentBlock + 25));
+          const res = await localApi(liveOp, 'POST', '/local-api/airgap/build-unsigned', {
+            payload_kind: pkt ? 'EVM_RESCUE_BUNDLE' : 'EIP7702_TYPE_0X04_AUTHORIZATION',
+            chain_id: pkt?.chain_id ? `eip155:${pkt.chain_id}` : 'eip155:11155111',
+            expected_pubkey_hex: liveOp.airgapStatusResult?.synthetic_signer_xonly_pubkey_hex || fallbackPubkeyHex,
+            extcodehash_prechecked: pkt ? Boolean(pkt.nc20_silent_skip_and_allowance_guard?.pre_call_extcodehash_guard) : true,
+            max_block: maxBlock,
+            current_block: currentBlock,
+            operator_confirmed_broadcast: true,
+            intent_tombstone_fresh: true,
+            bot_monitoring_alerts: Array.isArray(liveOp.firstAlertManualResult?.alerts) ? liveOp.firstAlertManualResult.alerts : [],
+            payload: pkt
+              ? { packet_digest: pkt.packet_digest, submission_mode: pkt.submission_mode, safe_sink: pkt.safe_sink_address || null }
+              : { dry_run_order_b_envelope: true, non_signing_operator_vault: true },
+          });
+          if (res.ok && res.json?.data) {
+            liveOp.unsignedAirgapBuildResult = res.json.data;
+            const d = res.json.data;
+            liveOp.statusMessage = d.admitted
+              ? `Unsigned Airgap UR 2.0 envelope built (${d.ur20_qr_frames?.length || 0} QR frames, 0 online private key bytes, non-signing).`
+              : `Unsigned Airgap UR 2.0 build held (${d.disposition}).`;
+          } else {
+            liveOp.errorMessage = res.json?.error_code || 'AIRGAP_BUILD_UNSIGNED_FAILED';
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'AIRGAP_BUILD_UNSIGNED_ERROR';
         }
         rerenderSelf();
       });
@@ -4448,6 +5022,149 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         }
         rerenderSelf();
       });
+      bodyEl.querySelector('#btn-run-unbraided-janus-v4-bridge')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const digestLabel = liveOp.atomicPacketResult?.packet_digest
+            ? `td613:unbraided-janus-v4:${liveOp.atomicPacketResult.packet_digest}`
+            : 'td613:unbraided-janus-v4:braid-bound-case-manifest';
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/janus-v4-bridge', {
+            case_digest_or_manifest: digestLabel,
+            cycle_m: 4,
+            cycle_length_m: 5,
+            epoch_index: 0,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'UNBRAIDED_JANUS_V4_BRIDGE_FAILED';
+          } else {
+            liveOp.unbraidedJanusV4Result = res.json.data;
+            const c16 = res.json.data?.coupled_16_18op_coevolution;
+            liveOp.statusMessage = `Unbraided × JANUS v4 Bridge (COUPLED-13..16) complete (${c16?.final_state || 'DONE'}, 18-op rounds=${c16?.rounds_to_equilibrium ?? 0}, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'UNBRAIDED_JANUS_V4_BRIDGE_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-zeta-bo-unbraided-fusion')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/zeta-bo-fusion', {
+            include_50_mutant_crucible: true,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'ZETA_BO_UNBRAIDED_FUSION_FAILED';
+          } else {
+            liveOp.zetaBoUnbraidedFusionResult = res.json.data;
+            const c20 = res.json.data?.coupled_20_50_mutant_crucible;
+            liveOp.statusMessage = `ZETA-BO × Unbraided Fusion (COUPLED-17..20) complete (${c20?.total_mutants_killed ?? 0}/${c20?.total_mutants_tested ?? 50} mutants killed, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'ZETA_BO_UNBRAIDED_FUSION_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-zeta-bo-janus-v5')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/zeta-bo-janus-v5', {
+            include_55_mutant_crucible: true,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'ZETA_BO_JANUS_V5_FAILED';
+          } else {
+            liveOp.zetaBoJanusV5Result = res.json.data;
+            const c55 = res.json.data?.grand_unified_55_mutant_crucible;
+            liveOp.statusMessage = `ZETA-BO × JANUS v5 Grand Unified (COUPLED-21..24) complete (${c55?.total_mutants_killed ?? 0}/${c55?.total_mutants_tested ?? 55} mutants killed, 22-op equilibrium, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'ZETA_BO_JANUS_V5_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-quadridirectional-matrix')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          const flightCtx = bus.extractLiveFlightContext(liveOp);
+          const effectiveRpcAudit = liveOp.janusHypergraphQ3Result || liveOp.rpcPreflightResult || flightCtx.live_rpc_audit || null;
+          const nemesisHighDefect = Boolean(liveOp.liveFlightNemesisResult?.attack_dag_paths?.some((p) => p.severity === 'HIGH'));
+          const stage2CleanBase = liveOp.unbraidedSeamAuditResult?.seam_traversal?.causal_propagation_summary?.stage2_clean ?? true;
+          const res = await localApi(liveOp, 'POST', '/local-api/unbraided/quadridirectional-matrix', {
+            compact_smoke: false,
+            include_60_mutant_crucible: true,
+            live_rpc_audit: effectiveRpcAudit,
+            upstream_stage1_clean: liveOp.unbraidedSeamAuditResult?.seam_traversal?.causal_propagation_summary?.stage1_clean ?? true,
+            upstream_stage2_clean: Boolean(stage2CleanBase && !nemesisHighDefect),
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'QUADRIDIRECTIONAL_MATRIX_FAILED';
+          } else {
+            liveOp.quadridirectionalMatrixResult = res.json.data;
+            const c60 = res.json.data?.crucible_60_mutants || res.json.data?.mutant_crucible_60;
+            const eulerChi = res.json.data?.interior_k1234?.simplex_counts?.euler_characteristic ?? 1;
+            liveOp.statusMessage = `Quadridirectional Δ³ Matrix complete (${c60?.total_mutants_killed ?? 0}/${c60?.total_mutants_tested ?? 60} mutants killed, Euler χ=${eulerChi}, MHS=${flightCtx.mhs_v3 ?? 'N/A'}, non-signing).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'QUADRIDIRECTIONAL_MATRIX_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-live-flight-nemesis')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.liveFlightNemesisResult = await bus.runLiveFlightNemesisRedTeam(liveOp);
+          liveOp.statusMessage = `Live Flight NEMESIS Red-Team complete (offline_caps=${liveOp.liveFlightNemesisResult.caps_executed ?? 0}, MHS=${liveOp.liveFlightNemesisResult.hypergraph_q3_mhs?.v3_mhs ?? 'N/A'}, paths=${liveOp.liveFlightNemesisResult.attack_dag_paths?.length ?? 0}, non-signing).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'LIVE_FLIGHT_NEMESIS_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-aegis-flight-export-audit')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.aegisFlightExportAuditResult = await bus.runLiveFlightAegisShield(liveOp, { mode: 'export_audit' });
+          liveOp.statusMessage = `AEGIS-613 Bay II export lockbox & stylometry audit complete (${liveOp.aegisFlightExportAuditResult.bay2_export_audit?.lockbox_status || 'ok'}).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'AEGIS_EXPORT_AUDIT_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-aegis-flight-vault-shard')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.aegisFlightVaultShardResult = await bus.runLiveFlightAegisShield(liveOp, { mode: 'vault_shard' });
+          liveOp.statusMessage = `Live Flight manifest sharded via JANUS-VAULT-V2/V3 (${liveOp.aegisFlightVaultShardResult.bay3_vault_shard?.janus_vault_v3?.vault_id || 'ok'}).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'AEGIS_VAULT_SHARD_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-live-flight-janus-coevolution')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.liveFlightJanusCoevolutionResult = await bus.runLiveFlightJanusCoevolution(liveOp);
+          liveOp.statusMessage = `Live Flight JANUS v1–v5 Co-Evolution complete (${liveOp.liveFlightJanusCoevolutionResult.nemesis_injection_mode || 'ok'}).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'LIVE_FLIGHT_JANUS_COEVOLUTION_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-unified-flight-coupling')?.addEventListener('click', () => {
+        liveOp.errorMessage = '';
+        try {
+          const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+          liveOp.unifiedFlightCouplingResult = bus.computeUnifiedFlightCouplingSummary(liveOp);
+          liveOp.statusMessage = `Synthesized non-scalar 4-Archive Flight Coupling Ledger (${(liveOp.unifiedFlightCouplingResult.emergent_causal_alerts || []).length} causal alert(s), no_scalar_crown=true).`;
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'UNIFIED_FLIGHT_COUPLING_ERROR';
+        }
+        rerenderSelf();
+      });
       bodyEl.querySelector('#btn-run-nc-live-audit')?.addEventListener('click', async () => {
         liveOp.errorMessage = '';
         try {
@@ -4493,13 +5210,204 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         }
         rerenderSelf();
       });
+      bodyEl.querySelector('#btn-verify-airgap-return')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const rawTxt = String(bodyEl.querySelector('#airgap-return-frames-input')?.value || '').trim();
+          liveOp.airgapReturnFramesText = rawTxt;
+          let frames = [];
+          if (rawTxt.startsWith('[')) {
+            frames = JSON.parse(rawTxt);
+          } else if (rawTxt) {
+            frames = rawTxt.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+          }
+          const res = await localApi(liveOp, 'POST', '/local-api/airgap/verify-return', {
+            unsigned_envelope: liveOp.unsignedAirgapBuildResult || null,
+            return_ur20_qr_frames: frames,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'AIRGAP_VERIFY_RETURN_FAILED';
+          } else {
+            liveOp.airgapReturnVerifyResult = res.json.data;
+            liveOp.statusMessage = `Airgap return verification: ${res.json.data?.disposition || (res.json.data?.verified ? 'VERIFIED' : 'REJECTED')}.`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'AIRGAP_VERIFY_RETURN_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-verify-rpb-precommit')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const rawTxt = String(bodyEl.querySelector('#rpb-precommit-json')?.value || '').trim();
+          liveOp.rpbPrecommitJsonText = rawTxt;
+          const parsed = rawTxt ? JSON.parse(rawTxt) : {};
+          const res = await localApi(liveOp, 'POST', '/local-api/flight/verify-precommitment', { bundle: parsed });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'PRECOMMIT_VERIFY_FAILED';
+          } else {
+            liveOp.rpbPrecommitResult = res.json.data;
+            liveOp.statusMessage = res.json.data?.passed
+              ? 'Emergence HQ RPB-B-0 pre-commitment verified (Axis A · 3.1).'
+              : `Pre-commitment held (${(res.json.data?.violations || []).join(', ') || 'VIOLATION'}).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'PRECOMMIT_JSON_PARSE_OR_VERIFY_ERROR';
+        }
+        rerenderSelf();
+      });
+      const buildCurrentBlindSnapshot = () => {
+        const activeHits = liveOp.harvestResult?.synthesis?.active_address_hits || [];
+        const evmRows = (liveOp.harvestResult?.evm_harvests || []).flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
+        const activeAddresses = activeHits.length
+          ? activeHits.map((h) => String(h.address || h)).filter(Boolean).sort()
+          : (liveOp.matrixResult?.identifiers || []).slice(0, 20).map((x) => String(x.address || '')).filter(Boolean).sort();
+        const balances = {};
+        for (const r of evmRows) {
+          if (r?.address) balances[`${r.chain_id || 'evm'}:${r.address}`] = String(r.native_balance_wei ?? '0');
+        }
+        const allowances = {};
+        for (const a of (liveOp.foundApprovals || [])) {
+          if (a?.owner && a?.token && a?.spender) {
+            allowances[`${a.token}:${a.owner}:${a.spender}`] = String(a.allowance ?? a.value ?? '0');
+          }
+        }
+        return {
+          captured_at_utc: new Date().toISOString(),
+          pinned_block_or_slot: liveOp.rpcPreflightResult?.latest_block_number ?? evmRows[0]?.block_number ?? null,
+          active_addresses: activeAddresses,
+          balances,
+          allowances,
+        };
+      };
+      bodyEl.querySelector('#btn-capture-blind-run1')?.addEventListener('click', () => {
+        liveOp.blindRun1Snapshot = buildCurrentBlindSnapshot();
+        liveOp.statusMessage = `Captured Blind Recovery Run 1 snapshot (${liveOp.blindRun1Snapshot.active_addresses.length} addresses).`;
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-capture-blind-run2')?.addEventListener('click', () => {
+        liveOp.blindRun2Snapshot = buildCurrentBlindSnapshot();
+        liveOp.statusMessage = `Captured Blind Recovery Run 2 snapshot (${liveOp.blindRun2Snapshot.active_addresses.length} addresses).`;
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-verify-two-run-parity')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          liveOp.rpbFirstMutationUtc = String(bodyEl.querySelector('#rpb-first-mutation-utc')?.value || '').trim();
+          const res = await localApi(liveOp, 'POST', '/local-api/flight/verify-two-run-parity', {
+            run1: liveOp.blindRun1Snapshot || buildCurrentBlindSnapshot(),
+            run2: liveOp.blindRun2Snapshot || buildCurrentBlindSnapshot(),
+            first_mutation_utc: liveOp.rpbFirstMutationUtc || null,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'TWO_RUN_PARITY_VERIFY_FAILED';
+          } else {
+            liveOp.rpbTwoRunParityResult = res.json.data;
+            liveOp.statusMessage = res.json.data?.passed
+              ? '2-Run Blind Recovery canonical SHA-256 parity matched (Axis B · 3.4.1).'
+              : `2-Run Blind Recovery parity held (${(res.json.data?.violations || []).join(', ') || 'DIVERGENCE'}).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'TWO_RUN_PARITY_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-rpc-preflight-audit')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          const customRaw = String(bodyEl.querySelector('#rpb-preflight-rpc-urls')?.value || '').trim();
+          liveOp.rpcPreflightUrlsText = customRaw;
+          const urls = customRaw
+            ? customRaw.split(/[\r\n,]+/).map((u) => u.trim()).filter(Boolean)
+            : (liveOp.scanEvmNetworks || []).filter((n) => n.checked && n.rpc_url).map((n) => n.rpc_url);
+          const res = await localApi(liveOp, 'POST', '/local-api/rpc/preflight-audit', {
+            rpc_urls: urls.length ? urls : ['https://ethereum-rpc.publicnode.com'],
+            max_byzantine_faults_t: 1,
+          });
+          if (!res.ok) {
+            liveOp.errorMessage = res.json?.error_code || 'RPC_PREFLIGHT_AUDIT_FAILED';
+          } else {
+            liveOp.rpcPreflightResult = res.json.data;
+            liveOp.statusMessage = `Live RPC Quorum Preflight complete (healthy_m=${res.json.data?.healthy_m ?? 0}, quorum_met=${Boolean(res.json.data?.quorum_met)}).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'RPC_PREFLIGHT_AUDIT_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-run-funding-sink-check')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          liveOp.fundingSinkBalanceWei = String(bodyEl.querySelector('#rpb-funding-balance-wei')?.value || '0').trim();
+          liveOp.fundingSinkEstGas = String(bodyEl.querySelector('#rpb-funding-est-gas')?.value || '65000').trim();
+          liveOp.fundingSinkMaxFeeWei = String(bodyEl.querySelector('#rpb-funding-max-fee')?.value || '20000000000').trim();
+          liveOp.fundingSinkAddress = String(bodyEl.querySelector('#rpb-funding-sink-addr')?.value || '').trim();
+          liveOp.fundingSinkCodeHex = String(bodyEl.querySelector('#rpb-funding-sink-code')?.value || '0x').trim();
+          const res = await localApi(liveOp, 'POST', '/local-api/flight/funding-sink-check', {
+            balance_wei: liveOp.fundingSinkBalanceWei,
+            estimated_gas: liveOp.fundingSinkEstGas,
+            max_fee_per_gas_wei: liveOp.fundingSinkMaxFeeWei,
+            sink_address: liveOp.fundingSinkAddress,
+            sink_code_hex: liveOp.fundingSinkCodeHex,
+          });
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'FUNDING_SINK_CHECK_FAILED';
+          else {
+            liveOp.fundingSinkCheckResult = res.json.data;
+            liveOp.statusMessage = 'Flight funding & safe-sink readiness audit complete (RPB-B-0.XI).';
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'FUNDING_SINK_CHECK_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-probe-funded-sweeper')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          liveOp.fundedSweeperVictim = String(bodyEl.querySelector('#rpb-sweeper-victim-addr')?.value || '').trim();
+          liveOp.fundedSweeperAllowPublicProbe = Boolean(bodyEl.querySelector('#chk-sweeper-allow-public-probe')?.checked);
+          const rpcUrl = (liveOp.scanEvmNetworks || []).find((n) => n.checked)?.rpc_url || 'https://ethereum-sepolia-rpc.publicnode.com';
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/probe-funded-sweeper', {
+            rpc_url: rpcUrl,
+            victim_address: liveOp.fundedSweeperVictim,
+            allow_public_rpc_synthetic_probe: liveOp.fundedSweeperAllowPublicProbe,
+          });
+          liveOp.fundedSweeperProbeResult = res.json?.data || res.json;
+          if (!res.ok) {
+            liveOp.statusMessage = `Funded sweeper probe held (${res.json?.error_code || `HTTP ${res.status}`}).`;
+          } else {
+            liveOp.statusMessage = 'Funded sweeper probe complete (RPB-B-0.XXXI).';
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'FUNDED_SWEEPER_PROBE_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-probe-l2-nonce-velocity')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          liveOp.l2NonceTargetAddr = String(bodyEl.querySelector('#rpb-l2-nonce-target')?.value || '').trim();
+          liveOp.l2NonceSamples = Math.max(2, Math.min(10, Number(bodyEl.querySelector('#rpb-l2-nonce-samples')?.value) || 3));
+          const rpcUrl = (liveOp.scanEvmNetworks || []).find((n) => n.checked)?.rpc_url || 'https://mainnet.base.org';
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/probe-l2-nonce-velocity', {
+            rpc_url: rpcUrl,
+            address: liveOp.l2NonceTargetAddr,
+            samples: liveOp.l2NonceSamples,
+            delay_ms: 50,
+          });
+          if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'L2_NONCE_VELOCITY_FAILED';
+          else {
+            liveOp.l2NonceVelocityResult = res.json.data;
+            liveOp.statusMessage = 'L2 rapid nonce velocity probe complete (RPB-B-0.XXXII).';
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'L2_NONCE_VELOCITY_ERROR';
+        }
+        rerenderSelf();
+      });
       bodyEl.querySelector('#btn-compile-td613-packet')?.addEventListener('click', async () => {
         liveOp.errorMessage = '';
         try {
-          const sinkInput = String(bodyEl.querySelector('#td613-packet-safe-sink')?.value || liveOp.atomicPacketSafeSinkInput || '').trim();
-          liveOp.atomicPacketSafeSinkInput = sinkInput;
-          const modeSelect = String(bodyEl.querySelector('#packet-submission-mode')?.value || liveOp.atomicPacketSubmissionMode || 'SPONSOR_SUBMITTED_SET_CODE').trim();
-          liveOp.atomicPacketSubmissionMode = modeSelect;
+          const { targetInput, sponsorInput, sinkInput, erc20Input, amtInput, soleConfirmed, modeSelect } = readAtomicPacketInputs();
           const evmRows = (liveOp.harvestResult?.evm_harvests || []).flatMap((h) => (Array.isArray(h?.rows) ? h.rows : []));
           const delRow = evmRows.find((r) => r?.eip7702_delegated || String(r?.code_hex || '').toLowerCase().startsWith('0xef0100')) || evmRows[0] || null;
           const chainNum = delRow?.chain_id && String(delRow.chain_id).startsWith('evm:') ? Number(String(delRow.chain_id).slice(4)) : 11155111;
@@ -4508,21 +5416,21 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             || (delRow?.eip7702_delegate_target ? `0xef0100${String(delRow.eip7702_delegate_target).slice(2).toLowerCase()}` : '0x');
           const res = await localApi(liveOp, 'POST', '/local-api/evm/compile-td613-atomic-packet', {
             chain_id: Number.isInteger(chainNum) && chainNum > 0 ? chainNum : 11155111,
-            target_eoa: delRow?.address || '',
-            sponsor_address: '',
+            target_eoa: targetInput || delRow?.address || '',
+            sponsor_address: sponsorInput,
             safe_sink_address: sinkInput,
             target_code_hex: derivedCodeHex,
             target_nonce_latest: Number(delRow?.tx_count ?? 0),
             target_nonce_pending: liveOp.simResult?.nonce_pending ?? Number(delRow?.tx_count ?? 0),
             target_tx_count: Number(delRow?.tx_count ?? 0),
             human_acknowledged_bot_consequence: Boolean(liveOp.firstAlertAcknowledgedAtUtc),
-            operator_confirmed_sole_ownership: false,
+            operator_confirmed_sole_ownership: soleConfirmed,
             submission_mode: modeSelect,
             relay_url: modeSelect === 'L2_SINGLE_TX_SPONSOR_RESCUE_DELEGATE'
               ? 'https://base-rpc.publicnode.com'
               : (chainNum === 1 ? 'https://relay.flashbots.net' : 'https://relay-sepolia.flashbots.net'),
-            erc20_contract: tok?.token || '0xdAC17F958D2ee523a2206206994597C13D831ec7',
-            erc20_amount_base_units: tok?.raw_balance || '1000000',
+            erc20_contract: erc20Input || tok?.token || '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+            erc20_amount_base_units: amtInput || tok?.raw_balance || '1000000',
             pre_call_extcodehash_guard: true,
             atomic_allowance_revoke_enabled: true,
             delegate_storage_isolation: 'ERC7201_AND_EIP1153_TSTORE',
@@ -4532,10 +5440,32 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             liveOp.errorMessage = res.json?.error_code || 'TD613_PACKET_COMPILE_FAILED';
           } else {
             liveOp.atomicPacketResult = res.json.data;
+            liveOp.atomicPacketVerifyResult = null;
             liveOp.statusMessage = `Compiled TD613 Atomic Rescue Packet (${res.json.data.packet_digest}) — strictly non-signing & non-broadcasting.`;
           }
         } catch (err) {
           liveOp.errorMessage = err?.message || 'TD613_PACKET_COMPILE_ERROR';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-verify-td613-packet')?.addEventListener('click', async () => {
+        liveOp.errorMessage = '';
+        try {
+          liveOp.atomicPacketVerifyHumanAck = Boolean(bodyEl.querySelector('#chk-packet-verify-human-ack')?.checked);
+          const res = await localApi(liveOp, 'POST', '/local-api/evm/verify-td613-atomic-packet', {
+            packet: liveOp.atomicPacketResult,
+            explicit_operator_action: true,
+            human_acknowledged_consequences: liveOp.atomicPacketVerifyHumanAck,
+            live_head: liveOp.rpcPreflightResult?.latest_block_number ? { block_number: liveOp.rpcPreflightResult.latest_block_number } : null,
+          });
+          liveOp.atomicPacketVerifyResult = res.json?.data || res.json;
+          if (!res.ok) {
+            liveOp.statusMessage = `Atomic packet verification held (${res.json?.error_code || res.json?.data?.status || 'HELD'}).`;
+          } else {
+            liveOp.statusMessage = `Atomic packet verified (${res.json.data?.status || 'CONFIRMED_NON_SIGNING'}).`;
+          }
+        } catch (err) {
+          liveOp.errorMessage = err?.message || 'TD613_PACKET_VERIFY_ERROR';
         }
         rerenderSelf();
       });
@@ -4544,14 +5474,12 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
       });
       bodyEl.querySelector('#btn-export-zeta-fadt')?.addEventListener('click', () => {
         if (!liveOp.zetaFadtResult) return;
-        downloadBlobFile('thoma_v41_zeta_fadt_packet.json', pretty(liveOp.zetaFadtResult), 'application/json;charset=utf-8');
-        liveOp.statusMessage = 'Exported ZETA–FADT machine-readable packet (thoma_v41_zeta_fadt_packet.json).';
+        liveOp.pendingExportKind = 'zeta-fadt-json';
         onUpdate();
       });
       bodyEl.querySelector('#btn-export-zeta-fadt-md')?.addEventListener('click', () => {
         if (!liveOp.zetaFadtResult) return;
-        downloadBlobFile('thoma_v41_zeta_fadt_synthesis.md', formatZetaFadtReadableSynthesis(liveOp.zetaFadtResult), 'text/markdown;charset=utf-8');
-        liveOp.statusMessage = 'Exported ZETA–FADT readable forensic synthesis (thoma_v41_zeta_fadt_synthesis.md).';
+        liveOp.pendingExportKind = 'zeta-fadt-md';
         onUpdate();
       });
       const refreshDisclosureCache = () => {
@@ -4612,7 +5540,19 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
           && liveOp.exportPreviewMeta?.includeProtectedResearch === (liveOp.includeProtectedResearchExport !== false)
           && liveOp.exportPreviewMeta?.includeOracleHints === (liveOp.includeOracleHintsExport !== false);
         liveOp.pendingExportKind = null;
-        if (kind === 'md') {
+        if (kind === 'zeta-fadt-json') {
+          const zfPayload = redactFlag
+            ? buildShareableEvidence(liveOp.zetaFadtResult || {}, { redactSensitive: true }).evidence
+            : (liveOp.zetaFadtResult || {});
+          downloadBlobFile('thoma_v41_zeta_fadt_packet.json', pretty(zfPayload), 'application/json;charset=utf-8');
+          liveOp.statusMessage = `Exported ZETA–FADT packet (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
+        } else if (kind === 'zeta-fadt-md') {
+          const zfPayload = redactFlag
+            ? buildShareableEvidence(liveOp.zetaFadtResult || {}, { redactSensitive: true }).evidence
+            : (liveOp.zetaFadtResult || {});
+          downloadBlobFile('thoma_v41_zeta_fadt_synthesis.md', formatZetaFadtReadableSynthesis(zfPayload), 'text/markdown;charset=utf-8');
+          liveOp.statusMessage = `Exported ZETA–FADT synthesis (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
+        } else if (kind === 'md') {
           downloadBlobFile('recon_salon_synthesis.md', buildReadableSynthesis(liveOp, { redactSensitive: redactFlag }), 'text/markdown;charset=utf-8');
           liveOp.statusMessage = `Exported readable synthesis (${redactFlag ? 'Redacted' : 'Raw Unredacted'}).`;
         } else {
@@ -4943,6 +5883,59 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             </div>
           </details>
         </div>
+
+        <div class="card" style="margin-top:12px;" data-testid="live-sol-guided-card">
+          <h4 style="margin:0 0 6px;">Guided Solana Native SOL Transfer &amp; Signature Status (RPB-B-0.II / IV)</h4>
+          <p class="muted" style="margin:0 0 8px;">Build and sign a native Solana SystemProgram SOL transfer locally in volatile RAM (zero broadcast), simulate via RPC, optionally broadcast with explicit human confirmation, and poll signature status.</p>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="live-sol-guided-rpc">Solana RPC URL</label>
+              <input type="text" id="live-sol-guided-rpc" data-testid="live-sol-guided-rpc" class="mono" value="${esc(liveOp.solRpcUrl || 'https://api.mainnet-beta.solana.com')}">
+            </div>
+            <div>
+              <label class="field-label" for="live-sol-guided-path">Solana SLIP-0010 Path</label>
+              <input type="text" id="live-sol-guided-path" data-testid="live-sol-guided-path" class="mono" value="${esc(liveOp.solPath || "m/44'/501'/0'/0'")}">
+            </div>
+          </div>
+          <div class="grid-3" style="margin-top:6px;">
+            <div>
+              <label class="field-label" for="live-sol-guided-dest">Destination Solana Address (Base58)</label>
+              <input type="text" id="live-sol-guided-dest" data-testid="live-sol-guided-dest" class="mono" value="${esc(liveOp.solTransferDest || '')}" placeholder="Base58 recipient pubkey">
+            </div>
+            <div>
+              <label class="field-label" for="live-sol-guided-lamports">Amount (lamports; 1 SOL = 1,000,000,000)</label>
+              <input type="text" id="live-sol-guided-lamports" data-testid="live-sol-guided-lamports" class="mono" value="${esc(liveOp.solTransferLamports || '1000000')}">
+            </div>
+            <div>
+              <label class="field-label" for="live-sol-guided-blockhash">Recent Blockhash (Base58)</label>
+              <input type="text" id="live-sol-guided-blockhash" data-testid="live-sol-guided-blockhash" class="mono" value="${esc(liveOp.solTransferBlockhash || '')}" placeholder="32-byte Base58 blockhash">
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:8px;">
+            <button type="button" class="btn-primary" id="btn-live-sol-build-sign" data-testid="btn-live-sol-build-sign">Build &amp; Sign SOL Transfer (Offline Dry-Run)</button>
+            <button type="button" class="btn-secondary" id="btn-live-sol-guided-sim" data-testid="btn-live-sol-guided-sim" ${liveOp.solTransferBuiltResult?.signed_transaction_base64 || liveOp.solSimTxBase64 ? '' : 'disabled'}>Simulate Built SOL Tx</button>
+          </div>
+          ${liveOp.solTransferBuiltResult ? `<pre class="output-box" data-testid="live-sol-build-sign-out" style="max-height:150px;margin-top:6px;">${esc(pretty(liveOp.solTransferBuiltResult))}</pre>` : ''}
+          ${liveOp.solSimResult ? `<pre class="output-box" data-testid="live-sol-guided-sim-out" style="max-height:130px;margin-top:6px;">${esc(pretty(liveOp.solSimResult))}</pre>` : ''}
+          <div class="btn-row" style="margin-top:8px;align-items:center;">
+            <label style="display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;">
+              <input type="checkbox" id="live-sol-guided-broadcast-confirm" data-testid="live-sol-guided-broadcast-confirm">
+              Explicitly confirm irreversible live Solana broadcast
+            </label>
+            <button type="button" class="btn-secondary" id="btn-live-sol-guided-broadcast" data-testid="btn-live-sol-guided-broadcast" ${liveOp.solTransferBuiltResult?.signed_transaction_base64 || liveOp.solSimTxBase64 ? '' : 'disabled'}>Broadcast Signed SOL Tx</button>
+          </div>
+          ${liveOp.solBroadcastResult ? `<pre class="output-box" data-testid="live-sol-guided-broadcast-out" style="max-height:130px;margin-top:6px;">${esc(pretty(liveOp.solBroadcastResult))}</pre>` : ''}
+          <div class="grid-2" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <div>
+              <label class="field-label" for="live-sol-status-sig">Solana Transaction Signature (Base58) to Poll</label>
+              <input type="text" id="live-sol-status-sig" data-testid="live-sol-status-sig" class="mono" value="${esc(liveOp.solTxStatusSig || liveOp.solBroadcastResult?.signature || '')}" placeholder="Base58 signature">
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="btn-chip" id="btn-live-sol-tx-status" data-testid="btn-live-sol-tx-status">Poll Solana Tx Status</button>
+            </div>
+          </div>
+          ${liveOp.solTxStatusResult ? `<pre class="output-box" data-testid="live-sol-tx-status-out" style="max-height:140px;margin-top:6px;">${esc(pretty(liveOp.solTxStatusResult))}</pre>` : ''}
+        </div>
       ` : `
         <div class="grid-2" style="margin-top:10px;">
           <div class="card">
@@ -5097,9 +6090,71 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
             </div>
             ${liveOp.btcPsbtResult ? `<pre class="output-box" data-testid="live-btc-psbt-out" style="max-height:140px;">${esc(pretty(liveOp.btcPsbtResult))}</pre>` : ''}
             ${liveOp.btcSignedResult ? `<pre class="output-box" data-testid="live-btc-sign-out" style="max-height:140px;">${esc(pretty(liveOp.btcSignedResult))}</pre>` : ''}
+            <hr style="border-color:var(--border);margin:12px 0;">
+            <details data-testid="adv-eip7702-private-relay-panel" ${liveOp.eip7702AuthResult || liveOp.flashbotsHeaderResult || liveOp.privateBundleDispatchResult ? 'open' : ''}>
+              <summary><strong>EIP-7702 Authorization, Flashbots Auth Header &amp; Private-Relay Bundle Dispatch (RPB-B-0.XXXIV)</strong></summary>
+              <div class="grid-3" style="margin-top:8px;">
+                <div><label class="field-label" for="live-7702-chainid">Chain ID</label><input type="number" id="live-7702-chainid" data-testid="live-7702-chainid" value="${esc(liveOp.eip7702AuthChainId ?? 11155111)}"></div>
+                <div><label class="field-label" for="live-7702-delegate">Delegate Address (0x00..00 = Clear)</label><input type="text" id="live-7702-delegate" data-testid="live-7702-delegate" class="mono" value="${esc(liveOp.eip7702AuthDelegate || '0x0000000000000000000000000000000000000000')}"></div>
+                <div><label class="field-label" for="live-7702-nonce">Auth Nonce</label><input type="number" id="live-7702-nonce" data-testid="live-7702-nonce" value="${esc(liveOp.eip7702AuthNonce ?? 0)}"></div>
+              </div>
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="button" class="btn-secondary" id="btn-sign-eip7702-auth" data-testid="btn-sign-eip7702-auth">Sign EIP-7702 Authorization (Offline)</button>
+              </div>
+              ${liveOp.eip7702AuthResult ? `<pre class="output-box" data-testid="eip7702-auth-out" style="max-height:140px;margin-top:6px;">${esc(pretty(liveOp.eip7702AuthResult))}</pre>` : ''}
+              <hr style="border-color:var(--border);margin:10px 0;">
+              <div class="grid-2">
+                <div><label class="field-label" for="live-fb-key-path">Isolated Flashbots Auth Key Path (never primary victim key)</label><input type="text" id="live-fb-key-path" data-testid="live-fb-key-path" class="mono" value="${esc(liveOp.flashbotsKeyPath || "m/44'/60'/0'/0/1")}"></div>
+                <div><label class="field-label" for="live-fb-body-str">JSON-RPC Body String to Sign</label><input type="text" id="live-fb-body-str" data-testid="live-fb-body-str" class="mono" value="${esc(liveOp.flashbotsSignBodyText || '')}" placeholder='{"jsonrpc":"2.0","id":1,"method":"eth_callBundle","params":[]}'></div>
+              </div>
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="button" class="btn-secondary" id="btn-sign-flashbots-header" data-testid="btn-sign-flashbots-header">Sign X-Flashbots-Signature Header</button>
+              </div>
+              ${liveOp.flashbotsHeaderResult ? `<pre class="output-box" data-testid="flashbots-header-out" style="max-height:130px;margin-top:6px;">${esc(pretty(liveOp.flashbotsHeaderResult))}</pre>` : ''}
+              <hr style="border-color:var(--border);margin:10px 0;">
+              <div class="grid-3">
+                <div><label class="field-label" for="live-pb-relay-url">Private Relay URL</label><input type="text" id="live-pb-relay-url" data-testid="live-pb-relay-url" class="mono" value="${esc(liveOp.privateBundleRelayUrl || 'https://relay-sepolia.flashbots.net')}"></div>
+                <div><label class="field-label" for="live-pb-chainid">Chain ID</label><input type="number" id="live-pb-chainid" value="${esc(liveOp.privateBundleChainId ?? 11155111)}"></div>
+                <div>
+                  <label class="field-label" for="live-pb-method">Relay RPC Method</label>
+                  <select id="live-pb-method" data-testid="live-pb-method">
+                    <option value="eth_callBundle" ${(liveOp.privateBundleMethod || 'eth_callBundle') === 'eth_callBundle' ? 'selected' : ''}>eth_callBundle (Dry-Run Simulation)</option>
+                    <option value="eth_sendBundle" ${liveOp.privateBundleMethod === 'eth_sendBundle' ? 'selected' : ''}>eth_sendBundle (Live Private Submission)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2" style="margin-top:6px;">
+                <div><label class="field-label" for="live-pb-target-block">Target Block Number (hex or decimal)</label><input type="text" id="live-pb-target-block" class="mono" value="${esc(liveOp.privateBundleTargetBlock || '')}" placeholder="e.g. 7500000"></div>
+                <div><label class="field-label" for="live-pb-txs">Signed Raw Tx Hex (one per line)</label><textarea id="live-pb-txs" class="mono" rows="2" placeholder="0x02...">${esc(liveOp.privateBundleTxsText || '')}</textarea></div>
+              </div>
+              <div class="btn-row" style="margin-top:6px;align-items:center;">
+                <label style="display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;">
+                  <input type="checkbox" id="chk-private-bundle-confirm" data-testid="chk-private-bundle-confirm">
+                  Explicitly confirm live private-relay dispatch (required for eth_sendBundle)
+                </label>
+                <button type="button" class="btn-secondary" id="btn-dispatch-private-bundle" data-testid="btn-dispatch-private-bundle">Dispatch Private Relay Bundle</button>
+              </div>
+              ${liveOp.privateBundleDispatchResult ? `<pre class="output-box" data-testid="private-bundle-dispatch-out" style="max-height:140px;margin-top:6px;">${esc(pretty(liveOp.privateBundleDispatchResult))}</pre>` : ''}
+            </details>
           </div>
         </div>
       `}
+      <div class="card" style="margin-top:12px;" data-testid="aegis-anti-strobe-cadence-panel">
+        <details ${liveOp.antiStrobeRescueCadenceResult ? 'open' : ''}>
+          <summary><strong>AEGIS-613 Bay IV · Pareto–Hawkes Anti-Strobe Rescue Broadcast Cadence (Non-Broadcasting Scheduler)</strong></summary>
+          <p class="muted" style="margin:6px 0 8px;">Generate an aperiodic Pareto–Hawkes timing cadence for multi-chain rescue steps (EVM / BTC / SOL / RPC polling) compared against a periodic strobe via DFT &amp; Rayleigh–Fisher. Subject to IF-10 on-chain block-slot quantization (12s L1 / ~200ms L2); human explicit broadcast remains mandatory.</p>
+          <div class="grid-2" style="align-items:end;">
+            <div>
+              <label class="field-label" for="anti-strobe-event-count">Rescue Leg / Dispatch Event Count (4–64)</label>
+              <input type="number" id="anti-strobe-event-count" data-testid="anti-strobe-event-count" min="4" max="64" value="${esc(liveOp.antiStrobeEventCount ?? 12)}">
+            </div>
+            <div class="btn-row" style="margin-top:0;">
+              <button type="button" class="btn-secondary" id="btn-generate-anti-strobe-rescue-cadence" data-testid="btn-generate-anti-strobe-rescue-cadence">Generate AEGIS-613 Anti-Strobe Rescue Cadence</button>
+            </div>
+          </div>
+          ${liveOp.antiStrobeRescueCadenceResult ? `<pre class="output-box" data-testid="anti-strobe-cadence-out" style="max-height:170px;margin-top:8px;">${esc(pretty(liveOp.antiStrobeRescueCadenceResult))}</pre>` : ''}
+        </details>
+      </div>
     `;
 
     const readApprovalFields = () => {
@@ -5566,6 +6621,90 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         }
         rerenderSelf();
       });
+
+      // Guided Solana Native SOL Transfer & Signature Status Handlers (RPB-B-0.II / IV)
+      const syncGuidedSolFields = () => {
+        const rpcEl = bodyEl.querySelector('#live-sol-guided-rpc');
+        const pathEl = bodyEl.querySelector('#live-sol-guided-path');
+        const destEl = bodyEl.querySelector('#live-sol-guided-dest');
+        const lampEl = bodyEl.querySelector('#live-sol-guided-lamports');
+        const bhEl = bodyEl.querySelector('#live-sol-guided-blockhash');
+        const sigEl = bodyEl.querySelector('#live-sol-status-sig');
+        if (rpcEl && rpcEl.value.trim()) liveOp.solRpcUrl = rpcEl.value.trim();
+        if (pathEl && pathEl.value.trim()) liveOp.solPath = pathEl.value.trim();
+        if (destEl) liveOp.solTransferDest = destEl.value.trim();
+        if (lampEl) liveOp.solTransferLamports = lampEl.value.trim();
+        if (bhEl) liveOp.solTransferBlockhash = bhEl.value.trim();
+        if (sigEl) liveOp.solTxStatusSig = sigEl.value.trim();
+      };
+      bodyEl.querySelector('#btn-live-sol-build-sign')?.addEventListener('click', async () => {
+        syncGuidedSolFields();
+        liveOp.errorMessage = '';
+        const res = await localApi(liveOp, 'POST', '/local-api/solana/build-sign-transfer', {
+          to_address: liveOp.solTransferDest,
+          lamports: liveOp.solTransferLamports,
+          recent_blockhash: liveOp.solTransferBlockhash,
+          key_selector: { path: liveOp.solPath, passphrase_label: liveOp.solPassphraseLabel || liveOp.activePassphraseLabel || 'EMPTY_PASSPHRASE' },
+        });
+        if (!res.ok) {
+          liveOp.errorMessage = res.json?.error_code || 'SOL_TRANSFER_BUILD_FAILED';
+        } else {
+          liveOp.solTransferBuiltResult = res.json.data;
+          if (res.json.data?.signed_transaction_base64) {
+            liveOp.solSimTxBase64 = res.json.data.signed_transaction_base64;
+          }
+          liveOp.statusMessage = `Built & signed Solana SystemProgram transfer offline (signature ${String(res.json.data?.signature || '').slice(0, 14)}…, zero broadcast).`;
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-sol-guided-sim')?.addEventListener('click', async () => {
+        syncGuidedSolFields();
+        liveOp.errorMessage = '';
+        const txB64 = liveOp.solTransferBuiltResult?.signed_transaction_base64 || liveOp.solSimTxBase64 || '';
+        const res = await localApi(liveOp, 'POST', '/local-api/solana/simulate', {
+          rpc_url: liveOp.solRpcUrl,
+          transaction_base64: txB64,
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SOL_SIMULATE_FAILED';
+        else {
+          liveOp.solSimResult = res.json.data;
+          liveOp.statusMessage = 'Solana transaction simulation complete.';
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-sol-guided-broadcast')?.addEventListener('click', async () => {
+        syncGuidedSolFields();
+        liveOp.errorMessage = '';
+        const confirmed = Boolean(bodyEl.querySelector('#live-sol-guided-broadcast-confirm')?.checked);
+        const txB64 = liveOp.solTransferBuiltResult?.signed_transaction_base64 || liveOp.solSimTxBase64 || '';
+        const res = await localApi(liveOp, 'POST', '/local-api/solana/broadcast', {
+          rpc_url: liveOp.solRpcUrl,
+          signed_transaction_base64: txB64,
+          operator_confirmed_broadcast: confirmed,
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SOL_BROADCAST_FAILED';
+        else {
+          liveOp.solBroadcastResult = res.json.data;
+          if (res.json.data?.signature) liveOp.solTxStatusSig = res.json.data.signature;
+          liveOp.receiptHistory = [res.json.data, ...liveOp.receiptHistory];
+          liveOp.statusMessage = `Solana transaction submitted: ${res.json.data.signature}`;
+        }
+        rerenderSelf();
+      });
+      bodyEl.querySelector('#btn-live-sol-tx-status')?.addEventListener('click', async () => {
+        syncGuidedSolFields();
+        liveOp.errorMessage = '';
+        const res = await localApi(liveOp, 'POST', '/local-api/solana/tx-status', {
+          rpc_url: liveOp.solRpcUrl,
+          signature: liveOp.solTxStatusSig || liveOp.solBroadcastResult?.signature || '',
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SOL_TX_STATUS_FAILED';
+        else {
+          liveOp.solTxStatusResult = res.json.data;
+          liveOp.statusMessage = `Solana tx status polled (${res.json.data?.confirmation_status || res.json.data?.state || 'DONE'}).`;
+        }
+        rerenderSelf();
+      });
     } else {
       bodyEl.querySelector('#live-tx-key-source').onchange = (e) => {
         readAdvancedTxFields();
@@ -5928,7 +7067,84 @@ export function renderLiveOperatorWorkbench(container, liveOp, opts = {}) {
         }
         onUpdate();
       };
+      bodyEl.querySelector('#btn-sign-eip7702-auth')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        liveOp.eip7702AuthChainId = Number(bodyEl.querySelector('#live-7702-chainid')?.value) || 11155111;
+        liveOp.eip7702AuthDelegate = String(bodyEl.querySelector('#live-7702-delegate')?.value || '').trim();
+        liveOp.eip7702AuthNonce = Number(bodyEl.querySelector('#live-7702-nonce')?.value) || 0;
+        const res = await localApi(liveOp, 'POST', '/local-api/evm/sign-eip7702-auth', {
+          chain_id: liveOp.eip7702AuthChainId,
+          delegate_address: liveOp.eip7702AuthDelegate,
+          nonce: liveOp.eip7702AuthNonce,
+          key_selector: { source: liveOp.keySource, path: liveOp.keyPath, passphrase_label: liveOp.keyPassphraseLabel },
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SIGN_EIP7702_AUTH_FAILED';
+        else {
+          liveOp.eip7702AuthResult = res.json.data;
+          liveOp.statusMessage = `Signed EIP-7702 authorization offline (authority ${res.json.data?.authority || 'ok'}).`;
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-sign-flashbots-header')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        liveOp.flashbotsKeyPath = String(bodyEl.querySelector('#live-fb-key-path')?.value || "m/44'/60'/0'/0/1").trim();
+        liveOp.flashbotsSignBodyText = String(bodyEl.querySelector('#live-fb-body-str')?.value || '').trim();
+        const res = await localApi(liveOp, 'POST', '/local-api/evm/sign-flashbots-header', {
+          body_string: liveOp.flashbotsSignBodyText || '{"jsonrpc":"2.0","id":1,"method":"eth_callBundle","params":[]}',
+          key_selector: { source: 'MNEMONIC', path: liveOp.flashbotsKeyPath, passphrase_label: liveOp.keyPassphraseLabel },
+        });
+        if (!res.ok) liveOp.errorMessage = res.json?.error_code || 'SIGN_FLASHBOTS_HEADER_FAILED';
+        else {
+          liveOp.flashbotsHeaderResult = res.json.data;
+          liveOp.statusMessage = `Signed X-Flashbots-Signature header offline (signer ${res.json.data?.signer || 'ok'}).`;
+        }
+        onUpdate();
+      });
+      bodyEl.querySelector('#btn-dispatch-private-bundle')?.addEventListener('click', async () => {
+        readAdvancedTxFields();
+        liveOp.errorMessage = '';
+        liveOp.privateBundleRelayUrl = String(bodyEl.querySelector('#live-pb-relay-url')?.value || '').trim();
+        liveOp.privateBundleChainId = Number(bodyEl.querySelector('#live-pb-chainid')?.value) || 11155111;
+        liveOp.privateBundleMethod = String(bodyEl.querySelector('#live-pb-method')?.value || 'eth_callBundle').trim();
+        liveOp.privateBundleTargetBlock = String(bodyEl.querySelector('#live-pb-target-block')?.value || '').trim();
+        liveOp.privateBundleTxsText = String(bodyEl.querySelector('#live-pb-txs')?.value || '').trim();
+        liveOp.flashbotsKeyPath = String(bodyEl.querySelector('#live-fb-key-path')?.value || liveOp.flashbotsKeyPath || "m/44'/60'/0'/0/1").trim();
+        const confirmed = Boolean(bodyEl.querySelector('#chk-private-bundle-confirm')?.checked);
+        const signedTxs = liveOp.privateBundleTxsText.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+        const res = await localApi(liveOp, 'POST', '/local-api/evm/dispatch-private-bundle', {
+          relay_url: liveOp.privateBundleRelayUrl,
+          chain_id: liveOp.privateBundleChainId,
+          signed_transactions: signedTxs,
+          target_block_number: liveOp.privateBundleTargetBlock || undefined,
+          method: liveOp.privateBundleMethod,
+          flashbots_key_selector: { source: 'MNEMONIC', path: liveOp.flashbotsKeyPath, passphrase_label: liveOp.keyPassphraseLabel },
+          operator_confirmed_broadcast: confirmed,
+        });
+        if (!res.ok) {
+          liveOp.errorMessage = res.json?.error_code || 'PRIVATE_BUNDLE_DISPATCH_FAILED';
+          if (res.json?.data) liveOp.privateBundleDispatchResult = res.json.data;
+        } else {
+          liveOp.privateBundleDispatchResult = res.json.data;
+          liveOp.statusMessage = `Private relay bundle (${liveOp.privateBundleMethod}) complete.`;
+        }
+        onUpdate();
+      });
     }
+    bodyEl.querySelector('#btn-generate-anti-strobe-rescue-cadence')?.addEventListener('click', async () => {
+      liveOp.errorMessage = '';
+      const cnt = Math.max(4, Math.min(64, Number(bodyEl.querySelector('#anti-strobe-event-count')?.value) || 12));
+      liveOp.antiStrobeEventCount = cnt;
+      try {
+        const bus = globalThis.__TD613_FLIGHT_INTEROP_BUS__ || directFlightInteropBus;
+        liveOp.antiStrobeRescueCadenceResult = await bus.runLiveFlightAegisShield(liveOp, { mode: 'anti_strobe', eventCount: cnt });
+        liveOp.statusMessage = `Generated AEGIS-613 Pareto–Hawkes Anti-Strobe rescue cadence (${cnt} events, non-broadcasting).`;
+      } catch (err) {
+        liveOp.errorMessage = err?.message || 'ANTI_STROBE_CADENCE_ERROR';
+      }
+      onUpdate();
+    });
   }
   if (activeId) {
     const nextFocus = container.querySelector(`#${CSS.escape(activeId.id)}`);

@@ -35,15 +35,60 @@ const DEFAULT_OUT_DIR = path.join(
 );
 
 function parseArgs(argv) {
-  const out = { standalonePath: null, outDir: DEFAULT_OUT_DIR };
+  const out = {
+    standalonePath: null,
+    outDir: DEFAULT_OUT_DIR,
+    gateSecret: process.env.TD613_RECON_SALON_LOCAL_GATE_SECRET || '',
+    gateSecretFile: process.env.TD613_RECON_SALON_LOCAL_GATE_SECRET_FILE || '',
+  };
   for (let i = 2; i < argv.length; i += 1) {
     if ((argv[i] === '--standalone' || argv[i] === '--html') && argv[i + 1]) { out.standalonePath = path.resolve(argv[i + 1]); i += 1; }
     else if ((argv[i] === '--out' || argv[i] === '--out-dir') && argv[i + 1]) { out.outDir = path.resolve(argv[i + 1]); i += 1; }
+    else if (argv[i] === '--gate-secret' && argv[i + 1]) { out.gateSecret = argv[i + 1]; i += 1; }
+    else if (argv[i] === '--gate-secret-file' && argv[i + 1]) { out.gateSecretFile = path.resolve(argv[i + 1]); i += 1; }
+  }
+  if (!out.gateSecret && out.gateSecretFile && fs.existsSync(out.gateSecretFile)) {
+    for (const rawLine of fs.readFileSync(out.gateSecretFile, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const m = line.match(/^(?:OPERATOR_GATE_SECRET|TD613_RECON_SALON_LOCAL_GATE_SECRET|TD613_RECON_SALON_ACCESS_SECRET)\s*=\s*(.+)$/);
+      out.gateSecret = m ? m[1].trim().replace(/^["']|["']$/g, '') : line;
+      break;
+    }
   }
   if (!out.standalonePath) {
     out.standalonePath = path.join('C:\\tawmi\\clean-room\\thoma-v4.1-return', THOMA_STANDALONE_DEFAULT_FILENAME);
   }
   return out;
+}
+
+async function unlockFrontDoorGateIfLocked(page, gateSecret, { testNegativeControl = false } = {}) {
+  const membraneVisible = await page.locator('#recon-session-membrane').isVisible().catch(() => false);
+  if (!membraneVisible) {
+    return { gateVisible: false, negativeRejected: null, unlocked: true };
+  }
+  const unkeyedBtn = page.locator('#btn-open-unkeyed-dev');
+  if (await unkeyedBtn.isVisible().catch(() => false)) {
+    await unkeyedBtn.click();
+    await page.waitForSelector('#obs-shell:not([hidden])', { timeout: 10000 });
+    return { gateVisible: true, mode: 'UNKEYED_DEV_BUILD', negativeRejected: null, unlocked: true };
+  }
+  let negativeRejected = null;
+  if (testNegativeControl) {
+    await page.fill('#recon-gate-secret', 'wrong-operator-secret-hostile-probe-0000');
+    await page.click('#btn-recon-gate-unlock');
+    await page.waitForTimeout(350);
+    const stillLocked = await page.locator('#recon-session-membrane').isVisible();
+    const shellHidden = await page.locator('#obs-shell').isHidden();
+    negativeRejected = Boolean(stillLocked && shellHidden);
+  }
+  if (!gateSecret) {
+    throw new Error('LOCKED_STANDALONE_ARCHIVE_REQUIRES_GATE_SECRET (--gate-secret or --gate-secret-file)');
+  }
+  await page.fill('#recon-gate-secret', gateSecret);
+  await page.click('#btn-recon-gate-unlock');
+  await page.waitForSelector('#obs-shell:not([hidden])', { timeout: 15000 });
+  return { gateVisible: true, mode: 'PBKDF2_VERIFIER_LOCKED', negativeRejected, unlocked: true };
 }
 
 function sha256Hex(buf) {
@@ -119,6 +164,7 @@ async function run() {
     });
 
     await page.goto(pathToFileURL(isolatedHtmlPath).href, { waitUntil: 'load' });
+    const desktopGate = await unlockFrontDoorGateIfLocked(page, args.gateSecret, { testNegativeControl: true });
     await page.waitForSelector('button[data-room="bridge"]', { timeout: 15000 });
     await page.screenshot({ path: path.join(shotDir, 'desktop_room1.png'), fullPage: false });
 
@@ -291,7 +337,8 @@ async function run() {
       offline_formula_lab_ok: formulaLabOfflineOk,
       offline_zeta_fadt_ui_ok: zeta25UiPass,
       ui_download_local_host_ok: uiDownloadMatchesEmbedded,
-      passed: externalAttempted.length === 0 && desktopErrors.length === 0 && !Object.values(roomOverflows).some((r) => r.overflow) && offlineDerivedOk && formulaLabOfflineOk && zeta25UiPass && uiDownloadMatchesEmbedded,
+      front_door_gate: desktopGate,
+      passed: externalAttempted.length === 0 && desktopErrors.length === 0 && !Object.values(roomOverflows).some((r) => r.overflow) && offlineDerivedOk && formulaLabOfflineOk && zeta25UiPass && uiDownloadMatchesEmbedded && (desktopGate.negativeRejected !== false),
     };
     await ctxDesktop.close();
 
@@ -305,6 +352,7 @@ async function run() {
     mPage.on('console', (msg) => { if (msg.type() === 'error') mobileErrors.push(msg.text()); });
     mPage.on('pageerror', (err) => mobileErrors.push(err.message));
     await mPage.goto(pathToFileURL(isolatedHtmlPath).href, { waitUntil: 'load' });
+    await unlockFrontDoorGateIfLocked(mPage, args.gateSecret, { testNegativeControl: false });
     await mPage.waitForSelector('button[data-room="bridge"]', { timeout: 15000 });
     await mPage.click('button[data-room="bridge"]');
     await mPage.waitForTimeout(250);
@@ -433,23 +481,22 @@ async function run() {
       nPage.on('console', (msg) => { if (msg.type() === 'error') nodeErrors.push(msg.text()); });
       nPage.on('pageerror', (err) => nodeErrors.push(err.message));
       await nPage.goto(`http://127.0.0.1:${nodePort}/wild-field/recon-salon/`, { waitUntil: 'load' });
-      const hasGate = await nPage.locator('input[type="password"]').isVisible().catch(() => false);
-      if (hasGate) {
-        await nPage.fill('input[type="password"]', synthNodeSecret);
-        await Promise.all([
-          nPage.waitForNavigation({ waitUntil: 'load' }),
-          nPage.click('button[type="submit"]'),
-        ]);
-      }
+      await nPage.waitForSelector('#recon-gate-secret', { timeout: 10000 });
+      const hasGate = await nPage.locator('#recon-session-membrane').isVisible();
+      const shellHiddenPreAuth = await nPage.locator('#obs-shell').isHidden();
+      await nPage.fill('#recon-gate-secret', synthNodeSecret);
+      await nPage.click('#btn-recon-gate-unlock');
+      await nPage.waitForSelector('#obs-shell:not([hidden])', { timeout: 15000 });
       await nPage.waitForSelector('button[data-room="bridge"]', { timeout: 15000 });
       const nodeStatus = await nPage.evaluate(async () => (await fetch('/local-api/status')).json());
       await ctxNode.close();
       receipt.modes.NODE_OS_DAEMON = {
         gate_rendered: hasGate,
+        shell_hidden_before_auth: shellHiddenPreAuth,
         authenticated_console_loaded: true,
         bridge_kind: nodeStatus?.bridge_kind || 'NODE_OS_DAEMON',
         console_and_page_errors: nodeErrors,
-        passed: nodeErrors.length === 0 && Boolean(nodeStatus?.ok),
+        passed: hasGate && shellHiddenPreAuth && nodeErrors.length === 0 && Boolean(nodeStatus?.ok) && Boolean(nodeStatus?.authenticated),
       };
     } finally {
       if (nodeProc.exitCode === null) {

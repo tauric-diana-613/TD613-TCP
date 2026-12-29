@@ -1,3 +1,6 @@
+import { compileAacpOrthogonalizationSchedule } from './td613-genesis-0x00-aacp-kernel.js';
+
+export { compileAacpOrthogonalizationSchedule };
 export const HUSH_ANTI_FLATTENING_VERSION = 'phase-24';
 
 const textOf = (value) => String(value ?? '').toLowerCase();

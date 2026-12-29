@@ -4,13 +4,20 @@
 // materials, and preview-provenance.json) with zero external file dependencies
 // and zero mutations to frozen 9d88e3c4 apparatus files.
 import crypto from 'node:crypto';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname, posix } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, realpathSync } from 'node:fs';
+import { dirname, posix, resolve, relative, isAbsolute } from 'node:path';
 import {
   RECON_SALON_PRESENTATION_VERSION,
   THOMA_RELEASE_VERSION,
   THOMA_STANDALONE_DEFAULT_FILENAME,
 } from '../app/engine/recon-salon-v3/thoma-version.js';
+import {
+  LOCAL_GATE_VERIFIER_SCHEMA,
+  LOCAL_GATE_DEFAULT_ITERATIONS,
+  LOCAL_GATE_MIN_ITERATIONS,
+  parseLocalGateSecretText,
+  containsProhibitedWalletCredentialInput,
+} from '../app/engine/recon-salon-v3/observatory/local-gate-verifier.js';
 
 const SALON_DIR = 'app/wild-field/recon-salon';
 const FROZEN_DOCS_DIR = 'docs/research/wild-field/reconstruction-lab';
@@ -36,7 +43,7 @@ const localAcctSeg = (process.env.USERPROFILE || process.env.HOME || '')
   .filter(Boolean)
   .pop() || process.env.USERNAME || process.env.USER || '';
 const localAcctPathRe = (localAcctSeg && localAcctSeg.length >= 2 && localAcctSeg.toLowerCase() !== 'tawmi')
-  ? new RegExp(`((?:Users|home)[\\\\/])${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
+  ? new RegExp(`((?:Users|home)(?:[\\\\/]+|\\\\\\\\+))${localAcctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
   : null;
 
 function scrubLocalIdentity(text) {
@@ -55,6 +62,7 @@ function gatherModule(filePath) {
   }
   // Rewrite static ES module imports/re-exports (`.js` & `.mjs`), side-effect imports, dynamic imports, and `node:crypto`.
   src = src.replace(/(\bfrom\s*)['"]node:crypto['"]/g, (_, prefix) => `${prefix}'${nodeCryptoShimKey}'`);
+  src = src.replace(/(\bimport\s+)['"]node:crypto['"]/g, (_, prefix) => `${prefix}'${nodeCryptoShimKey}'`);
   src = src.replace(/(\bimport\s*\(\s*)['"]node:crypto['"](\s*\))/g, (_, prefix, suffix) => `${prefix}'${nodeCryptoShimKey}'${suffix}`);
   src = src.replace(/(\bfrom\s*)['"](\.[^'"]+\.(?:js|mjs))['"]/g, (_, prefix, rel) => {
     const resolved = posix.join(posix.dirname(clean), rel);
@@ -131,20 +139,217 @@ let indexHtml = scrubLocalIdentity(readText(`${SALON_DIR}/index.html`))
     () => `<script id="td613-embedded-archive" type="application/json">${safeEmbeddedJson}</script>\n  <script type="importmap">${safeImportMapJson}</script>\n  <script type="module">\n    import "${labUiId}";\n    import "${observatoryAppId}";\n  </script>`,
   );
 
-// Embed base64-encoded companion Python local host template cleanly before the single </body> tag.
+// Parse CLI options cleanly (backward-compatible with positional `<outPath>`)
+function parseBuildArgs(argv) {
+  const opts = {
+    outPath: null,
+    gateSecret: process.env.TD613_RECON_SALON_LOCAL_GATE_SECRET || '',
+    gateSecretFile: process.env.TD613_RECON_SALON_LOCAL_GATE_SECRET_FILE || '',
+    preserveVerifierFromHtml: '',
+    generateKeyPath: '',
+    gateIterations: LOCAL_GATE_DEFAULT_ITERATIONS,
+    gateSaltHex: process.env.TD613_RECON_SALON_LOCAL_GATE_SALT_HEX || '',
+  };
+  for (let i = 2; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--out' && argv[i + 1]) {
+      opts.outPath = argv[i + 1];
+      i += 1;
+    } else if (arg === '--gate-secret' && argv[i + 1]) {
+      opts.gateSecret = argv[i + 1];
+      i += 1;
+    } else if (arg === '--gate-secret-file' && argv[i + 1]) {
+      opts.gateSecretFile = argv[i + 1];
+      i += 1;
+    } else if (arg === '--preserve-verifier-from-html' && argv[i + 1]) {
+      opts.preserveVerifierFromHtml = argv[i + 1];
+      i += 1;
+    } else if (arg === '--generate-local-gate-key' && argv[i + 1]) {
+      opts.generateKeyPath = argv[i + 1];
+      i += 1;
+    } else if (arg === '--gate-iterations' && argv[i + 1]) {
+      opts.gateIterations = Math.max(LOCAL_GATE_MIN_ITERATIONS, Number(argv[i + 1]) || LOCAL_GATE_DEFAULT_ITERATIONS);
+      i += 1;
+    } else if (arg === '--gate-salt-hex' && argv[i + 1]) {
+      opts.gateSaltHex = argv[i + 1];
+      i += 1;
+    } else if (!arg.startsWith('--') && !opts.outPath) {
+      opts.outPath = arg;
+    }
+  }
+  if (!opts.outPath) opts.outPath = THOMA_STANDALONE_DEFAULT_FILENAME;
+  return opts;
+}
+
+function resolveRealDeepest(absTargetPath) {
+  let cur = resolve(absTargetPath);
+  const tail = [];
+  while (!existsSync(cur)) {
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    tail.unshift(cur.slice(parent.length).replace(/^[\\/]+/, ''));
+    cur = parent;
+  }
+  const baseReal = existsSync(cur) ? realpathSync(cur) : cur;
+  return tail.length > 0 ? resolve(baseReal, ...tail) : baseReal;
+}
+
+function assertPathOutsideRepository(absTargetPath) {
+  const repoRoot = realpathSync(resolve(process.cwd()));
+  const realTarget = resolveRealDeepest(absTargetPath);
+  const rel = relative(repoRoot, realTarget);
+  const isOutside = rel === '..' || rel.startsWith('../') || rel.startsWith('..\\') || isAbsolute(rel);
+  if (!isOutside) {
+    throw new Error('REFUSED_KEY_WRITE_INSIDE_REPOSITORY: Local operator gate key files must live strictly outside the Git repository.');
+  }
+}
+
+function extractPreservedVerifierFromHtml(htmlPath) {
+  const absHtml = resolve(htmlPath);
+  if (!existsSync(absHtml)) {
+    throw new Error(`MISSING_PRESERVE_VERIFIER_HTML: ${absHtml}`);
+  }
+  const rawHtml = readText(absHtml);
+  const m = rawHtml.match(/<script[^>]*id="td613-local-gate-verifier"[^>]*>([\s\S]*?)<\/script>/i);
+  if (!m) {
+    throw new Error(`NO_LOCAL_GATE_VERIFIER_TAG_IN_HTML: ${absHtml}`);
+  }
+  const parsed = JSON.parse(m[1].replace(/\\u003c/g, '<'));
+  if (
+    parsed.algorithm !== 'PBKDF2-HMAC-SHA256'
+    || !Number.isInteger(parsed.iterations)
+    || parsed.iterations < LOCAL_GATE_MIN_ITERATIONS
+    || !/^[0-9a-f]{32,128}$/i.test(String(parsed.salt_hex || ''))
+    || !/^[0-9a-f]{64}$/i.test(String(parsed.verifier_hex || ''))
+  ) {
+    throw new Error(`INVALID_PRESERVED_VERIFIER_IN_HTML: ${absHtml}`);
+  }
+  const verifierHex = String(parsed.verifier_hex).toLowerCase();
+  const saltHex = String(parsed.salt_hex).toLowerCase();
+  const keyFingerprint = sha256Buf(Buffer.from(verifierHex, 'hex')).slice(0, 12);
+  return {
+    schema: LOCAL_GATE_VERIFIER_SCHEMA,
+    mode: 'PBKDF2_VERIFIER_LOCKED',
+    algorithm: 'PBKDF2-HMAC-SHA256',
+    iterations: parsed.iterations,
+    salt_hex: saltHex,
+    verifier_hex: verifierHex,
+    key_fingerprint_sha256_prefix: keyFingerprint,
+  };
+}
+
+function buildLocalGateVerifier(opts) {
+  let secretPlain = '';
+  let generatedKeyFile = null;
+
+  if (opts.preserveVerifierFromHtml) {
+    if (opts.generateKeyPath || opts.gateSecretFile || opts.gateSecret) {
+      throw new Error('CONFLICTING_GATE_OPTIONS: --preserve-verifier-from-html cannot be combined with --gate-secret, --gate-secret-file, or --generate-local-gate-key.');
+    }
+    return {
+      secretPlain: '',
+      generatedKeyFile: null,
+      verifier: extractPreservedVerifierFromHtml(opts.preserveVerifierFromHtml),
+    };
+  }
+
+  if (opts.generateKeyPath) {
+    const absKeyPath = resolve(opts.generateKeyPath);
+    assertPathOutsideRepository(absKeyPath);
+    mkdirSync(dirname(absKeyPath), { recursive: true });
+    secretPlain = `td613_rs_local_${crypto.randomBytes(24).toString('base64url')}`;
+    const keyFileBody = [
+      '# TD613 Recon Salon / THOMA Local Operator Front-Door Gate Key',
+      '# KEEP STRICTLY OFF-GITHUB AND OUTSIDE THE LOCAL REPOSITORY.',
+      '# Drop this .txt file onto the Recon Salon front-door membrane or paste the secret below.',
+      '# Compatible with BOTH Recon_Salon_Standalone_Local_V4.1.html (file://) and Recon_Salon_Local_Host.py (--secret-file).',
+      `OPERATOR_GATE_SECRET=${secretPlain}`,
+      '',
+    ].join('\n');
+    writeFileSync(absKeyPath, keyFileBody, { encoding: 'utf8', mode: 0o600 });
+    generatedKeyFile = absKeyPath;
+  } else if (opts.gateSecretFile) {
+    const absKeyPath = resolve(opts.gateSecretFile);
+    if (!existsSync(absKeyPath)) {
+      throw new Error(`MISSING_LOCAL_GATE_SECRET_FILE: ${absKeyPath}`);
+    }
+    secretPlain = parseLocalGateSecretText(readText(absKeyPath));
+  } else if (opts.gateSecret) {
+    secretPlain = parseLocalGateSecretText(opts.gateSecret);
+  }
+
+  if (!secretPlain) {
+    return {
+      secretPlain: '',
+      generatedKeyFile,
+      verifier: {
+        schema: LOCAL_GATE_VERIFIER_SCHEMA,
+        mode: 'UNKEYED_DEV_BUILD',
+      },
+    };
+  }
+
+  if (secretPlain.length < 16) {
+    throw new Error('LOCAL_GATE_SECRET_TOO_SHORT: Local operator gate secret must be at least 16 characters.');
+  }
+  if (containsProhibitedWalletCredentialInput(secretPlain)) {
+    throw new Error('WALLET_CREDENTIAL_PROHIBITED: Never use a wallet seed phrase or private key as the front-door gate secret.');
+  }
+
+  const saltBuf = opts.gateSaltHex && /^[0-9a-f]{32,128}$/i.test(opts.gateSaltHex)
+    ? Buffer.from(opts.gateSaltHex, 'hex')
+    : crypto.randomBytes(16);
+  const derived = crypto.pbkdf2Sync(secretPlain, saltBuf, opts.gateIterations, 32, 'sha256');
+  const keyFingerprint = sha256Buf(derived).slice(0, 12);
+
+  return {
+    secretPlain,
+    generatedKeyFile,
+    verifier: {
+      schema: LOCAL_GATE_VERIFIER_SCHEMA,
+      mode: 'PBKDF2_VERIFIER_LOCKED',
+      algorithm: 'PBKDF2-HMAC-SHA256',
+      iterations: opts.gateIterations,
+      salt_hex: saltBuf.toString('hex'),
+      verifier_hex: derived.toString('hex'),
+      key_fingerprint_sha256_prefix: keyFingerprint,
+    },
+  };
+}
+
+const buildOpts = parseBuildArgs(process.argv);
+const gateBundle = buildLocalGateVerifier(buildOpts);
+const safeGateVerifierJson = JSON.stringify(gateBundle.verifier).replace(/</g, '\\u003c');
+
+// Embed base64-encoded companion Python local host template + salted PBKDF2 local gate verifier cleanly before </body>.
 const pyHostBuf = readFileSync(LOCAL_HOST_PY_PATH);
 if (pyHostBuf.toString('utf8').toLowerCase().includes('</script>')) {
   throw new Error('local-host-template.py must not contain </script>.');
 }
 const pyB64 = pyHostBuf.toString('base64');
-const localServerTag = `\n  <script id="td613-local-server" type="text/plain" data-encoding="base64">${pyB64}</script>\n`;
+const localServerTag = `\n  <script id="td613-local-gate-verifier" type="application/json">${safeGateVerifierJson}</script>\n  <script id="td613-local-server" type="text/plain" data-encoding="base64">${pyB64}</script>\n`;
 const bodyCloseIdx = indexHtml.toLowerCase().lastIndexOf('</body>');
 if (bodyCloseIdx === -1) {
   throw new Error('Offline build template is missing closing </body> tag.');
 }
 indexHtml = `${indexHtml.slice(0, bodyCloseIdx)}${localServerTag}${indexHtml.slice(bodyCloseIdx)}`;
 
-// Post-build structural & hygiene self-assertions
+// Post-build structural, zero-echo secret, PBKDF2-derived fingerprint, & hygiene self-assertions
+if (gateBundle.secretPlain && indexHtml.includes(gateBundle.secretPlain)) {
+  throw new Error('ZERO_ECHO_VIOLATION: Plaintext local operator gate secret appeared in built standalone HTML.');
+}
+if (gateBundle.secretPlain) {
+  const unsaltedPlainFp = sha256Buf(Buffer.from(gateBundle.secretPlain, 'utf8')).slice(0, 12);
+  if (gateBundle.verifier.key_fingerprint_sha256_prefix === unsaltedPlainFp) {
+    throw new Error('UNSALTED_FINGERPRINT_LEAK_VIOLATION: key_fingerprint_sha256_prefix must never equal SHA-256(secretPlain).');
+  }
+}
+if (gateBundle.verifier.mode === 'PBKDF2_VERIFIER_LOCKED') {
+  const expectedPbkdf2Fp = sha256Buf(Buffer.from(gateBundle.verifier.verifier_hex, 'hex')).slice(0, 12);
+  if (gateBundle.verifier.key_fingerprint_sha256_prefix !== expectedPbkdf2Fp) {
+    throw new Error('PBKDF2_FINGERPRINT_MISMATCH: key_fingerprint_sha256_prefix must equal SHA-256(verifier_hex_bytes).slice(0, 12).');
+  }
+}
 const bodyCloseCount = (indexHtml.match(/<\/body>/gi) || []).length;
 const htmlCloseCount = (indexHtml.match(/<\/html>/gi) || []).length;
 if (bodyCloseCount !== 1 || htmlCloseCount !== 1) {
@@ -173,10 +378,10 @@ if (localAcctPathRe) {
   }
 }
 
-const outPath = process.argv[2] || THOMA_STANDALONE_DEFAULT_FILENAME;
+const outPath = buildOpts.outPath;
 const outDir = dirname(outPath);
 if (outDir && outDir !== '.' && !existsSync(outDir)) {
   mkdirSync(outDir, { recursive: true });
 }
 writeFileSync(outPath, indexHtml, 'utf8');
-console.log(`Built standalone Recon Salon Observatory (${THOMA_RELEASE_VERSION}) -> ${outPath} (${Object.keys(imports).length} ESM modules + ${MATERIAL_NAMES.length} verified materials + provenance + base64 Python host)`);
+console.log(`Built standalone Recon Salon Observatory (${THOMA_RELEASE_VERSION}) -> ${outPath} (${Object.keys(imports).length} ESM modules + ${MATERIAL_NAMES.length} verified materials + provenance + base64 Python host + gate=${gateBundle.verifier.mode})`);

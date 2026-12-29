@@ -11,16 +11,38 @@ const PATTERNS = Object.freeze([
   ['timestamp', /\b\d{1,2}:\d{2}(?:\s?[AP]M)?\b/gi],
   ['file-name', /\b[\w.-]+\.(?:pdf|docx?|xlsx?|csv|txt|json|html?|png|jpe?g|zip)\b/gi],
   ['quoted-string', /["“][^"”]{3,120}["”]/g],
-  ['glyph-boundary', /(?:𝌋|⟐|Khona\u200Clit-po|Khona‌lit-po|\u200c)/g]
+  ['glyph-boundary', /(?:Eclipse\u2013Omega|Eclipse\u2014Omega|Eclipse-Omega|Khona\u200Clit-po|\u{10D613}|\u2E3B|𝌋|⟐|\u200c)/gu]
 ]);
 
-function hashText(text = '') {
+/**
+ * Full 21-bit Unicode code-point FNV-1a 32-bit hash (fixes PA-03 astral surrogate-pair collision
+ * where charCodeAt(0) hashed only the high surrogate across U+1D300..1D3FF and U+10D400..10D7FF).
+ */
+export function hashProtectedLiteralCodepoints(text = '') {
   let hash = 2166136261;
   for (const char of safeText(text)) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 16777619);
+    const cp = char.codePointAt(0);
+    if (cp <= 0xffff) {
+      hash ^= cp & 0xff;
+      hash = Math.imul(hash, 16777619);
+      if (cp > 0xff) {
+        hash ^= (cp >>> 8) & 0xff;
+        hash = Math.imul(hash, 16777619);
+      }
+    } else {
+      hash ^= cp & 0xff;
+      hash = Math.imul(hash, 16777619);
+      hash ^= (cp >>> 8) & 0xff;
+      hash = Math.imul(hash, 16777619);
+      hash ^= (cp >>> 16) & 0xff;
+      hash = Math.imul(hash, 16777619);
+    }
   }
   return `h${(hash >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+function hashText(text = '') {
+  return hashProtectedLiteralCodepoints(text);
 }
 
 function makeLiteral(value = '', type = 'manual', source = 'auto') {

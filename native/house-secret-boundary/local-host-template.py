@@ -42,51 +42,60 @@ LOGIN_HTML = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TD613 Recon Salon — Local Operator Host</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>TD613 Recon Salon — Private Operator Boundary</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; display: grid; place-items: center;
-    background: radial-gradient(circle at top, #171d29 0%, #0b0e13 62%);
-    color: #e6ecf5; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(circle at 14% 4%, rgba(90, 200, 183, 0.12), transparent 28rem),
+      radial-gradient(circle at 86% 18%, rgba(218, 172, 88, 0.09), transparent 30rem),
+      linear-gradient(155deg, #04090d 0%, #0b1118 52%, #050a0e 100%);
+    color: #eef1f6; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
     padding: 24px;
   }
   .membrane {
-    width: 100%; max-width: 460px; background: #121722;
-    border: 1px solid #2b354a; border-radius: 14px; padding: 28px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    position: relative; width: 100%; max-width: 500px;
+    background: linear-gradient(145deg, rgba(90, 200, 183, 0.07), transparent 45%), rgba(14, 21, 31, 0.95);
+    border: 1px solid rgba(218, 172, 88, 0.42); padding: 34px;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58);
   }
+  .seal { float: right; color: #5ac8b7; font-size: 30px; line-height: 1; opacity: 0.78; }
   .eyebrow {
     font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
-    color: #7cc4ff; font-weight: 700; margin: 0 0 8px;
+    color: #5ac8b7; font-weight: 700; margin: 0 0 8px; font-family: ui-monospace, Consolas, monospace;
   }
-  h1 { margin: 0 0 10px; font-size: 21px; line-height: 1.25; }
-  p { margin: 0 0 18px; color: #a7b4c9; font-size: 14px; line-height: 1.5; }
-  label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #cdd7e6; }
+  h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.15; letter-spacing: -0.03em; }
+  p { margin: 0 0 16px; color: #9fb0c2; font-size: 14px; line-height: 1.55; }
+  label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #d5dfec; }
   input[type="password"] {
-    width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #33415c;
-    background: #0b0e13; color: #fff; font-size: 14px; margin-bottom: 14px;
+    width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid rgba(218, 172, 88, 0.35);
+    background: rgba(7, 11, 17, 0.9); color: #fff; font-size: 14px; margin-bottom: 14px;
   }
   button {
     width: 100%; padding: 11px 14px; border-radius: 8px; border: 0; cursor: pointer;
-    background: #3b82f6; color: #fff; font-weight: 600; font-size: 14px;
+    background: #daac58; color: #120e06; font-weight: 700; font-size: 14px;
   }
-  button:hover { background: #2563eb; }
-  .err { color: #fca5a5; font-size: 13px; margin: 0 0 12px; }
-  .note { margin-top: 16px; font-size: 12px; color: #7e8ca3; border-top: 1px solid #232c3d; padding-top: 12px; }
+  button:hover { filter: brightness(1.06); }
+  .err { color: #fca5a5; font-size: 13px; margin: 0 0 12px; font-family: ui-monospace, Consolas, monospace; }
+  .note { margin-top: 16px; font-size: 12px; color: #7e8ca3; border-top: 1px solid rgba(218, 172, 88, 0.2); padding-top: 12px; }
 </style>
 </head>
 <body>
   <main class="membrane">
-    <p class="eyebrow">TD613 · Local Python Operator Membrane</p>
+    <div class="seal" aria-hidden="true">⟐</div>
+    <p class="eyebrow">PRIVATE OPERATOR BOUNDARY · 127.0.0.1</p>
     <h1>Unlock Recon Salon Localhost</h1>
-    <p>Strictly bound to <strong>127.0.0.1</strong> with a CSRF- and SSRF-guarded RPC proxy. Enter the Operator Secret printed in your launch terminal or configured via <code>TD613_RECON_SALON_ACCESS_SECRET</code>.</p>
+    <p>Strictly bound to <strong>127.0.0.1</strong> with an HttpOnly SameSite=Strict session cookie, CSRF token, and SSRF-guarded RPC proxy. Enter the Operator Secret printed in your launch terminal, loaded from <code>--secret-file</code>, or set via <code>TD613_RECON_SALON_ACCESS_SECRET</code>.</p>
     __ERROR_BLOCK__
     <form method="POST" action="/login">
-      <label for="secret">Operator Secret</label>
+      <label for="secret">Operator access secret</label>
       <input id="secret" name="secret" type="password" autocomplete="current-password" required autofocus>
-      <button type="submit">Unlock Local Console</button>
+      <button type="submit">Open Recon Salon</button>
     </form>
     <p class="note">For OS-process key isolation in a separate daemon without keys entering browser tab memory, use <code>npm run recon:operator-local</code>.</p>
   </main>
@@ -504,6 +513,22 @@ def make_handler(html_bytes: bytes, secret_hash: bytes, salt: bytes, allow_loopb
                     req_headers = {"Accept": "application/json", "User-Agent": f"TD613-Recon-Salon-LocalHost/{THOMA_RELEASE_VERSION}"}
                     if method == "POST":
                         req_headers["Content-Type"] = "application/json"
+                    raw_hdrs = payload.get("headers")
+                    if isinstance(raw_hdrs, dict):
+                        allowed_proxy_headers = {
+                            "x-flashbots-signature": "X-Flashbots-Signature",
+                            "grpc-metadata-macaroon": "Grpc-Metadata-macaroon",
+                            "x-api-key": "X-Api-Key",
+                            "authorization": "Authorization",
+                        }
+                        for hk, hv in raw_hdrs.items():
+                            canon = allowed_proxy_headers.get(str(hk or "").strip().lower())
+                            if not canon or not isinstance(hv, str):
+                                continue
+                            clean_v = hv.strip()
+                            if not clean_v or len(clean_v) > 8192 or "\r" in clean_v or "\n" in clean_v or "\x00" in clean_v:
+                                continue
+                            req_headers[canon] = clean_v
                     req = urllib.request.Request(
                         target,
                         data=data_bytes,
@@ -580,6 +605,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=f"TD613 Recon Salon Local Python Operator Host ({THOMA_RELEASE_VERSION})")
     parser.add_argument("--port", type=int, default=default_port, help=f"Loopback TCP port (0..65535, default {DEFAULT_PORT})")
     parser.add_argument("--html", type=str, default=DEFAULT_STANDALONE_HTML, help=f"Path to {DEFAULT_STANDALONE_HTML}")
+    parser.add_argument("--secret-file", type=str, default=os.environ.get("TD613_RECON_SALON_LOCAL_GATE_SECRET_FILE", ""), help="Optional off-GitHub key file (e.g. TD613_RECON_SALON_LOCAL_GATE_KEY.txt)")
     parser.add_argument("--allow-loopback-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_LOOPBACK_RPC") == "1"), help="Permit local loopback RPC targets (e.g. Anvil/Hardhat 127.0.0.1:8545)")
     parser.add_argument("--allow-private-rpc", action="store_true", default=(os.environ.get("TD613_ALLOW_PRIVATE_RPC") == "1"), help="Permit private LAN, .local, .internal, and metadata RPC targets for explicit lab research")
     args = parser.parse_args()
@@ -610,7 +636,29 @@ def main() -> int:
         print(f"[TD613] Failed to read companion HTML ({html_path}): {exc}", file=sys.stderr)
         return 1
 
+    def _parse_secret_file(raw_path: str) -> str:
+        p = Path(raw_path).expanduser()
+        if not p.is_file():
+            raise FileNotFoundError(str(p))
+        for raw_line in p.read_text(encoding="utf-8-sig").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            for prefix in ("OPERATOR_GATE_SECRET=", "TD613_RECON_SALON_LOCAL_GATE_SECRET=", "TD613_RECON_SALON_ACCESS_SECRET="):
+                if line.startswith(prefix):
+                    return line[len(prefix):].strip().strip('"').strip("'")
+            return line
+        return ""
+
     configured_secret = os.environ.get("TD613_RECON_SALON_ACCESS_SECRET", "").strip()
+    secret_source = "TD613_RECON_SALON_ACCESS_SECRET" if configured_secret else ""
+    if not configured_secret and args.secret_file:
+        try:
+            configured_secret = _parse_secret_file(args.secret_file)
+            secret_source = f"--secret-file ({Path(args.secret_file).name})"
+        except OSError as exc:
+            print(f"[TD613] Failed to read --secret-file: {exc}", file=sys.stderr)
+            return 2
     ephemeral = not configured_secret
     secret_plain = configured_secret or f"td613_py_{secrets.token_urlsafe(24)}"
     salt = secrets.token_bytes(16)
@@ -666,7 +714,7 @@ def main() -> int:
     if ephemeral:
         print(f" Operator Secret: {secret_plain}", flush=True)
     else:
-        print(" Operator Secret: Loaded from TD613_RECON_SALON_ACCESS_SECRET", flush=True)
+        print(f" Operator Secret: Loaded from {secret_source}", flush=True)
     print("=" * 70, flush=True)
     print(" Press Ctrl+C to shut down cleanly.", flush=True)
     try:

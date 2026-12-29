@@ -17,6 +17,17 @@ import {
   compileVisualReceipt
 } from '../dome-world/flowcore-pedagogue-visual.js';
 import { canonicalDigest, canonicalJson } from '../dome-world/ash/canonical-json.js';
+import {
+  evaluateAiaCellularSheafCohomology,
+  evaluateDecoupledEstimationAndExamination,
+  compileRelationalDomainMosaic
+} from './td613-cellular-sheaf-gluing-kernel.js';
+
+export {
+  evaluateAiaCellularSheafCohomology,
+  evaluateDecoupledEstimationAndExamination,
+  compileRelationalDomainMosaic
+};
 
 export const INFORMATION_DOME_SCENE_SCHEMA = 'td613.information-dome.scene-package/v0.1';
 export const INFORMATION_DOME_FIELD_SCHEMA = 'td613.information-dome.field/v0.1';

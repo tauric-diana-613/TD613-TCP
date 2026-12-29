@@ -1124,3 +1124,122 @@ test('THOMA-V34-R73: Broad frontier scope preserves publicDocs declared scopes, 
  assert.equal(hmaExport.specimens[1].scope,'WWW')
  assert.equal(hmaExport.derivationProvenanceHeldCount,1)
 })
+
+test('RP-TP-48 & RP-TP-43.3: Spyglass whitened SVD / UNDECLARED stealth hold, Counterparty algebraic nullspace, and hardened local-gate parser', async()=>{
+ const { containsProhibitedWalletCredentialInput, parseLocalGateSecretText } = await import('../app/engine/recon-salon-v3/observatory/local-gate-verifier.js')
+
+ // RP-TP-48: UNDECLARED uncertainty must hold dual-aperture stealth rather than silently running it
+ const unc = calibrateSpyglassAperture({
+   currentOperator: [[1, 0], [0, 1]],
+   adversaryPublicChannel: [[0.5, 0.5], [0.5, 0.5]],
+   uncertaintyStatus: 'UNDECLARED',
+ })
+ assert.equal(unc.dualApertureStealth?.held, true)
+ assert.equal(unc.dualApertureStealth?.dual_aperture_stealth_satisfied, false)
+
+ // RP-TP-48 & RP-TP-59: Counterparty rank-1 [[1,1],[1,1]] distinguishes zero-column blindness from oblique nullspace
+ const cpRank1 = auditCounterpartyAperture({
+   queryRows: [[1, 1], [1, 1]],
+   uncertaintyStatus: 'VALID_DECLARED',
+   covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+ })
+ assert.equal(cpRank1.rank, 1)
+ assert.equal(cpRank1.remainingNullity, 1)
+ assert.equal(cpRank1.nullspaceDimension, 1)
+ assert.deepEqual(cpRank1.zeroColumnIndices, [])
+ assert.deepEqual(cpRank1.activeColumnIndices, [0, 1])
+ assert.deepEqual(cpRank1.unconfoundedAxisIndices, [])
+ assert.ok(Array.isArray(cpRank1.nullspaceBasis) && cpRank1.nullspaceBasis.length === 1)
+ assert.deepEqual(cpRank1.blindAxisIndices, [0, 1])
+
+ const cpAxisZero = auditCounterpartyAperture({
+   queryRows: [[1, 0], [0, 0]],
+   uncertaintyStatus: 'VALID_DECLARED',
+   covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+ })
+ assert.deepEqual(cpAxisZero.zeroColumnIndices, [1])
+ assert.deepEqual(cpAxisZero.activeColumnIndices, [0])
+ assert.deepEqual(cpAxisZero.unconfoundedAxisIndices, [0])
+ assert.equal(cpAxisZero.nullspaceDimension, 1)
+
+ // RP-TP-66: Rank-Nullity agreement on full-rank ill-conditioned [[1,0],[0,1e-7]] vs rank-deficient [[1,0],[0,1e-13]]
+ const cpIllFull = auditCounterpartyAperture({
+   queryRows: [[1, 0], [0, 1e-7]],
+   uncertaintyStatus: 'VALID_DECLARED',
+   covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+ })
+ assert.equal(cpIllFull.rank, 2)
+ assert.equal(cpIllFull.remainingNullity, 0)
+ assert.equal(cpIllFull.nullspaceDimension, 0)
+ assert.equal(cpIllFull.rank + cpIllFull.nullspaceDimension, 2)
+ assert.deepEqual(cpIllFull.blindAxisIndices, [])
+ assert.deepEqual(cpIllFull.unconfoundedAxisIndices, [0, 1])
+
+ const cpIllDef = auditCounterpartyAperture({
+   queryRows: [[1, 0], [0, 1e-13]],
+   uncertaintyStatus: 'VALID_DECLARED',
+   covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+ })
+ assert.equal(cpIllDef.rank, 1)
+ assert.equal(cpIllDef.remainingNullity, 1)
+ assert.equal(cpIllDef.nullspaceDimension, 1)
+ assert.equal(cpIllDef.rank + cpIllDef.nullspaceDimension, 2)
+ assert.deepEqual(cpIllDef.blindAxisIndices, [1])
+
+ // RP-TP-66: OBSERVATION_NOISE whitened Cholesky Jacobi branch & UNDECLARED dualApertureStealth path
+ const cpWhitened = auditCounterpartyAperture({
+   queryRows: [[1, 0.25], [0.25, 1]],
+   uncertaintyStatus: 'VALID_DECLARED',
+   covarianceSpace: 'OBSERVATION_NOISE',
+   observationNoiseCovariance: [[1, 0.8], [0.8, 1]],
+ })
+ assert.equal(cpWhitened.whiteningApplied, true)
+ assert.equal(cpWhitened.rank, 2)
+ assert.equal(cpWhitened.remainingNullity, 0)
+ assert.equal(cpWhitened.nullspaceDimension, 0)
+ assert.equal(cpWhitened.rank + cpWhitened.nullspaceDimension, 2)
+
+ const cpUndec = auditCounterpartyAperture({
+   queryRows: [[1, 0], [0, 1]],
+   uncertaintyStatus: 'UNDECLARED',
+ })
+ assert.equal(cpUndec.aperture?.dualApertureStealth?.held, true)
+ assert.equal(cpUndec.aperture?.dualApertureStealth?.dual_aperture_stealth_satisfied, false)
+
+ // RP-TP-67: Anti-strobe clock_decoupling evaluates observedTimestampsMs and rejects periodic 60s strobe
+ const { evaluatePedagogueClockDecouplingAndAntiStrobe, generateAntiStrobeSchedule } = await import('../app/engine/td613-anti-strobe-scheduler.js')
+ const periodic60s = Array.from({ length: 15 }, (_, i) => i * 60000)
+ const strobePeriodic = evaluatePedagogueClockDecouplingAndAntiStrobe({ observedTimestampsMs: periodic60s, offchainSeed: 613 })
+ assert.equal(strobePeriodic.observed_timestamps_audit?.strobe_periodicity_detected, true)
+ assert.equal(strobePeriodic.admitted, false)
+ assert.equal(strobePeriodic.disposition, 'HOLD_DROMOLOGICAL_COMPRESSION_OR_STROBE_LOCK')
+
+ const aperiodicSched = generateAntiStrobeSchedule({ seed: 613 })
+ const strobeAperiodic = evaluatePedagogueClockDecouplingAndAntiStrobe({ observedTimestampsMs: aperiodicSched.timestamps_ms, offchainSeed: 613 })
+ assert.equal(strobeAperiodic.observed_timestamps_audit?.strobe_periodicity_detected, false)
+ assert.equal(strobeAperiodic.admitted, true)
+
+ const strobeInvalid = evaluatePedagogueClockDecouplingAndAntiStrobe({ observedTimestampsMs: [0, 1000, 500, 2000], offchainSeed: 613 })
+ assert.equal(strobeInvalid.observed_timestamps_audit?.valid, false)
+ assert.equal(strobeInvalid.admitted, false)
+
+ // RP-TP-60: Direct shardAndVerifyThomaCaseVaultV3 fails closed on wallet credentials
+ const { shardAndVerifyThomaCaseVaultV3 } = await import('../app/engine/td613-janus613-v3-coupled-engine.js')
+ assert.throws(
+   () => shardAndVerifyThomaCaseVaultV3({ caseDigestOrManifest: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', cycleM: 4 }),
+   /WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT/,
+ )
+ assert.throws(
+   () => shardAndVerifyThomaCaseVaultV3({ caseDigestOrManifest: '5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ', cycleM: 4 }),
+   /WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT/,
+ )
+
+ // RP-TP-43.3: Hardened wallet credential detector & two-pass secret parser
+ assert.equal(containsProhibitedWalletCredentialInput('5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ'), true)
+ assert.equal(containsProhibitedWalletCredentialInput('yprv7A1B2C3D4E5F6G7H8J9K1L2M3N4P5Q6R7S8T9'), true)
+ assert.equal(containsProhibitedWalletCredentialInput('A'.repeat(64)), true)
+ assert.equal(
+   parseLocalGateSecretText('SHA256: 000000000000\n# Header comment\nOPERATOR_GATE_SECRET=my_valid_gate_secret_613\n'),
+   'my_valid_gate_secret_613',
+ )
+})

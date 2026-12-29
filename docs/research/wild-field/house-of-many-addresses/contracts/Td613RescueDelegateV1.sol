@@ -8,10 +8,17 @@ pragma solidity ^0.8.28;
  *         Deterministic CREATE2 Atomic Pair Deployer implementing late-2026 Predator defenses:
  *           - NC-15: Single-transaction zero-ETH sponsor-mediated L2 rescue atomicity
  *                    (msg.sender == SPONSOR_WRAPPER; 0 wei sent to compromised victim EOA)
- *           - NC-18: Zero persistent SLOAD/SSTORE (immune to dirty prior-epoch slot 0..k
- *                    contamination) + real ERC-7201 EIP-1153 transient storage reentrancy lock
- *                    + per-leg gas stipend & 32-byte capped return-copy defeating 10 MB
- *                    return-bombs and gas-griefing malicious tokens
+ *           - NC-18 + SWR-23 (WF-L4 Free-Monoid Transcript Commitment): Zero persistent SLOAD/SSTORE
+ *                    (immune to dirty prior-epoch slot 0..k contamination) + contract-owned EIP-1153
+ *                    transient depth counter (`ERC7201_DEPTH_SLOT`, no imaginary EVM CALLDEPTH opcode)
+ *                    + rolling collision-resistant free-monoid transcript commitment (`ERC7201_TRANSCRIPT_SLOT`,
+ *                    H_{t+1} = keccak256(H_t || msg.sender || msg.sig || TLOAD(DEPTH_SLOT) || extcodehash(target)))
+ *                    enforcing `same_endpoint_not_same_history`, `endpoint_equivalence_forbidden`, and
+ *                    `route_equivalence_required_for_release` with `geometric_holonomy_claim = false`
+ *                    (explicitly typed as a free-monoid commitment over Sigma*, NOT group holonomy;
+ *                    scope ceiling: detects re-entrant delegate/wrapper detours or target order/codehash
+ *                    deviations, not purely external sub-calls inside a malicious token that never
+ *                    re-enter the delegate frame).
  *           - NC-20: External pre-call EXTCODEHASH check in Td613SponsorWrapperV1 verifying
  *                    victim.codehash == keccak256(0xef0100 || RESCUE_DELEGATE) BEFORE calling
  *                    victim (defeating EIP-7702 silent-skip nonce invalidation) + atomic
@@ -111,7 +118,10 @@ contract Td613SponsorWrapperV1 {
         }
         if (
             rescueCalldata.length < 4
-            || bytes4(rescueCalldata[0:4]) != Td613RescueDelegateV1.executeAtomicSweepAndRevoke.selector
+            || (
+                bytes4(rescueCalldata[0:4]) != Td613RescueDelegateV1.executeAtomicSweepAndRevoke.selector
+                && bytes4(rescueCalldata[0:4]) != Td613RescueDelegateV1.executeAtomicSweepAndRevokeWithTranscript.selector
+            )
         ) {
             revert InvalidRescueSelector();
         }
@@ -183,6 +193,7 @@ contract Td613SponsorWrapperV1 {
 contract Td613RescueDelegateV1 {
     error UnauthorizedCaller();
     error ReentrancyBlocked();
+    error CisternTranscriptMismatch(bytes32 expectedTranscriptDigest, bytes32 observedTranscriptDigest);
     error InvalidSafeSink();
     error InvalidPerLegGasCap();
     error InsufficientReserveGas();
@@ -208,10 +219,18 @@ contract Td613RescueDelegateV1 {
     uint256 public constant MAX_PER_LEG_GAS_CAP = 500_000;
     uint256 public constant POST_LEG_RESERVE_GAS = 40_000;
 
-    // Canonical ERC-7201 formula (Cancun EIP-1153 transient storage only; zero persistent SLOAD/SSTORE):
-    // keccak256(abi.encode(uint256(keccak256(bytes("td613.thoma.rescue.v1"))) - 1)) & ~bytes32(uint256(0xff))
+    // Canonical ERC-7201 transient storage slots (Cancun/Pectra EIP-1153 only; ZERO persistent SLOAD/SSTORE):
+    //   1) ERC7201_TRANSIENT_LOCK_SLOT / ERC7201_DEPTH_SLOT: contract-owned transient reentrancy depth counter
+    //      (TLOAD(DEPTH_SLOT) + 1 on entry, - 1 on exit; zero imaginary EVM CALLDEPTH opcode).
+    //   2) ERC7201_TRANSCRIPT_SLOT: rolling free-monoid transcript commitment H_SLOT over Sigma*
+    //      (geometric_holonomy_claim = false; legacy alias tag: EXPECTED_ROUTE_HOLONOMY_DIGEST).
     bytes32 public constant ERC7201_TRANSIENT_LOCK_SLOT =
         bytes32(uint256(keccak256(abi.encode(uint256(keccak256(bytes("td613.thoma.rescue.v1"))) - 1))) & ~uint256(0xff));
+    bytes32 public constant ERC7201_DEPTH_SLOT = ERC7201_TRANSIENT_LOCK_SLOT;
+    bytes32 public constant ERC7201_TRANSCRIPT_SLOT =
+        bytes32(uint256(keccak256(abi.encode(uint256(keccak256(bytes("td613.thoma.rescue.transcript.v1"))) - 1))) & ~uint256(0xff));
+    bytes32 public constant FREE_MONOID_TRANSCRIPT_GENESIS =
+        keccak256(bytes("td613.cistern.free-monoid.transcript.genesis.v1"));
 
     address public immutable SPONSOR_WRAPPER;
     address public immutable SAFE_SINK;
@@ -249,6 +268,51 @@ contract Td613RescueDelegateV1 {
         Permit2UnorderedNonceMask[] calldata permit2UnorderedNonces,
         uint256 perLegGasCap
     ) external returns (RescueExecutionSummary memory summary) {
+        summary = _executeRescueCore(
+            tokensToSweep,
+            erc20Revocations,
+            permit2Lockdowns,
+            permit2UnorderedNonces,
+            perLegGasCap,
+            false,
+            bytes32(0)
+        );
+    }
+
+    /**
+     * @notice Cistern Law (SWR-23 / WF-L4) free-monoid transcript-committed entrypoint:
+     *         requires `TLOAD(ERC7201_TRANSCRIPT_SLOT) == expectedTranscriptDigest` at settlement
+     *         (same_endpoint_not_same_history; reverts CisternTranscriptMismatch on re-entrant
+     *         delegate detour, reordered target execution, or mutated target extcodehash).
+     */
+    function executeAtomicSweepAndRevokeWithTranscript(
+        address[] calldata tokensToSweep,
+        Erc20Revocation[] calldata erc20Revocations,
+        Permit2LockdownPair[] calldata permit2Lockdowns,
+        Permit2UnorderedNonceMask[] calldata permit2UnorderedNonces,
+        uint256 perLegGasCap,
+        bytes32 expectedTranscriptDigest
+    ) external returns (RescueExecutionSummary memory summary) {
+        summary = _executeRescueCore(
+            tokensToSweep,
+            erc20Revocations,
+            permit2Lockdowns,
+            permit2UnorderedNonces,
+            perLegGasCap,
+            true,
+            expectedTranscriptDigest
+        );
+    }
+
+    function _executeRescueCore(
+        address[] calldata tokensToSweep,
+        Erc20Revocation[] calldata erc20Revocations,
+        Permit2LockdownPair[] calldata permit2Lockdowns,
+        Permit2UnorderedNonceMask[] calldata permit2UnorderedNonces,
+        uint256 perLegGasCap,
+        bool enforceExpectedTranscript,
+        bytes32 expectedTranscriptDigest
+    ) private returns (RescueExecutionSummary memory summary) {
         // Gate strictly on immutable SPONSOR_WRAPPER (never msg.sender == address(this)!)
         if (msg.sender != SPONSOR_WRAPPER) revert UnauthorizedCaller();
         if (SAFE_SINK == address(0) || SAFE_SINK == address(this)) revert InvalidSafeSink();
@@ -256,20 +320,51 @@ contract Td613RescueDelegateV1 {
             revert InvalidPerLegGasCap();
         }
 
-        // EIP-1153 transient reentrancy lock at canonical ERC-7201 slot (zero persistent SSTORE)
-        bytes32 lockSlot = ERC7201_TRANSIENT_LOCK_SLOT;
-        uint256 locked;
+        _enterCisternFrame();
+        _advanceTranscript(SAFE_SINK);
+        _sweepTokens(tokensToSweep, perLegGasCap, summary);
+        _revokeErc20s(erc20Revocations, perLegGasCap, summary);
+        _lockdownPermit2(permit2Lockdowns, perLegGasCap, summary);
+        _burnPermit2Nonces(permit2UnorderedNonces, perLegGasCap, summary);
+        _exitCisternFrame(enforceExpectedTranscript, expectedTranscriptDigest);
+    }
+
+    function _enterCisternFrame() private {
+        bytes32 lockSlot = ERC7201_DEPTH_SLOT;
+        bytes32 hSlot = ERC7201_TRANSCRIPT_SLOT;
+        bytes32 genesis = FREE_MONOID_TRANSCRIPT_GENESIS;
+        uint256 priorDepth;
         assembly {
-            locked := tload(lockSlot)
+            priorDepth := tload(lockSlot)
         }
-        if (locked != 0) revert ReentrancyBlocked();
+        if (priorDepth != 0) revert ReentrancyBlocked();
         assembly {
             tstore(lockSlot, 1)
+            tstore(hSlot, genesis)
         }
+    }
 
+    function _exitCisternFrame(bool enforceExpectedTranscript, bytes32 expectedTranscriptDigest) private {
+        bytes32 lockSlot = ERC7201_DEPTH_SLOT;
+        bytes32 hSlot = ERC7201_TRANSCRIPT_SLOT;
+        bytes32 observedTranscript;
+        assembly {
+            observedTranscript := tload(hSlot)
+        }
+        if (enforceExpectedTranscript && observedTranscript != expectedTranscriptDigest) {
+            revert CisternTranscriptMismatch(expectedTranscriptDigest, observedTranscript);
+        }
+        assembly {
+            tstore(lockSlot, sub(tload(lockSlot), 1))
+        }
+    }
+
+    function _sweepTokens(
+        address[] calldata tokensToSweep,
+        uint256 perLegGasCap,
+        RescueExecutionSummary memory summary
+    ) private {
         address sink = SAFE_SINK;
-
-        // Phase 1: Sweep live ERC-20 balances first (before any hook-bearing revocation)
         for (uint256 i = 0; i < tokensToSweep.length; ++i) {
             address token = tokensToSweep[i];
             if (token == address(0) || token.code.length == 0) continue;
@@ -279,60 +374,93 @@ contract Td613RescueDelegateV1 {
             if (!balOk || liveBal == 0) continue;
 
             if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
-            bool transferOk = _safeTransferBounded(token, sink, liveBal, perLegGasCap);
-            if (transferOk) {
+            _advanceTranscript(token);
+            if (_safeTransferBounded(token, sink, liveBal, perLegGasCap)) {
                 summary.sweptCount += 1;
             } else {
                 summary.sweepFailedCount += 1;
             }
         }
+    }
 
-        // Phase 2: Revoke pre-existing ERC-20 allowances (`approve(spender, 0)` works directly on USDT too)
+    function _revokeErc20s(
+        Erc20Revocation[] calldata erc20Revocations,
+        uint256 perLegGasCap,
+        RescueExecutionSummary memory summary
+    ) private {
         for (uint256 i = 0; i < erc20Revocations.length; ++i) {
             address token = erc20Revocations[i].token;
             address spender = erc20Revocations[i].spender;
             if (token == address(0) || spender == address(0) || token.code.length == 0) continue;
             if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
+            _advanceTranscript(token);
             if (_safeApproveZeroBounded(token, spender, perLegGasCap)) {
                 summary.erc20RevokedCount += 1;
             } else {
                 summary.erc20RevokeFailedCount += 1;
             }
         }
+    }
 
-        // Phase 3: Per-pair gas-capped Permit2 lockdown((address,address)[]) -> selector 0xcc53287f
+    function _lockdownPermit2(
+        Permit2LockdownPair[] calldata permit2Lockdowns,
+        uint256 perLegGasCap,
+        RescueExecutionSummary memory summary
+    ) private {
         if (permit2Lockdowns.length == 0) {
             summary.permit2LockdownSucceeded = true;
-        } else if (CANONICAL_PERMIT2.code.length > 0) {
-            Permit2LockdownPair[] memory singlePair = new Permit2LockdownPair[](1);
-            for (uint256 i = 0; i < permit2Lockdowns.length; ++i) {
-                if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
-                singlePair[0] = permit2Lockdowns[i];
-                bytes memory lockdownData = abi.encodeWithSelector(bytes4(0xcc53287f), singlePair);
-                if (_callVoidBounded(CANONICAL_PERMIT2, lockdownData, perLegGasCap)) {
-                    summary.permit2LockdownsSucceededCount += 1;
-                }
-            }
-            summary.permit2LockdownSucceeded = (summary.permit2LockdownsSucceededCount == permit2Lockdowns.length);
+            return;
         }
-
-        // Phase 4: Permit2 unordered nonce burn -> selector 0x3ff9dcb1
-        if (permit2UnorderedNonces.length > 0 && CANONICAL_PERMIT2.code.length > 0) {
-            for (uint256 i = 0; i < permit2UnorderedNonces.length; ++i) {
-                if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
-                bytes memory invData = abi.encodeWithSelector(
-                    bytes4(0x3ff9dcb1),
-                    permit2UnorderedNonces[i].wordPos,
-                    permit2UnorderedNonces[i].mask
-                );
-                if (_callVoidBounded(CANONICAL_PERMIT2, invData, perLegGasCap)) {
-                    summary.permit2NoncesBurnedCount += 1;
-                }
+        if (CANONICAL_PERMIT2.code.length == 0) return;
+        Permit2LockdownPair[] memory singlePair = new Permit2LockdownPair[](1);
+        for (uint256 i = 0; i < permit2Lockdowns.length; ++i) {
+            if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
+            singlePair[0] = permit2Lockdowns[i];
+            _advanceTranscript(CANONICAL_PERMIT2);
+            bytes memory lockdownData = abi.encodeWithSelector(bytes4(0xcc53287f), singlePair);
+            if (_callVoidBounded(CANONICAL_PERMIT2, lockdownData, perLegGasCap)) {
+                summary.permit2LockdownsSucceededCount += 1;
             }
         }
+        summary.permit2LockdownSucceeded = (summary.permit2LockdownsSucceededCount == permit2Lockdowns.length);
+    }
 
+    function _burnPermit2Nonces(
+        Permit2UnorderedNonceMask[] calldata permit2UnorderedNonces,
+        uint256 perLegGasCap,
+        RescueExecutionSummary memory summary
+    ) private {
+        if (permit2UnorderedNonces.length == 0 || CANONICAL_PERMIT2.code.length == 0) return;
+        for (uint256 i = 0; i < permit2UnorderedNonces.length; ++i) {
+            if (gasleft() < perLegGasCap + POST_LEG_RESERVE_GAS) revert InsufficientReserveGas();
+            _advanceTranscript(CANONICAL_PERMIT2);
+            bytes memory invData = abi.encodeWithSelector(
+                bytes4(0x3ff9dcb1),
+                permit2UnorderedNonces[i].wordPos,
+                permit2UnorderedNonces[i].mask
+            );
+            if (_callVoidBounded(CANONICAL_PERMIT2, invData, perLegGasCap)) {
+                summary.permit2NoncesBurnedCount += 1;
+            }
+        }
+    }
+
+    /// @dev Free-monoid transcript fold (EIP-1153 TLOAD/TSTORE only; ZERO SLOAD/SSTORE):
+    ///      H_{t+1} = keccak256(H_t || msg.sender || msg.sig || TLOAD(DEPTH_SLOT) || extcodehash(target))
+    function _advanceTranscript(address target) private {
+        bytes32 dSlot = ERC7201_DEPTH_SLOT;
+        bytes32 hSlot = ERC7201_TRANSCRIPT_SLOT;
+        bytes32 prevH;
+        uint256 activeDepth;
+        bytes32 targetCodehash;
         assembly {
-            tstore(lockSlot, 0)
+            prevH := tload(hSlot)
+            activeDepth := tload(dSlot)
+            targetCodehash := extcodehash(target)
+        }
+        bytes32 nextH = keccak256(abi.encodePacked(prevH, msg.sender, msg.sig, activeDepth, targetCodehash));
+        assembly {
+            tstore(hSlot, nextH)
         }
     }
 

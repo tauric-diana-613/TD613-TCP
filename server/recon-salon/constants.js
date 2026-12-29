@@ -30,6 +30,9 @@ export const OPERATOR_OPERATIONS = new Set([
   'session.create',
   'session.close',
   'session.verified-exit',
+  'session.shared-access.status',
+  'session.shared-access.revoke',
+  'session.shared-access.enable',
   'operator.vault-export',
   'operator.dispatch-authorize',
   'owner.revoke-all',
@@ -38,6 +41,8 @@ export const OPERATOR_OPERATIONS = new Set([
 export const MUTATION_OPERATIONS = new Set([
   'session.close',
   'session.verified-exit',
+  'session.shared-access.revoke',
+  'session.shared-access.enable',
   'operator.vault-export',
   'operator.dispatch-authorize',
   'owner.revoke-all',

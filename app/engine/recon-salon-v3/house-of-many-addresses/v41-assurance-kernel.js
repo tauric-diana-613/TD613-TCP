@@ -11,6 +11,7 @@ import {
 import {
   APERTURE_V32_REPLAY_STABILITY,
   APERTURE_V33_REPLAY_STABILITY,
+  computeMatrixSvd,
   evaluateNonGaussianNoiseEnvelope,
   runApertureV33ReplayEnvelopeQualification,
 } from '../../aperture-v32-typed-epistemic-deficit.js';
@@ -1735,7 +1736,9 @@ export function runMutationTestingAssay() {
     live_engine_sanity: {
       top_ranked_candidate: liveRanking.ranked_candidates[0]?.candidate_id || null,
       atlas_zmir_namespace: liveZmir.namespace,
-      installed_aperture_flag: APERTURE_V32_REPLAY_STABILITY,
+      installed_aperture_flag: APERTURE_V33_REPLAY_STABILITY,
+      installed_aperture_replay_stability: APERTURE_V33_REPLAY_STABILITY,
+      v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
     },
     mutants: evaluated,
     limitations: [
@@ -2005,13 +2008,24 @@ export function evaluateSequentialAndSensitivityControls(binaryOutcomes = []) {
 export function runDollhouseRecoveryExperiment() {
   // Coordinates Aperture (2x2 observation conditioning), Atlas (two-receiver projection parity),
   // and FADT (finite quotient fiber narrowing) on a synthetic multi-chain recovery case.
-  // 1. Aperture: rank/conditioning of 2x2 observation matrix [[1, 0.99], [1, 1.0]] vs orthogonal [[1, 0], [0, 1]]
-  const detIll = 1 * 1.0 - 0.99 * 1; // 0.01 (poorly conditioned)
-  const detWell = 1 * 1 - 0 * 0;     // 1.0 (well conditioned after orthogonal probe)
+  // 1. Aperture (RP-TP-52): exact SVD condition numbers via computeMatrixSvd (replacing raw 2x2 determinant heuristic)
+  const illOp = [[1, 0.99], [1, 1.0]];
+  const wellOp = [[1, 0], [0, 1]];
+  const illSvd = computeMatrixSvd(illOp);
+  const wellSvd = computeMatrixSvd(wellOp);
+  const detIll = 1 * 1.0 - 0.99 * 1;
+  const detWell = 1 * 1 - 0 * 0;
   const apertureAudit = {
+    ill_conditioned_svd: illSvd,
+    well_conditioned_svd: wellSvd,
+    ill_condition_number: illSvd.condition_number,
+    well_condition_number: wellSvd.condition_number,
     ill_conditioned_det: Number(detIll.toFixed(6)),
     well_conditioned_det: Number(detWell.toFixed(6)),
-    identifiability_improved_by_orthogonal_probe: detWell > detIll * 10,
+    identifiability_improved_by_orthogonal_probe:
+      Number.isFinite(illSvd.condition_number)
+      && Number.isFinite(wellSvd.condition_number)
+      && illSvd.condition_number > wellSvd.condition_number * 10,
   };
 
   // 2. Atlas: receiver-relative projection parity (Receiver A sees EVM addr, Receiver B sees CREATE2 salt+deployer)
@@ -2077,11 +2091,21 @@ export function evaluateApertureDroCrossEnvelope({
     });
   }
   const coupledCurve = apertureEnv.huber_epsilon_envelope.map((hRow) => {
-    const dro = evaluateDistributionallyRobustRisk({ strata, tvRadius: hRow.epsilon });
+    const minSigma = Math.min(
+      Number.isFinite(hRow.diag_sigma_min) ? hRow.diag_sigma_min : 1,
+      Number.isFinite(hRow.orth_sigma_min) ? hRow.orth_sigma_min : 1,
+    );
+    const effRhoPenalty = Math.max(0, Number(hRow.effective_rho ?? rho)) * 0.08;
+    const conditioningPenalty = minSigma > 1e-9 ? Math.min(0.25, 0.02 / Math.max(0.1, minSigma)) : 0.25;
+    const coupledTvRadius = Math.min(1, Number((hRow.epsilon + effRhoPenalty * hRow.epsilon + conditioningPenalty * hRow.epsilon).toFixed(6)));
+    const dro = evaluateDistributionallyRobustRisk({ strata, tvRadius: coupledTvRadius });
     return {
       radius_epsilon: hRow.epsilon,
+      coupled_tv_radius: coupledTvRadius,
       effective_rho: hRow.effective_rho,
       selected_probe: hRow.selected_probe,
+      selected_by_normalized_sigma_min: hRow.selected_by_normalized_sigma_min ?? hRow.selected_probe,
+      selected_by_kappa_eff: hRow.selected_by_kappa_eff ?? hRow.selected_probe,
       diag_sigma_min: hRow.diag_sigma_min,
       orth_sigma_min: hRow.orth_sigma_min,
       nominal_dro_risk: dro.nominal_risk,

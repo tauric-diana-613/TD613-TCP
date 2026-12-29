@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-register="slate-brass">
+<html lang="en" data-register="slate-brass" data-session="checking">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,7 +22,32 @@
 
   <canvas id="observatory-field-canvas" aria-hidden="true"></canvas>
 
-  <div class="obs-shell" id="obs-shell">
+  <!-- TD613 Giving-Style Front-Door Operator Secret Membrane (Hosted + Local Archive + Loopback Hosts) -->
+  <section class="recon-session-membrane" id="recon-session-membrane" aria-labelledby="recon-gate-title">
+    <div class="recon-session-card">
+      <div class="recon-gate-seal" aria-hidden="true">⟐</div>
+      <p class="recon-gate-eyebrow">PRIVATE OPERATOR BOUNDARY</p>
+      <h2 id="recon-gate-title">Recon Salon</h2>
+      <p class="recon-gate-mode-pill" id="recon-gate-mode-pill">Verifying operator boundary…</p>
+      <p class="recon-gate-copy" id="recon-gate-copy">Open a bounded operator session before entering the observatory or cryptographic workbench. Operator secrets are never stored in browser Web Storage.</p>
+      <form id="recon-gate-form" class="recon-gate-form" autocomplete="off">
+        <label class="field-label" for="recon-gate-secret">
+          <span>Operator access secret</span>
+          <input id="recon-gate-secret" name="access_secret" type="password" data-testid="recon-gate-secret" autocomplete="current-password" placeholder="Enter operator secret" required>
+        </label>
+        <label class="recon-gate-file-drop" for="recon-gate-file-input">
+          <span>Or load local key file (<code>.txt</code> · zero-echo RAM verification)</span>
+          <input id="recon-gate-file-input" type="file" accept=".txt,text/plain" data-testid="recon-gate-file-input">
+        </label>
+        <button class="btn-primary recon-gate-submit" id="btn-recon-gate-unlock" data-testid="btn-recon-gate-unlock" type="submit">Open Recon Salon</button>
+      </form>
+      <div id="recon-gate-aux-actions" class="recon-gate-aux" hidden></div>
+      <p class="recon-gate-status" id="recon-gate-status" data-testid="recon-gate-status" role="status">Checking the active operator boundary…</p>
+      <p class="recon-gate-footnote">Zero Web Storage persistence · Hosted mode enforces HttpOnly SameSite=Strict + Neon durable revocation · Standalone local archive enforces salted PBKDF2-HMAC-SHA256 verification offline.</p>
+    </div>
+  </section>
+
+  <div class="obs-shell" id="obs-shell" hidden>
     <header class="obs-header" role="banner">
       <div class="obs-header-inner">
         <div class="obs-brand">
@@ -34,6 +59,8 @@
 
         <div class="obs-tools">
           <button type="button" id="btn-open-operator-ingress" class="tool-chip" title="Open Operator Secret Sign-In Membrane">Operator Login</button>
+          <button type="button" id="btn-shared-access-control" class="tool-chip" hidden title="Owner control for locking or reopening shared operator access">Close shared access</button>
+          <button type="button" id="btn-lock-gate" class="tool-chip is-danger" title="Lock front-door operator membrane and close active session">Close session</button>
           <button type="button" id="btn-toggle-register" class="tool-chip" title="Toggle Plain English vs Formal Mathematics terminology">Register: Plain</button>
           <button type="button" id="btn-toggle-quiet" class="tool-chip" title="Toggle Quiet Mode (Q) — freeze motion and show calm exact tables">Quiet: Off</button>
           <button type="button" id="btn-toggle-bridge" class="tool-chip" title="Open Four-Language Concept Bridge (?)">? Bridge</button>

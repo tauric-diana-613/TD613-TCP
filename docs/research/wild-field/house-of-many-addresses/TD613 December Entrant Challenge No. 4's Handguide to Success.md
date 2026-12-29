@@ -6,6 +6,7 @@
 **Canonical Delivered Standalone Application:** `Recon_Salon_Standalone_Local_V4.1.html` (`~/Downloads/Recon_Salon_Standalone_Local_V4.1.html` & `C:\tawmi\clean-room\thoma-v4.1-return\Recon_Salon_Standalone_Local_V4.1.html`)  
 **Exact Delivered Artifact Size:** `9,188,769` bytes (`168` bundled ESM modules + `4` byte-verified frozen V2.1 materials + `preview-provenance.json` + base64 embedded Python 3.10+ local host)  
 **Exact Delivered Artifact SHA-256:** `fd07a3515945e75a12ed3140960ff6e330c3b239ab5d02e031a8a4d92265dcd2`  
+**PR `#1872` / `Wild Field Genesis` Live Launch-Path Sync Note (`RPB-B0-PF-05`):** `C:\tawmi\clean-room\thoma-v4.1-return\` remains strictly frozen (`e18ee5a35dfe9a20...` / pre-rekey `fd07a3515945e75a...` per `RP-TP-25 = Freeze`), while live pretrial flights sync top-level `~/Downloads/Recon_Salon_Standalone_Local_V4.1.html` and `~/Downloads/Recon_Salon_Local_Host.py` to the latest `Wild Field Genesis` Archive `01` build (`v15+`, containing full PR `#1872` Unbraided/JANUS/Airgap UR 2.0 and `RPB-B0-PF-01..07` controls).  
 **Frozen V2.1 Source Basis:** `9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0` (`20/20` files preserved byte-identical)  
 **Mandatory Adjudication Companion:** [`TD613_THOMA_V4.1_Baseline_Qualification.md`](./TD613_THOMA_V4.1_Baseline_Qualification.md) *(mandatory companion artifact superseding all V3/V4 dossiers for V4.1 independent adjudication)*
 

@@ -1,0 +1,433 @@
+{
+  "schema": "td613.wild-field.exp9.sympy-formal-proofs/v1",
+  "deterministic_receipt": true,
+  "sympy_version": "1.14.0",
+  "sympy_status": "VERIFIED",
+  "evidence_strata": [
+    "ev_exact_formal"
+  ],
+  "ev_external_empirical": "NOT_RUN",
+  "no_scalar_crown": true,
+  "human_closure_reserved": true,
+  "all_four_theorems_verified": true,
+  "theorems": {
+    "theorem_viii_1": {
+      "theorem": "THEOREM_VIII_1_CENTERED_SQUARE_PYTHAGOREAN_LEG_IS_SQRT_MINUS_ONE",
+      "symbolic_ring": "Z[a]",
+      "polynomials": {
+        "p(a)": "2*a**2 + 2*a + 1",
+        "L(a) = (a+1)^2 - a^2": "2*a + 1",
+        "B(a) = 2*a*(a+1)": "2*a**2 + 2*a"
+      },
+      "exact_symbolic_identities_zero_residuals": {
+        "L^2 + B^2 - p^2": "0",
+        "(L^2 + 1) - 2*p": "0",
+        "(L*(a+1) - a) - p": "0",
+        "B - (p - 1)": "0"
+      },
+      "prime_613_instantiation": {
+        "a": 17,
+        "b": 18,
+        "p": 613,
+        "L": 35,
+        "B": 612,
+        "17 * 18^(-1) mod 613": 35,
+        "exact_multiplicative_order_of_35_mod_613": 4
+      },
+      "centered_square_primes_verified_a_le_24": [
+        {
+          "a": 1,
+          "b": 2,
+          "p": 5,
+          "pythagorean_leg_L": 3,
+          "a_inv_b_mod_p": 3,
+          "L_sq_mod_p": 4,
+          "identity_holds": true
+        },
+        {
+          "a": 2,
+          "b": 3,
+          "p": 13,
+          "pythagorean_leg_L": 5,
+          "a_inv_b_mod_p": 5,
+          "L_sq_mod_p": 12,
+          "identity_holds": true
+        },
+        {
+          "a": 4,
+          "b": 5,
+          "p": 41,
+          "pythagorean_leg_L": 9,
+          "a_inv_b_mod_p": 9,
+          "L_sq_mod_p": 40,
+          "identity_holds": true
+        },
+        {
+          "a": 5,
+          "b": 6,
+          "p": 61,
+          "pythagorean_leg_L": 11,
+          "a_inv_b_mod_p": 11,
+          "L_sq_mod_p": 60,
+          "identity_holds": true
+        },
+        {
+          "a": 7,
+          "b": 8,
+          "p": 113,
+          "pythagorean_leg_L": 15,
+          "a_inv_b_mod_p": 15,
+          "L_sq_mod_p": 112,
+          "identity_holds": true
+        },
+        {
+          "a": 9,
+          "b": 10,
+          "p": 181,
+          "pythagorean_leg_L": 19,
+          "a_inv_b_mod_p": 19,
+          "L_sq_mod_p": 180,
+          "identity_holds": true
+        },
+        {
+          "a": 12,
+          "b": 13,
+          "p": 313,
+          "pythagorean_leg_L": 25,
+          "a_inv_b_mod_p": 25,
+          "L_sq_mod_p": 312,
+          "identity_holds": true
+        },
+        {
+          "a": 14,
+          "b": 15,
+          "p": 421,
+          "pythagorean_leg_L": 29,
+          "a_inv_b_mod_p": 29,
+          "L_sq_mod_p": 420,
+          "identity_holds": true
+        },
+        {
+          "a": 17,
+          "b": 18,
+          "p": 613,
+          "pythagorean_leg_L": 35,
+          "a_inv_b_mod_p": 35,
+          "L_sq_mod_p": 612,
+          "identity_holds": true
+        },
+        {
+          "a": 19,
+          "b": 20,
+          "p": 761,
+          "pythagorean_leg_L": 39,
+          "a_inv_b_mod_p": 39,
+          "L_sq_mod_p": 760,
+          "identity_holds": true
+        },
+        {
+          "a": 22,
+          "b": 23,
+          "p": 1013,
+          "pythagorean_leg_L": 45,
+          "a_inv_b_mod_p": 45,
+          "L_sq_mod_p": 1012,
+          "identity_holds": true
+        },
+        {
+          "a": 24,
+          "b": 25,
+          "p": 1201,
+          "pythagorean_leg_L": 49,
+          "a_inv_b_mod_p": 49,
+          "L_sq_mod_p": 1200,
+          "identity_holds": true
+        }
+      ],
+      "verified": true
+    },
+    "theorem_viii_2": {
+      "theorem": "THEOREM_VIII_2_SYMBOLIC_BURAU_B4_ORDER12_AND_SQRT3_GALOIS_SPLITTING",
+      "symbolic_ring": "Q(t) / (Phi_12(t)) and F_613",
+      "phi12_t": "t**4 - t**2 + 1",
+      "phi12_sqrt3_factorization_residual": "0",
+      "artin_braid_relations_over_Zt_verified": true,
+      "generator_charpolys": {
+        "s1": "(lam - 1)**2*(lam + t)",
+        "s2": "(lam - 1)**2*(lam + t)",
+        "s3": "(lam - 1)**2*(lam + t)"
+      },
+      "sigma_k_pow12_minus_I3_divisible_by_Phi12": {
+        "s1": true,
+        "s2": true,
+        "s3": true
+      },
+      "seed_g_s1_s2inv_symbolic": {
+        "trace": "-t + 2 - 1/t",
+        "charpoly": "(lam - 1)*(lam**2*t + lam*t**2 - lam*t + lam + t)/t",
+        "quadratic_factor": "lam**2 + lam*t - lam + lam/t + 1"
+      },
+      "f613_four_primitive_12th_roots_galois_splitting": [
+        {
+          "t_mod_613": 142,
+          "t_plus_tinv_mod_613": 319,
+          "galois_sqrt3_branch": "+sqrt(3) (319)",
+          "trace_g_mod_613": 296,
+          "quad_discriminant_mod_613": 588,
+          "legendre_symbol_disc_over_613": 1,
+          "eigenvalues_in_F613": [
+            {
+              "eigenvalue_mod_613": 235,
+              "order_in_F613_star": 612
+            },
+            {
+              "eigenvalue_mod_613": 60,
+              "order_in_F613_star": 612
+            }
+          ],
+          "exact_matrix_order_of_s1_s2inv": 612,
+          "w4_pow_306_is_identity": false
+        },
+        {
+          "t_mod_613": 436,
+          "t_plus_tinv_mod_613": 294,
+          "galois_sqrt3_branch": "-sqrt(3) (294)",
+          "trace_g_mod_613": 321,
+          "quad_discriminant_mod_613": 25,
+          "legendre_symbol_disc_over_613": 1,
+          "eigenvalues_in_F613": [
+            {
+              "eigenvalue_mod_613": 469,
+              "order_in_F613_star": 306
+            },
+            {
+              "eigenvalue_mod_613": 464,
+              "order_in_F613_star": 306
+            }
+          ],
+          "exact_matrix_order_of_s1_s2inv": 306,
+          "w4_pow_306_is_identity": true
+        },
+        {
+          "t_mod_613": 471,
+          "t_plus_tinv_mod_613": 294,
+          "galois_sqrt3_branch": "-sqrt(3) (294)",
+          "trace_g_mod_613": 321,
+          "quad_discriminant_mod_613": 25,
+          "legendre_symbol_disc_over_613": 1,
+          "eigenvalues_in_F613": [
+            {
+              "eigenvalue_mod_613": 469,
+              "order_in_F613_star": 306
+            },
+            {
+              "eigenvalue_mod_613": 464,
+              "order_in_F613_star": 306
+            }
+          ],
+          "exact_matrix_order_of_s1_s2inv": 306,
+          "w4_pow_306_is_identity": true
+        },
+        {
+          "t_mod_613": 177,
+          "t_plus_tinv_mod_613": 319,
+          "galois_sqrt3_branch": "+sqrt(3) (319)",
+          "trace_g_mod_613": 296,
+          "quad_discriminant_mod_613": 588,
+          "legendre_symbol_disc_over_613": 1,
+          "eigenvalues_in_F613": [
+            {
+              "eigenvalue_mod_613": 235,
+              "order_in_F613_star": 612
+            },
+            {
+              "eigenvalue_mod_613": 60,
+              "order_in_F613_star": 612
+            }
+          ],
+          "exact_matrix_order_of_s1_s2inv": 612,
+          "w4_pow_306_is_identity": false
+        }
+      ],
+      "verified": true
+    },
+    "theorem_viii_3": {
+      "theorem": "THEOREM_VIII_3_SYMBOLIC_HUBER_MONOTONIC_RE_ECLIPSING_LAW",
+      "symbolic_formulas": {
+        "V_eff(eps)": "eps*(-s0**2 + sc**2) + s0**2",
+        "rho_crit_sq(eps)": "-alpha**2*s0**2/(tau**2*(eps*(-s0**2 + sc**2) + s0**2)) + 1",
+        "d(rho_crit_sq)/d(eps)": "-alpha**2*s0**2*(s0 - sc)*(s0 + sc)/(tau**2*(eps*s0**2 - eps*sc**2 - s0**2)**2)",
+        "d(rho_crit_sq)/d(eps)_reparameterized_manifestly_positive": "alpha**2*d_s*s0**2*(d_s + 2*s0)/((alpha + d_tau)**2*(d_s**2*eps + 2*d_s*eps*s0 + s0**2)**2)",
+        "d(rho_crit)/d(eps)_reparameterized": "alpha**2*d_s*s0**2*(d_s + 2*s0)/(2*(alpha + d_tau)*(d_s**2*eps + 2*d_s*eps*s0 + s0**2)**(3/2)*sqrt(alpha**2*d_s**2*eps + 2*alpha**2*d_s*eps*s0 + 2*alpha*d_s**2*d_tau*eps + 4*alpha*d_s*d_tau*eps*s0 + 2*alpha*d_tau*s0**2 + d_s**2*d_tau**2*eps + 2*d_s*d_tau**2*eps*s0 + d_tau**2*s0**2))"
+      },
+      "sympy_assumptions_strictly_positive": {
+        "numerator_strictly_positive": true,
+        "denominator_strictly_positive": true,
+        "monotone_increasing_for_all_eps_in_0_1": true
+      },
+      "exact_rational_witnesses_alpha_over_tau_1_over_6": [
+        {
+          "eps_exact": "0",
+          "V_eff_exact": "1",
+          "rho_crit_sq_exact": "35/36",
+          "rho_crit_decimal_10": "0.9860132972"
+        },
+        {
+          "eps_exact": "1/50",
+          "V_eff_exact": "29/25",
+          "rho_crit_sq_exact": "1019/1044",
+          "rho_crit_decimal_10": "0.9879542701"
+        },
+        {
+          "eps_exact": "1/20",
+          "V_eff_exact": "7/5",
+          "rho_crit_sq_exact": "247/252",
+          "rho_crit_decimal_10": "0.9900296613"
+        },
+        {
+          "eps_exact": "1/10",
+          "V_eff_exact": "9/5",
+          "rho_crit_sq_exact": "319/324",
+          "rho_crit_decimal_10": "0.9922539500"
+        },
+        {
+          "eps_exact": "1/5",
+          "V_eff_exact": "13/5",
+          "rho_crit_sq_exact": "463/468",
+          "rho_crit_decimal_10": "0.9946437751"
+        }
+      ],
+      "exact_rational_re_eclipsing_crossing_at_rho_099": {
+        "eps_star_exact": "709/14328",
+        "eps_star_decimal": "0.0494835288",
+        "proves_002_below_and_005_above": true
+      },
+      "verified": true
+    },
+    "theorem_viii_4": {
+      "theorem": "THEOREM_VIII_4_K613_EXACT_F613_BETTI_AND_PURE_BRAID_LEN20_22_AUDIT",
+      "k613_exact_f613_homology": {
+        "V": 309,
+        "E": 920,
+        "F": 613,
+        "euler_chi": 2,
+        "d1_d2_errors": [
+          0,
+          0,
+          0
+        ],
+        "exact_rank_d1_mod_613": 308,
+        "exact_ranks_d2_mod_613": {
+          "closed": 612,
+          "punct1": 612,
+          "punct2": 611
+        },
+        "exact_betti1_mod_613": {
+          "closed_S2": 0,
+          "punct1_D2": 0,
+          "punct2_annulus": 1
+        }
+      },
+      "targeted_pure_braid_Aij_search_len_le_24": {
+        "pure_generator_half_words_indexed_artin_len_le_12": 76947,
+        "collisions_verified_by_dehornoy": 11488,
+        "nontrivial_pure_gen_words_len_le_22_found": 0,
+        "sample_len_le_22_hits": [],
+        "sample_len_24_hits": [
+          {
+            "length": 24,
+            "word": [
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              -1,
+              -1
+            ],
+            "writhe": 0
+          },
+          {
+            "length": 24,
+            "word": [
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              3,
+              -1,
+              -1
+            ],
+            "writhe": 0
+          },
+          {
+            "length": 24,
+            "word": [
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              -1,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              -1,
+              -1,
+              -1,
+              -1
+            ],
+            "writhe": 0
+          }
+        ],
+        "honest_bound_statement": "ZERO non-trivial writhe-0 words of Artin length <= 22 exist in the Artin pure-generator A_ij^{+-1} subspace (half-len <= 12); minimal length inside this pure-generator family is EXACTLY 24 (overall B_4 bracket remains 18 < L_min <= 24)."
+      },
+      "verified": true
+    }
+  }
+}

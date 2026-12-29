@@ -2694,3 +2694,12 @@ export function reviewTD613ApertureTransfer({
     apertureAudit
   });
 }
+
+export {
+  GENESIS_0X00_AACP_KERNEL_SCHEMA,
+  GENESIS_0X00_19_AXIOMS,
+  EPISTEMIC_VIOLENCE_REFUSAL_CODES,
+  classifyDashNamingRoute,
+  evaluateNineteenAxiomDisjointness,
+  compileAacpOrthogonalizationSchedule
+} from './td613-genesis-0x00-aacp-kernel.js';

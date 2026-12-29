@@ -166,12 +166,21 @@ export const DEFAULT_RPC_PRESETS = Object.freeze({
     fallbackRpcUrls: Object.freeze(['https://sepolia.base.org']),
     upstreamSourceId: 'publicnode-base-sepolia',
   }),
+  hoodi: Object.freeze({
+    chainId: 560048,
+    name: 'Ethereum Hoodi Testnet',
+    rpcUrl: 'https://ethereum-hoodi-rpc.publicnode.com',
+    fallbackRpcUrls: Object.freeze(['https://hoodi.drpc.org']),
+    upstreamSourceId: 'publicnode-eth-hoodi',
+  }),
   holesky: Object.freeze({
     chainId: 17000,
-    name: 'Ethereum Holesky Testnet',
+    name: 'Ethereum Holesky Testnet (Deprecated; use Hoodi 560048)',
     rpcUrl: 'https://ethereum-holesky-rpc.publicnode.com',
     fallbackRpcUrls: Object.freeze([]),
     upstreamSourceId: 'publicnode-eth-holesky',
+    deprecated: true,
+    successor: 'hoodi',
   }),
   anvil: Object.freeze({
     chainId: 31337,
@@ -1308,6 +1317,15 @@ export async function harvestEvmAddressesLive({
   });
 }
 
+function getAlternateEsploraBase(baseUrl) {
+  const clean = String(baseUrl || '').replace(/\/+$/, '');
+  if (clean === 'https://mempool.space/api') return 'https://blockstream.info/api';
+  if (clean === 'https://blockstream.info/api') return 'https://mempool.space/api';
+  if (clean === 'https://mempool.space/testnet4/api') return 'https://mempool.space/testnet/api';
+  if (clean === 'https://mempool.space/testnet/api') return 'https://mempool.space/testnet4/api';
+  return null;
+}
+
 export async function harvestBitcoinAddressesLive({
   esploraUrl = DEFAULT_RPC_PRESETS.bitcoin.esploraUrl,
   addresses = [],
@@ -1324,10 +1342,21 @@ export async function harvestBitcoinAddressesLive({
     const acquiredTransactions = [];
     try {
       let activeBase = base;
-      let resp = await fetchImpl(`${activeBase}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
-      if ((resp.status === 429 || resp.status === 503) && activeBase === 'https://mempool.space/api') {
-        activeBase = 'https://blockstream.info/api';
+      let resp;
+      try {
         resp = await fetchImpl(`${activeBase}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
+      } catch (firstErr) {
+        const alt = getAlternateEsploraBase(activeBase);
+        if (!alt) throw firstErr;
+        activeBase = alt;
+        resp = await fetchImpl(`${activeBase}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
+      }
+      if (resp.status === 429 || resp.status === 503 || resp.status >= 500) {
+        const alt = getAlternateEsploraBase(activeBase);
+        if (alt) {
+          activeBase = alt;
+          resp = await fetchImpl(`${activeBase}/address/${encodeURIComponent(clean)}`, { signal, redirect: 'error' });
+        }
       }
       if (!resp.ok) throw new Error(`ESPLORA_HTTP_${resp.status}`);
       const info = await resp.json();
@@ -1338,16 +1367,30 @@ export async function harvestBitcoinAddressesLive({
       let truncatedByCap = false;
       while (pageCount < safeMaxPages) {
         pageCount += 1;
-        let pageResponse = await fetchImpl(
-          `${activeBase}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
-          { signal, redirect: 'error' },
-        );
-        if ((pageResponse.status === 429 || pageResponse.status === 503) && activeBase === 'https://mempool.space/api') {
-          activeBase = 'https://blockstream.info/api';
+        let pageResponse;
+        try {
           pageResponse = await fetchImpl(
             `${activeBase}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
             { signal, redirect: 'error' },
           );
+        } catch (firstPageErr) {
+          const alt = getAlternateEsploraBase(activeBase);
+          if (!alt) throw firstPageErr;
+          activeBase = alt;
+          pageResponse = await fetchImpl(
+            `${activeBase}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
+            { signal, redirect: 'error' },
+          );
+        }
+        if (pageResponse.status === 429 || pageResponse.status === 503 || pageResponse.status >= 500) {
+          const alt = getAlternateEsploraBase(activeBase);
+          if (alt) {
+            activeBase = alt;
+            pageResponse = await fetchImpl(
+              `${activeBase}/address/${encodeURIComponent(clean)}/txs/chain${after ? `/${after}` : ''}`,
+              { signal, redirect: 'error' },
+            );
+          }
         }
         if (!pageResponse.ok) throw new Error('BITCOIN_HISTORY_PROVIDER_FAILURE');
         const page = await pageResponse.json();
@@ -3884,7 +3927,8 @@ export async function fetchBtcUtxosAndFeesLive({
     throw new Error(`INVALID_BTC_SOURCE_ADDRESS:${addrDec.error_code || 'UNKNOWN'}`);
   }
   const base = String(esploraUrl || DEFAULT_RPC_PRESETS.bitcoin.esploraUrl).replace(/\/+$/, '');
-  const fetchJson = async (url) => {
+  let activeBase = base;
+  const fetchJsonRaw = async (url) => {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
@@ -3892,17 +3936,31 @@ export async function fetchBtcUtxosAndFeesLive({
         ? AbortSignal.any([signal, controller.signal])
         : (signal || controller?.signal);
       const resp = await fetchImpl(url, { method: 'GET', redirect: 'error', signal: mergedSignal });
-      if (!resp.ok) throw new Error(`ESPLORA_HTTP_${resp.status}`);
+      if (!resp.ok) {
+        const err = new Error(`ESPLORA_HTTP_${resp.status}`);
+        err.httpStatus = resp.status;
+        throw err;
+      }
       return await resp.json();
     } finally {
       if (timer) clearTimeout(timer);
     }
   };
+  const fetchJsonWithFailover = async (suffix) => {
+    try {
+      return await fetchJsonRaw(`${activeBase}${suffix}`);
+    } catch (err) {
+      const st = err?.httpStatus;
+      const retryable = st === undefined || st === 429 || st === 503 || st >= 500;
+      const alt = retryable ? getAlternateEsploraBase(activeBase) : null;
+      if (!alt) throw err;
+      activeBase = alt;
+      return await fetchJsonRaw(`${activeBase}${suffix}`);
+    }
+  };
 
-  const [utxosRaw, feeEstRaw] = await Promise.all([
-    fetchJson(`${base}/address/${encodeURIComponent(addrDec.address)}/utxo`),
-    fetchJson(`${base}/fee-estimates`).catch(() => ({})),
-  ]);
+  const utxosRaw = await fetchJsonWithFailover(`/address/${encodeURIComponent(addrDec.address)}/utxo`);
+  const feeEstRaw = await fetchJsonWithFailover('/fee-estimates').catch(() => ({}));
 
   const utxos = (Array.isArray(utxosRaw) ? utxosRaw : [])
     .filter((u) => u && /^[0-9a-fA-F]{64}$/.test(String(u.txid || '')) && Number.isInteger(Number(u.vout)))
@@ -3937,7 +3995,7 @@ export async function fetchBtcUtxosAndFeesLive({
 
   return Object.freeze({
     schema: 'td613.hma.btc-utxos-and-fees/v1',
-    esplora_url: base,
+    esplora_url: activeBase,
     address: addrDec.address,
     network: addrDec.network,
     script_type: addrDec.script_type,

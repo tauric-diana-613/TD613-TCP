@@ -754,3 +754,26 @@ test('Layer-1 Interop Reconciliation: PA-01 whitened SNR, omitted-secretDirectio
   assert.equal(cleanLive.signing_authority, false);
   assert.equal(cleanLive.empirical_replication_count, 0);
 });
+
+test('RP-TP-47: evaluateDualApertureStealthDuality computes exact LATENT_METRIC norm and honors covarianceSpace NONE', () => {
+  const latent = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1, 0], [0, 1]],
+    defenderNoiseCov: [[4, 0], [0, 1]],
+    adversaryPublicChannel: [[1, 0], [0, 0]],
+    secretDirection: [1, 0],
+    covarianceSpace: 'LATENT_METRIC',
+  });
+  // ||O_A v||_2 = 1, sqrt(v^T Sigma_lat v) = sqrt(4) = 2 => normalized projection = 0.5
+  assert.ok(Math.abs(latent.target_subspace_whitened_projection_norm - 0.5) < 1e-9);
+  assert.equal(latent.target_subspace_blind, false);
+
+  const noneSpace = evaluateDualApertureStealthDuality({
+    defenderOperator: [[1, 0], [0, 1]],
+    adversaryPublicChannel: [[1, 0], [0, 0]],
+    secretDirection: [0, 1],
+    covarianceSpace: 'NONE',
+  });
+  assert.equal(noneSpace.target_subspace_raw_projection_norm, 0);
+  assert.equal(noneSpace.target_subspace_whitened_projection_norm, 0);
+  assert.equal(noneSpace.target_subspace_blind, true);
+});

@@ -62,11 +62,6 @@
       "source": "/wild-field",
       "destination": "/wild-field/",
       "permanent": false
-    },
-    {
-      "source": "/wild-field/recon-salon",
-      "destination": "/wild-field/recon-salon/",
-      "permanent": false
     }
   ],
   "headers": [
@@ -1208,6 +1203,62 @@
     {
       "source": "/giving/history/(.*)",
       "destination": "/app/giving/history/$1"
+    },
+    {
+      "source": "/wild-field/recon-salon",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/wild-field/recon-salon/",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/wild-field/recon-salon/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/app/wild-field/recon-salon",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/app/wild-field/recon-salon/",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/app/wild-field/recon-salon/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/wild-field/reconstruction-lab",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/wild-field/reconstruction-lab/",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/wild-field/reconstruction-lab/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/app/wild-field/reconstruction-lab/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/engine/recon-salon-v3/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/app/engine/recon-salon-v3/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/engine/reconstruction-lab/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
+    },
+    {
+      "source": "/app/engine/reconstruction-lab/(.*)",
+      "destination": "/api/khonapolit?operation=recon-salon-depublished"
     },
     {
       "source": "/wild-field/",

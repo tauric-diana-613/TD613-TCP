@@ -1007,6 +1007,14 @@ export function auditThomaRpcHypergraphQ3(rpcInput = null) {
 // 5. COUPLED-10: THOMA Case-Manifest Sharding Over JANUS-VAULT-613-V3
 // ============================================================================
 
+const PROHIBITED_VAULT_WALLET_PATTERNS = Object.freeze([
+  /\b(?:mnemonic|mnemonic_phrase|seed_phrase|bip39|xprv|yprv|zprv|tprv|xpub|ypub|zpub|tpub|wif_key|wallet_key|private_key)\b/i,
+  /\b(?:xprv|yprv|zprv|tprv)[1-9A-HJ-NP-Za-km-z]{20,}\b/i,
+  /\b[5KLc9][1-9A-HJ-NP-Za-km-z]{50,51}\b/,
+  /(?:^|[\s:=,'"`])(?:0x)?[0-9a-f]{64}(?:$|[\s,;'"`])/i,
+  /^(?:[a-z]{3,10}\s+){11,23}[a-z]{3,10}$/i,
+]);
+
 export function shardAndVerifyThomaCaseVaultV3({
   caseDigestOrManifest = 'td613:thoma:case-manifest:synthetic-v3',
   cycleM = 4,
@@ -1015,8 +1023,15 @@ export function shardAndVerifyThomaCaseVaultV3({
   epochIndex = 0,
   runTamperNegativeControl = true,
 } = {}) {
+  const manifestText = String(caseDigestOrManifest ?? '');
+  const trimmedManifest = manifestText.trim();
+  if (trimmedManifest && PROHIBITED_VAULT_WALLET_PATTERNS.some((re) => re.test(trimmedManifest))) {
+    const err = new Error('WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT: Never shard raw wallet mnemonics, WIFs, xprv, or 64-hex private keys in Vault V3.');
+    err.code = 'WALLET_CREDENTIAL_INPUT_PROHIBITED_IN_CASE_VAULT';
+    throw err;
+  }
   const vault = splitSecretJanusVaultV3({
-    plaintext: String(caseDigestOrManifest),
+    plaintext: manifestText,
     cycleM,
     harbors,
     masterKeyHex,
