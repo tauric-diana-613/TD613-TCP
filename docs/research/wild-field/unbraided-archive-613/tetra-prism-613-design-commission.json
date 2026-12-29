@@ -29,7 +29,7 @@
     {
       "reference_id": "REF-ARCH01-MEMBRANE",
       "source_path": "app/engine/recon-salon-v3/observatory/local-gate-verifier.js",
-      "source_revision": "59ff1f35b6eadbf12a22d58354ac7ca7e2c7963a",
+      "source_revision": "c99c931f1373afda13be22e57d73259d51ee1b52",
       "classification": "BINDING_CUSTODY_LAW",
       "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
       "summary": "Archive 01 Giving-style PBKDF2-HMAC-SHA256 zero-echo front-door operator secret membrane and wallet-credential rejection law."
@@ -37,7 +37,7 @@
     {
       "reference_id": "REF-ARCH02-ZETABO",
       "source_path": "app/engine/dollhouse-zeta-bo-predator.js",
-      "source_revision": "59ff1f35b6eadbf12a22d58354ac7ca7e2c7963a",
+      "source_revision": "c99c931f1373afda13be22e57d73259d51ee1b52",
       "classification": "BINDING_CONSTRAINT",
       "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
       "summary": "Archive 02 ZETA-BO PR #1868 executable RBO-POSG Predator controller, Dual-Aperture Stealth whitened SNR, and 29/29 mutant battery."
@@ -45,7 +45,7 @@
     {
       "reference_id": "REF-ARCH03-CONSTITUTION",
       "source_path": "app/engine/td613-unbraided-archive-613-constitution.js",
-      "source_revision": "59ff1f35b6eadbf12a22d58354ac7ca7e2c7963a",
+      "source_revision": "c99c931f1373afda13be22e57d73259d51ee1b52",
       "classification": "BINDING_CUSTODY_LAW",
       "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
       "summary": "Archive 03 Unbraided Archive Genesis PR #1872 Five-Plane Authority Matrix, Six-Stratum Evidence Vector, 36 SWRs, 12 Chambers, and 87/87 quote reconciliation."
@@ -53,7 +53,7 @@
     {
       "reference_id": "REF-ARCH04-JANUS",
       "source_path": "app/engine/td613-janus613-v3-coupled-engine.js",
-      "source_revision": "59ff1f35b6eadbf12a22d58354ac7ca7e2c7963a",
+      "source_revision": "c99c931f1373afda13be22e57d73259d51ee1b52",
       "classification": "BINDING_CUSTODY_LAW",
       "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
       "summary": "Archive 04 JANUS-613 v5 inherited pure-ESM core: Strict Airlock V3 fail-closed 403 boundary, F_613 Vault V3, Q3 Sybil Hypergraph, and S^9xS^1 counter-stylometry."
@@ -61,7 +61,7 @@
     {
       "reference_id": "REF-QUAD-MATRIX",
       "source_path": "app/engine/td613-quadridirectional-four-archive-matrix.js",
-      "source_revision": "59ff1f35b6eadbf12a22d58354ac7ca7e2c7963a",
+      "source_revision": "c99c931f1373afda13be22e57d73259d51ee1b52",
       "classification": "BINDING_CONSTRAINT",
       "provenance_class": "CONTEMPORANEOUS_ORIGINAL",
       "summary": "Emergent 5th object Delta^3: 16 directed cells, 4 ternary faces, interior K_1234 Borromean XOR H^2 witness, 4-way rescue coupling, and 60/60 mutant crucible."
