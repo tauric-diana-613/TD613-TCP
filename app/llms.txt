@@ -9,4 +9,4 @@
 ## Wild Field
 
 - [Wild Field directory](/wild-field/): Public computational exhibitions from TD613.
-- [The Same Floor Twice v6.2.0](/the-same-floor-twice/llms.txt): Seven-room computational exhibition (`/the-same-floor-twice`) and AIx companion (`The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip`).
+- [The Same Floor Twice v6.2.0](/the-same-floor-twice/llms.txt): New work from X using the apparatus by default; explicit seven-room adaptation available. Seven-room computational exhibition (`/the-same-floor-twice`) and AIx companion (`The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip`).

@@ -7,6 +7,7 @@
  *   - 100vw × 100vh living gallery stage
  *   - AIx Spec / Copy-Draft Studio modal embedding the Anti-Basic Creative Liberty Charter
  */
+import { CONTRACT, prepareHandoff, authorizeEffect } from '../aix/contract.mjs';
 import * as TG from '../tau-gate/index.mjs';
 import * as apparatus from '../../antecedent/td613-rendering-apparatus-vi-v1/apparatus/index.mjs';
 import { DEFAULT_EXHIBITION_SPEC } from './exhibition-spec.mjs';
@@ -74,7 +75,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
           </div>
           <div class="whisper-actions">
             <button type="button" class="whisper-btn" data-act="register" title="Switch typographic register: Rave / Obsidian / Vellum"></button>
-            <button type="button" class="whisper-btn whisper-instrument" data-act="instrument" aria-expanded="false" title="Acquire AIx Companion archive, compile any written spec or HTML draft, or inspect provenance">Take Instrument ↓</button>
+            <button type="button" class="whisper-btn whisper-instrument" data-act="instrument" aria-expanded="false" title="Acquire AIx Companion, prepare a new work, adapt the exhibition, or inspect provenance">Take Instrument ↓</button>
             <button type="button" class="whisper-btn" data-act="rest" aria-pressed="false" title="Freeze all motion instantly (R)">
               𝄐 <span data-el="restLabel">Rest</span>
             </button>
@@ -93,7 +94,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
           </div>
           <div class="studio-tabs" role="tablist" aria-label="Instrument threshold sections">
             <button type="button" class="studio-tab" role="tab" data-tab="acquire" aria-selected="true">Acquire Companion</button>
-            <button type="button" class="studio-tab" role="tab" data-tab="compile" aria-selected="false">Compile Spec / Draft</button>
+            <button type="button" class="studio-tab" role="tab" data-tab="compile" aria-selected="false">Adapt this exhibition</button>
             <button type="button" class="studio-tab" role="tab" data-tab="provenance" aria-selected="false">Provenance &amp; Self-Witness</button>
           </div>
           <div class="colophon-body">
@@ -109,8 +110,8 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
                   <div class="action-row">
                     <button type="button" class="pill pill-rave" data-act="downloadRealizationSnapshot">Download Realization Snapshot JSON</button>
                     <button type="button" class="pill pill-gold" data-act="downloadCurrentSpec">Download Authored Spec JSON</button>
-                    <button type="button" class="pill" data-act="downloadHistoryReceipt">Download History Receipt JSON</button>
-                    <button type="button" class="pill" data-act="jumpToCompile">Open Live Spec / Draft Compiler →</button>
+                    <button type="button" class="pill" data-act="downloadHistoryReceipt">Download History Receipt + Snapshot JSON</button>
+                    <button type="button" class="pill" data-act="jumpToCompile">Adapt this exhibition →</button>
                   </div>
                 </div>
               </details>
@@ -129,7 +130,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
 
             <section class="studio-panel" data-panel="compile" hidden>
               <p>
-                Feed <strong>any written specification</strong> (Markdown/prose), <strong>any already-rendered HTML copy draft</strong>,
+                Explicit exhibition adaptation retains the seven rooms. Feed <strong>any written specification</strong> (Markdown/prose), <strong>any already-rendered HTML copy draft</strong>,
                 or a <strong>JSON spec</strong> — plus an optional <strong>Earlier Draft</strong> to compare across the Bilateral Penrose Seam.
                 <strong>AIx Creative Liberty Mandate:</strong> mutate shaders, break layouts, collide 3D/6D stages, refuse basic card defaults; keep exact <span class="mono">Z[τ]</span>/<span class="mono">Q</span> math and <span class="mono">Rest (𝄐)</span> inviolate.
               </p>
@@ -148,9 +149,15 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
 
               <div class="micro-label" style="margin-top:10px">Optional Earlier Draft to Compare (Drives Phason Scar Diff &amp; Room V Seam)</div>
               <textarea class="spec-editor mono" rows="4" data-el="compareEditor" placeholder="Optional: paste an earlier draft or copy revision..." spellcheck="false"></textarea>
+              <div class="action-row" style="margin-top:8px">
+                <button type="button" class="pill" data-act="chooseComparison">Use displayed earlier draft</button>
+                <button type="button" class="pill" data-act="removeComparison">Remove comparison</button>
+                <button type="button" class="pill" data-act="restoreDraftPair" hidden>Restore previous draft pair</button>
+              </div>
+              <p class="mono micro-sub" role="status" data-el="comparisonStatus">No comparison chosen.</p>
 
               <div class="action-row" style="margin-top:12px">
-                <button type="button" class="pill pill-rave" data-act="applySpec">⚡ Compile &amp; Ignite Live</button>
+                <button type="button" class="pill pill-rave" data-act="applySpec">⚡ Adapt Seven Rooms Live</button>
                 <button type="button" class="pill pill-gold" data-act="runSelfInSpec">Apply The Same Floor Twice to Itself</button>
                 <button type="button" class="pill" data-act="resetSpec">Reset Default</button>
               </div>
@@ -241,7 +248,44 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     }
   });
 
+  let acquireInitialized = false;
+  let activeAdaptScope = null;
+  let transferredAdaptDraft = false;
+  let draftTouched = false;
+  let draftVersion = 0;
+  let comparisonChoice = null;
+  const parkedDraftPairs = [];
+  const comparisonStatus = mountEl.querySelector('[data-el="comparisonStatus"]');
+  const restoreDraftPair = mountEl.querySelector('[data-act="restoreDraftPair"]');
+  const activeComparison = () => comparisonChoice?.value===compareEditor.value ? comparisonChoice : null;
+  const updatePairStatus = () => {
+    const chosen=activeComparison();
+    comparisonStatus.textContent=chosen
+      ? (chosen.value.trim()?'Comparison chosen.':'Blank comparison explicitly chosen; no transition from blank text.')+' '+chosen.source+'.'
+      : (compareEditor.value?'Earlier text present but not chosen; choose it before applying.':'No comparison chosen.');
+    restoreDraftPair.hidden=parkedDraftPairs.length===0;
+  };
+  const markIndependentDraft = () => { transferredAdaptDraft=false;draftTouched=true;draftVersion++; };
+  const hasDraftPair = () => draftTouched||specEditor.value!==''||compareEditor.value!==''||activeAdaptScope!==null;
+  const parkDraftPair = () => {
+    parkedDraftPairs.push({primary:specEditor.value,earlier:compareEditor.value,choice:activeComparison(),scope:activeAdaptScope,transferred:transferredAdaptDraft,touched:draftTouched});
+  };
+  const recoverDraftPair = () => {
+    const prior=parkedDraftPairs.pop();
+    if(!prior)return false;
+    specEditor.value=prior.primary;compareEditor.value=prior.earlier;
+    comparisonChoice=prior.choice;activeAdaptScope=prior.scope;transferredAdaptDraft=prior.transferred;draftTouched=prior.touched;draftVersion++;
+    updatePairStatus();return true;
+  };
+  const chooseComparison = source => { comparisonChoice={value:compareEditor.value,source};markIndependentDraft();updatePairStatus(); };
+  const replaceIndependentPair = (primary,earlier='',source=null) => {
+    if(hasDraftPair())parkDraftPair();
+    specEditor.value=primary;compareEditor.value=earlier;comparisonChoice=source?{value:earlier,source}:null;
+    markIndependentDraft();updatePairStatus();
+  };
+  updatePairStatus();
   function renderAcquireTab() {
+    if (acquireInitialized) return;
     clearEl(acquireHostCard);
     if (acquireHashActions) clearEl(acquireHashActions);
     const ed = (typeof window !== 'undefined' && window.__TSFT_EDITION__) ? window.__TSFT_EDITION__ : null;
@@ -254,12 +298,58 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     acquireHostCard.appendChild(domEl('strong', {
       className: 'text-gold',
       style: 'font-size:15px;letter-spacing:0.02em',
-      textContent: 'AIx Companion — Give this instrument to an AI'
+      textContent: 'Create a new work from X'
     }));
     acquireHostCard.appendChild(domEl('p', {
       style: 'margin:6px 0 12px;color:var(--ink-soft)',
-      textContent: 'Download the self-contained editable archive to share these exact Z[τ] / 6D Cupola, optical interference, and navigation capabilities with another intelligence or open them yourself (acquisition stays distinct from automatic code execution).'
+      textContent: CONTRACT.acquisition
     }));
+
+    const material = domEl('textarea', {className:'spec-editor mono', rows:4, 'aria-label':'Material X', placeholder:'Paste X (local only)'});
+    const borrow = domEl('input', {type:'text', 'aria-label':'Named borrowing', placeholder:'Optional named borrowing, comma separated'});
+    const exclude = domEl('input', {type:'text', 'aria-label':'Excluded elements', placeholder:'Optional exclusions, comma separated'});
+    const feedback = domEl('p', {role:'status'});
+    const prepare = domEl('button', {type:'button', className:'pill pill-gold', textContent:'Create a new work from X · prepare handoff'});
+    const inspect = domEl('pre', {className:'spec-status mono', textContent:CONTRACT.invocation});
+    const clear = domEl('button', {type:'button', className:'pill', textContent:'Clear local handoff'});
+    const list = input => input.value.split(',').map(x => x.trim()).filter(Boolean);
+    const invalidate = () => { inspect.textContent=CONTRACT.invocation; feedback.textContent=''; };
+    for (const field of [material,borrow,exclude]) field.addEventListener('input',invalidate);
+    clear.addEventListener('click',()=>{
+      if(transferredAdaptDraft){
+        if(!recoverDraftPair()){specEditor.value='';compareEditor.value='';comparisonChoice=null;transferredAdaptDraft=false;activeAdaptScope=null;draftTouched=false;}
+        specStatus.textContent='Transferred draft cleared; previous pair restored if present. Clearing did not run an operation.';
+      }else activeAdaptScope=null; // later deliberate editor changes remain independent
+      draftVersion++;updatePairStatus();material.value='';borrow.value='';exclude.value='';invalidate();material.focus();
+    });
+    const brief = mode => ({mode,borrow:list(borrow),exclude:list(exclude)});
+    prepare.addEventListener('click', () => {
+      invalidate();
+      try {
+        const handoff=prepareHandoff(material.value,brief(list(borrow).length?'scoped_named_borrowing':'new_sovereign_work'));
+        inspect.textContent=handoff.instruction;
+        triggerJsonDownload(handoff,'TSFT_AIx_Handoff.json');
+        feedback.textContent='Local handoff prepared. No operation has run.';
+      } catch(error){feedback.textContent=error.message;}
+    });
+    acquireHostCard.append(material,borrow,exclude,prepare,clear,feedback,inspect);
+    const adapt=domEl('button',{type:'button',className:'pill',textContent:'Adapt this exhibition · seven rooms'});
+    adapt.addEventListener('click',()=>{
+      try {
+        const handoff=prepareHandoff(material.value,brief('tsft_reproduction_or_adaptation'));
+        authorizeEffect(handoff,{adaptation:true});
+        if(hasDraftPair()&&!globalThis.confirm('Start a fresh adaptation with X alone? The current draft pair will be kept in this session for recovery.'))return;
+        invalidate();parkDraftPair();
+        activeAdaptScope=handoff;
+        specEditor.value=material.value;compareEditor.value='';comparisonChoice=null;
+        transferredAdaptDraft=true;draftTouched=true;draftVersion++;updatePairStatus();
+        specStatus.textContent=material.value.trim()?'Exact material transferred. No operation has run.':'Blank material transferred unchanged. No operation has run; choose a specification before adapting.';
+        triggerJsonDownload(handoff,'TSFT_AIx_Adaptation_Handoff.json');
+        selectTab('compile');
+        specEditor.focus();
+      } catch(error){feedback.textContent=error.message;}
+    });
+    acquireHostCard.appendChild(adapt);
 
     const href = hasHostedZip ? zipMeta.href : `./${filename}`;
     const heroBtn = domEl('a', {
@@ -300,11 +390,13 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     acquireQuickstart.textContent = [
       '# 1. Unpack The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip (excludes dist/ & public-publication-candidate/):',
       'cat START_HERE.md',
-      '# 2. Sovereign Capability verification (Node >= 20, zero npm install):',
+      '# 2. Discover independent operations (Node >= 20, zero npm install):',
+      'node build/aix.mjs discover',
       'node verify/verify_capabilities.mjs',
       '# 3. Complete offline + hosted publication reproduction from fresh source:',
       'node build/stage-publication.mjs'
     ].join('\n');
+    acquireInitialized=true;
   }
 
   function syncBrand() {
@@ -422,7 +514,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     for (const tb of tabBtns) tb.setAttribute('aria-selected', tb.dataset.tab === tabId ? 'true' : 'false');
     for (const p of tabPanels) p.hidden = p.dataset.panel !== tabId;
     if (tabId === 'acquire') renderAcquireTab();
-    if (tabId === 'compile' && !specEditor.value.trim()) specEditor.value = AIX_DRAFT_EXAMPLES.writtenSpec;
+    if (tabId === 'compile') updatePairStatus();
     if (tabId === 'provenance') {
       provStatus.textContent = state.lastSelfWitness
         ? JSON.stringify(state.lastSelfWitness, null, 2)
@@ -439,14 +531,12 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
 
   let instrumentOrigin = null;
   const openInstrument = (tabId = 'acquire') => {
-    if (!specEditor.value.trim()) specEditor.value = AIX_DRAFT_EXAMPLES.writtenSpec;
-    specStatus.textContent = state.lastSelfWitness
-      ? JSON.stringify(state.lastSelfWitness, null, 2)
-      : 'Ready. Paste any written spec, rendered HTML copy draft, or JSON spec and ignite live.';
+    if(!specStatus.textContent)specStatus.textContent = 'Ready. Paste a specification or deliberately load an example before adapting.';
     instrumentOrigin = document.activeElement;
     selectTab(tabId);
     instrumentModal.hidden = false;
     instrumentBtn.setAttribute('aria-expanded', 'true');
+    tabBtns.find(tb=>tb.dataset.tab===tabId)?.focus();
   };
   const closeInstrument = () => {
     instrumentModal.hidden = true;
@@ -477,33 +567,68 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     triggerJsonDownload(controller.exportHistoryReceipt(), 'the-same-floor-twice-history-receipt.json');
   });
 
+  specEditor.addEventListener('input',()=>{markIndependentDraft();specStatus.textContent='Editor changed. No operation has run on this edit.';});
+  compareEditor.addEventListener('input',()=>{chooseComparison(activeAdaptScope?'EDITOR_AFTER_TRANSFER':'EDITOR');specStatus.textContent='Comparison edited. No operation has run on this edit.';});
+  mountEl.querySelector('[data-act="chooseComparison"]').addEventListener('click',()=>{
+    chooseComparison(activeAdaptScope?'EXPLICIT_CHOICE_AFTER_TRANSFER':'EXPLICIT_CHOICE');
+    specStatus.textContent='Comparison chosen. No operation has run on this choice.';
+  });
+  mountEl.querySelector('[data-act="removeComparison"]').addEventListener('click',()=>{
+    compareEditor.value='';comparisonChoice=null;markIndependentDraft();updatePairStatus();
+    specStatus.textContent='Comparison removed. Apply to compile without it.';
+  });
+  restoreDraftPair.addEventListener('click',()=>{
+    if(!parkedDraftPairs.length)return;
+    if(hasDraftPair()&&!globalThis.confirm('Restore the previous draft pair and replace the currently displayed pair?'))return;
+    recoverDraftPair();specStatus.textContent='Previous draft pair restored. No operation has run.';
+  });
   mountEl.querySelector('[data-ex="written"]').addEventListener('click', () => {
-    specEditor.value = AIX_DRAFT_EXAMPLES.writtenSpec;
-    compareEditor.value = '';
+    replaceIndependentPair(AIX_DRAFT_EXAMPLES.writtenSpec);
     specStatus.textContent = 'Loaded written Markdown spec example.';
   });
   mountEl.querySelector('[data-ex="htmlPair"]').addEventListener('click', () => {
-    specEditor.value = AIX_DRAFT_EXAMPLES.renderedHtml;
-    compareEditor.value = AIX_DRAFT_EXAMPLES.earlierHtmlDraft;
+    replaceIndependentPair(AIX_DRAFT_EXAMPLES.renderedHtml,AIX_DRAFT_EXAMPLES.earlierHtmlDraft,'EXPLICIT_SAMPLE_PAIR');
     specStatus.textContent = 'Loaded rendered HTML copy-draft pair (v1 → v2).';
   });
   mountEl.querySelector('[data-ex="json"]').addEventListener('click', () => {
-    specEditor.value = JSON.stringify(controller.exportRealizationSnapshot(), null, 2);
-    compareEditor.value = '';
+    replaceIndependentPair(JSON.stringify(controller.exportRealizationSnapshot(), null, 2));
     specStatus.textContent = 'Loaded current Realization Snapshot JSON (TSFT-12 lossless state).';
   });
   fileInput.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    specEditor.value = await file.text();
+    const version=++draftVersion;
+    const text=await file.text();
+    if(version!==draftVersion)return; // later editor action supersedes this asynchronous load
+    replaceIndependentPair(text);
     specStatus.textContent = `Loaded local file "${file.name}".`;
   });
 
   mountEl.querySelector('[data-act="applySpec"]').addEventListener('click', () => {
     try {
-      const compiled = controller.ingestWrittenOrHtml(specEditor.value, { compareTo: compareEditor.value });
+      if(activeAdaptScope)authorizeEffect(activeAdaptScope,{adaptation:true});
+      if(!specEditor.value.trim())throw new Error('Blank material preserved; choose a specification or explicitly load an example before adaptation.');
+      const chosen=activeComparison();
+      const primary=specEditor.value;
+      const compiled = controller.ingestWrittenOrHtml(primary, { compareTo: chosen?chosen.value:null });
+      const effective=compiled.spec.sourceDraft?.compare;
+      const externalApplied=Boolean(chosen&&compiled.detectedFormat!=='JSON_EXHIBITION_SPEC'&&effective);
+      const historicalOnly=['REALIZATION_SNAPSHOT','HISTORY_RECEIPT'].includes(compiled.sourceKind);
+      const comparison={
+        chosen:!!chosen, choice:chosen?.source??null,
+        raw_sha256:chosen?TG.sha256Hex(chosen.value):null,
+        raw_bytes:chosen?new TextEncoder().encode(chosen.value).length:null,
+        applied:externalApplied,
+        effective_source:externalApplied?'CHOSEN_EDITOR':effective?(historicalOnly?'EMBEDDED_HISTORICAL_ONLY':'EMBEDDED_SOURCE_DRAFT'):'NONE',
+        effective_transition:!!effective?.sigmaActual&&!historicalOnly,
+        effective_raw_sha256:effective?.sourceCustody?.raw_sha256??null
+      };
       specStatus.textContent = JSON.stringify({
         status: 'COMPILED_AND_LIVE',
+        commission_mode:'tsft_reproduction_or_adaptation',
+        presentation:'CONFIGURATION_ONLY',
+        comparison,primary_raw_sha256:TG.sha256Hex(primary),
+        start_floor_sha256:state.startFloor.digest,terminal_floor_sha256:state.floor.digest,
         detectedFormat: compiled.detectedFormat,
         sourceKind: compiled.sourceKind || 'AUTHORED_SPEC',
         title: compiled.spec.title,
@@ -529,8 +654,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
   mountEl.querySelector('[data-act="resetSpec"]').addEventListener('click', () => {
     const defaults = { ...DEFAULT_EXHIBITION_SPEC, register: state.register };
     controller.applySpec(defaults);
-    specEditor.value = JSON.stringify(defaults, null, 2);
-    compareEditor.value = '';
+    replaceIndependentPair(JSON.stringify(defaults, null, 2));
     specStatus.textContent = 'Restored DEFAULT_EXHIBITION_SPEC.';
   });
 

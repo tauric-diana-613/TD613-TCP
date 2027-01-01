@@ -3,8 +3,8 @@
   "edition": "v6.2.0",
   "distribution_mode": "hosted",
   "output": "index.html",
-  "source_edition_sha256": "24a9d94f50ea8e6dd9fc5dbb10d4d773f8b124feb677ec80a5092b2f7fcece16",
-  "html_sha256": "dec7542eae4aac25511741f01f42dd22a238676865f02f7ef1b702bd2536d65a",
-  "html_bytes": 2041258,
+  "source_edition_sha256": "609a07e6ec4497531d453830993df2d7f9f491ee19e9dfd40b2e194b2fb20b8a",
+  "html_sha256": "bf2b5168a3ebcf2c483af717c6279238ce46c29a912faad63a2822e1cab85bc2",
+  "html_bytes": 2059643,
   "empirical_credit": 0
 }

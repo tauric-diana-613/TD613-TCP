@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { contractIdentity } from './contract-identity.mjs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { EDITION_VERSION, computeBundleSourceDigest } from './edition-identity.mjs';
@@ -328,6 +329,9 @@ const bundleBody = modEntries
   .replace(/<\/script/gi, '<\\/script');
 
 const editionMeta = {
+  aix_contract: contractIdentity(rootDir),
+  candidate_status:'CANDIDATE_UNPUBLISHED',
+  human_review:'RESERVED',
   edition: EDITION_VERSION,
   distribution_mode: mode,
   source_edition_sha256: sourceIdentity.source_edition_sha256,

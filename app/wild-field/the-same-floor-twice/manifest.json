@@ -3,23 +3,36 @@
   "status": "CANDIDATE_UNPUBLISHED",
   "title": "The Same Floor Twice",
   "edition": "v6.2.0",
-  "source_edition_sha256": "24a9d94f50ea8e6dd9fc5dbb10d4d773f8b124feb677ec80a5092b2f7fcece16",
+  "source_edition_sha256": "609a07e6ec4497531d453830993df2d7f9f491ee19e9dfd40b2e194b2fb20b8a",
   "canonical_path": "/the-same-floor-twice",
   "artifacts": {
     "hosted_html": {
+      "file": "index.html",
       "url": "/the-same-floor-twice",
-      "bytes": 2041258,
-      "sha256": "dec7542eae4aac25511741f01f42dd22a238676865f02f7ef1b702bd2536d65a",
-      "file": "index.html"
+      "bytes": 2059643,
+      "sha256": "bf2b5168a3ebcf2c483af717c6279238ce46c29a912faad63a2822e1cab85bc2"
     },
     "companion_zip": {
-      "url": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
-      "bytes": 1418453,
-      "sha256": "5a6734dd8ec68bbb9887c87a3af2e074c4074fac0f5bf2feef99e6d6d88c97b0",
       "file": "The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
-      "entries": 160,
+      "url": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
+      "bytes": 1454996,
+      "sha256": "6a6cbdbfa5c9cea2a4e8b087a83577b90debde83f3684b333f063364f360ec9a",
+      "entries": 171,
       "media_type": "application/zip"
     }
   },
-  "empirical_credit": 0
+  "empirical_credit": 0,
+  "aix_contract": {
+    "revision": "TSFT-AIx-SR3.1",
+    "base_commit": "fdeb53cf00938401a22bf22051ef1d56221cbb31",
+    "authority": "AIx_Constitution_v1_DRAFT.md",
+    "authority_sha256": "3ebaec96667b343b8656e6eac3ee26ffb06afb39255e441d5af78c6715b42e35",
+    "contract_sha256": "bbe4a8146d2024af791d39c5ce7b0bf25ad1cde3275df86828f65eb82c20a891",
+    "annex_sha256": "aaafdae938f046b8ee042d482337a09181e3b6ee5ac0148dbbb742a4ce6b74f6",
+    "default_mode": "new_sovereign_work",
+    "acquisition": "Create a new work from X using the apparatus. Form remains open. Named borrowing is local; adapt the seven-room exhibition only when explicitly requested. If you cannot access the Companion, disclose that limit.",
+    "invocation": "Send X through The Same Floor Twice: create a new sovereign work by default. Named borrowing stays local to the requested component; adapt the seven-room exhibition only on explicit request. If the Companion is inaccessible, disclose that limit. Begin with what matters in X, compare a changed condition, invent what is unresolved, and return the work with a checkable account.",
+    "human_review": "RESERVED",
+    "empirical_credit": 0
+  }
 }

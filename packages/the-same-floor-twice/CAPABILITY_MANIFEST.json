@@ -14,20 +14,20 @@
     "aix_charter": "AIX_COLLABORATOR_CHARTER.md",
     "licenses": "THIRD_PARTY_LICENSES.md",
     "ofl_notice": "src/fonts/OFL-1.1.txt",
-    "source_entry": "src/operahouse/index.mjs",
-    "independent_source_entry": "src/operahouse/index.mjs",
+    "source_entry": "src/aix/operations.mjs",
+    "independent_source_entry": "src/aix/operations.mjs",
     "exhibition_source_entry": "src/app/main.mjs",
     "independent_example_host": "examples/minimal-operahouse-host.html",
     "ai_x07_sync_mode": "AUTOMATED_DRIFT_DETECTION_CI",
     "commission_modes": {
       "default": "new_sovereign_work",
       "new_sovereign_work": {
-        "entry": "src/operahouse/index.mjs",
+        "entry": "src/aix/operations.mjs",
         "verifier": "node verify/verify_operahouse.mjs",
-        "note": "Default path for original works; use raw tauGate/cupola6d/camera3d/bodyOfLight/opticalField/physicsBody/couture3d/ui-apparatus seams with custom scene realization."
+        "note": "Create a new work from X using the apparatus. Form remains open. Named borrowing is local; adapt the seven-room exhibition only when explicitly requested. If you cannot access the Companion, disclose that limit."
       },
       "scoped_named_borrowing": {
-        "entry": "src/operahouse/index.mjs",
+        "entry": "src/aix/operations.mjs",
         "note": "Permits expressly commissioned named borrowing while preserving attribution and excluding uncommissioned TSFT shell."
       },
       "tsft_reproduction_or_adaptation": {
@@ -46,7 +46,24 @@
     "verify_edition_command": "node verify/verify_edition.mjs",
     "verify_zip_command": "node verify/verify_zip_portability.mjs",
     "verify_publication_command": "node verify/verify_publication_candidate.mjs",
-    "empirical_credit": 0
+    "empirical_credit": 0,
+    "aix_contract": {
+      "revision": "TSFT-AIx-SR3.1",
+      "base_commit": "fdeb53cf00938401a22bf22051ef1d56221cbb31",
+      "authority": "AIx_Constitution_v1_DRAFT.md",
+      "authority_sha256": "3ebaec96667b343b8656e6eac3ee26ffb06afb39255e441d5af78c6715b42e35",
+      "contract_sha256": "bbe4a8146d2024af791d39c5ce7b0bf25ad1cde3275df86828f65eb82c20a891",
+      "annex_sha256": "aaafdae938f046b8ee042d482337a09181e3b6ee5ac0148dbbb742a4ce6b74f6",
+      "default_mode": "new_sovereign_work",
+      "acquisition": "Create a new work from X using the apparatus. Form remains open. Named borrowing is local; adapt the seven-room exhibition only when explicitly requested. If you cannot access the Companion, disclose that limit.",
+      "invocation": "Send X through The Same Floor Twice: create a new sovereign work by default. Named borrowing stays local to the requested component; adapt the seven-room exhibition only on explicit request. If the Companion is inaccessible, disclose that limit. Begin with what matters in X, compare a changed condition, invent what is unresolved, and return the work with a checkable account.",
+      "human_review": "RESERVED",
+      "empirical_credit": 0
+    },
+    "compatibility_entry": "src/operahouse/index.mjs",
+    "aix_cli": "node build/aix.mjs discover",
+    "candidate_status": "CANDIDATE_UNPUBLISHED",
+    "human_review": "RESERVED"
   },
   "verification_profiles": {
     "operahouse_independent": {
@@ -144,5 +161,132 @@
     "static_regex_html_extraction_not_sandbox": true,
     "physical_device_and_upstream_production_gate": "HELD",
     "empirical_credit": 0
-  }
+  },
+  "operation_index": [
+    {
+      "id": "tau-sign",
+      "terms": "exact mathematical boundary decision inequality",
+      "source": "src/tau-gate/zt.mjs",
+      "exports": [
+        "zt",
+        "sign"
+      ],
+      "input": "{a:\"integer\",b:\"integer\"}",
+      "output": "exact sign -1/0/1",
+      "loss": "magnitude not returned",
+      "assumptions": "Z[tau] integer pair",
+      "intervention": "vary b across sign boundary",
+      "fallback": "inspect exact pair",
+      "kind": "primitive",
+      "runtime": "Node >=20 or native ESM; JSON adapter",
+      "rights": "See THIRD_PARTY_LICENSES.md and source notices"
+    },
+    {
+      "id": "floor",
+      "terms": "spatial mathematical finite tiling change",
+      "source": "src/tau-gate/tau-gate.mjs",
+      "exports": [
+        "buildCandidateField",
+        "generateFloor",
+        "sigmaFromActual"
+      ],
+      "input": "{radius: positive <=8, x: number, y: number}",
+      "output": "finite native floor",
+      "loss": "outside finite patch not observed",
+      "assumptions": "bounded field, quantized input phason",
+      "intervention": "change phason or tie",
+      "fallback": "native vertices and tiles",
+      "kind": "primitive",
+      "runtime": "Node >=20 or native ESM; JSON adapter",
+      "rights": "See THIRD_PARTY_LICENSES.md and source notices"
+    },
+    {
+      "id": "optical",
+      "terms": "interference expressive investigative cancellation field",
+      "source": "src/app/body-of-light/optical-field.mjs",
+      "exports": [
+        "evaluateSignedPsiField"
+      ],
+      "input": "{field:{sources:[{x,y,polarity,amplitude?,phase?}],latticeCoupling},x,y,time?}",
+      "output": "signed complex field and intensity",
+      "loss": "no actual radiometry",
+      "assumptions": "synthetic field stage units",
+      "intervention": "reverse source polarity",
+      "fallback": "numeric field",
+      "kind": "primitive",
+      "runtime": "Node >=20 or native ESM; JSON adapter",
+      "rights": "See THIRD_PARTY_LICENSES.md and source notices"
+    },
+    {
+      "id": "camera",
+      "terms": "spatial orientation quaternion temporal interpolation",
+      "source": "src/app/camera-3d.mjs",
+      "exports": [
+        "qAxisAngle",
+        "qSlerp"
+      ],
+      "input": "{axis:[x,y,z],angle, fraction}",
+      "output": "unit quaternion",
+      "loss": "no geometry or device rendering",
+      "assumptions": "nonzero axis, radians",
+      "intervention": "vary fraction",
+      "fallback": "numeric quaternion",
+      "kind": "primitive",
+      "runtime": "Node >=20 or native ESM; JSON adapter",
+      "rights": "See THIRD_PARTY_LICENSES.md and source notices"
+    },
+    {
+      "id": "grain",
+      "terms": "text nonvisual investigative editorial relation",
+      "source": "antecedent/td613-rendering-apparatus-vi-v1/apparatus/bilateral/bias-grain.mjs",
+      "exports": [
+        "buildGrainCorpus",
+        "composeBiasGrain"
+      ],
+      "input": "{original:string,return:string}",
+      "output": "two directional grain results",
+      "loss": "short words/punctuation may disappear; no semantic inference",
+      "assumptions": "native tokenizer; raw text kept separately",
+      "intervention": "substitute noun or short word",
+      "fallback": "both literal drafts and native threads",
+      "kind": "procedure",
+      "runtime": "Node >=20 or native ESM; JSON adapter",
+      "rights": "See THIRD_PARTY_LICENSES.md and source notices"
+    },
+    {
+      "id": "ui-motion",
+      "terms": "temporal expressive rhythm pacing interface",
+      "source": "src/operahouse/ui-apparatus.mjs",
+      "exports": [
+        "createLivingVariableTypography"
+      ],
+      "input": "{time:number,frozen:boolean}",
+      "output": "weight and tracking frame",
+      "loss": "no rendered typography",
+      "assumptions": "host supplied time",
+      "intervention": "freeze or vary time",
+      "fallback": "static text frame",
+      "kind": "primitive",
+      "runtime": "Node >=20 or native ESM; JSON adapter",
+      "rights": "See THIRD_PARTY_LICENSES.md and source notices"
+    },
+    {
+      "id": "body-motion",
+      "terms": "temporal dynamics motion choreography abstract carrier",
+      "source": "src/app/body-of-light/physics-body.mjs",
+      "exports": [
+        "createPhysicsSimulationState",
+        "stepBodyPhysics"
+      ],
+      "input": "{pose?:object,steps:1..120,gravityMode:\"AETHER\"|\"POSE\"|\"WEIGHTLESS\"|\"TERRESTRIAL\",choreography?:boolean}",
+      "output": "pose and landmark trajectory",
+      "loss": "body model retained in dependency but no figure rendered; stage units",
+      "assumptions": "bounded dt=1/120; internal rig required",
+      "intervention": "change environment or choreography",
+      "fallback": "numeric path, nonfigurative carrier",
+      "kind": "procedure",
+      "runtime": "Node >=20 or native ESM; JSON adapter",
+      "rights": "See THIRD_PARTY_LICENSES.md and source notices"
+    }
+  ]
 }

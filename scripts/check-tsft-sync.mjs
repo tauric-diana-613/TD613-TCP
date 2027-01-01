@@ -57,6 +57,9 @@ try {
   const committedZipSha = sha256(committedZip);
 
   const errors = [];
+  for(const [generated,committed] of [['review-manifest.json','manifest.json'],['llms.txt','llms.txt']]){
+    if(!fs.readFileSync(path.join(stagedPub,generated)).equals(fs.readFileSync(path.join(pubDir,committed))))errors.push('distribution metadata mismatch '+committed);
+  }
   if (stagedManifest.edition !== manifest.edition) {
     errors.push(`edition mismatch: staged=${stagedManifest.edition} manifest=${manifest.edition}`);
   }

@@ -75,8 +75,8 @@ const GUIDE_CHAPTERS = Object.freeze([
   {
     id: 'aix_companion',
     lead: '11. Acquiring & sharing the AIx Companion archive',
-    plain: 'Open "Take Instrument ↓" top-right to download the self-contained AIx Companion ZIP — built so you can hand this instrument directly to another human or AI collaborator.',
-    deep: 'The companion archive includes editable ES modules, zero-dependency Node verifiers (verify_capabilities.mjs vs build/stage-publication.mjs), and clear Sovereign Descendant rights: another intelligence can adopt or study its exact math while replacing aesthetics freely. Downloading an archive keeps acquisition cleanly separate from automatic code execution.'
+    plain: 'Open "Take Instrument ↓" top-right to download the self-contained AIx Companion ZIP — create a new work from your material by default, or deliberately adapt this exhibition.',
+    deep: 'The companion archive includes editable ES modules, zero-dependency Node verifiers (verify_capabilities.mjs vs build/stage-publication.mjs), and clear Sovereign Descendant rights: the receiver can discover and run selected operations, retain named borrowings, or explicitly reproduce the seven rooms. Downloading an archive keeps acquisition cleanly separate from automatic code execution.'
   }
 ]);
 

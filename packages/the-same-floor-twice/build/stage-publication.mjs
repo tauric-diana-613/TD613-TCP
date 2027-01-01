@@ -2,6 +2,7 @@
 /**
  * Stages `public-publication-candidate/` deterministically from V6 build outputs (`TSFT-14`, `TSFT-21`, `TSFT-25`, `TSFT-27`..`TSFT-46`).
  */
+import { verifyContract } from './contract-identity.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-execFileSync(process.execPath, [path.join(rootDir, 'build', 'package-archive.mjs')], { cwd: rootDir, stdio: 'pipe' });
+const packed=JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 'build', 'package-archive.mjs')], { cwd: rootDir, encoding:'utf8' }));
 const offOut = JSON.parse(execFileSync(process.execPath, [path.join(rootDir, 'build', 'bundle-offline.mjs')], { cwd: rootDir, encoding: 'utf8' }));
 
 const pubDir = path.join(rootDir, 'public-publication-candidate');
@@ -36,7 +37,9 @@ const hostedOut = JSON.parse(execFileSync(process.execPath, [
   '--companion-bytes', String(zipBuf.length)
 ], { cwd: rootDir, encoding: 'utf8' }));
 
+const aix_contract = verifyContract(rootDir);
 const manifest = {
+  aix_contract,
   schema: 'wildfield.same-floor.publication-manifest/v6',
   work: 'The Same Floor Twice',
   edition: hostedOut.edition,
@@ -54,12 +57,20 @@ const manifest = {
       path: 'The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip',
       url: '/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip',
       bytes: zipBuf.length,
-      sha256: zipSha
+      sha256: zipSha,
+      entries:packed.file_count
     }
   },
   empirical_credit: 0
 };
 fs.writeFileSync(path.join(wfDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+// Distinct profile; this is the exact review-distribution manifest, not a release.
+const reviewManifest={schema:'wildfield.same-floor.public-manifest/candidate-v1',status:'CANDIDATE_UNPUBLISHED',
+ title:manifest.work,edition:manifest.edition,source_edition_sha256:manifest.source_edition_sha256,canonical_path:manifest.canonical_path,
+ artifacts:{hosted_html:{file:'index.html',url:manifest.artifacts.hosted_index.url,bytes:manifest.artifacts.hosted_index.bytes,sha256:manifest.artifacts.hosted_index.sha256},
+ companion_zip:{file:manifest.artifacts.companion_zip.path,url:manifest.artifacts.companion_zip.url,bytes:manifest.artifacts.companion_zip.bytes,sha256:zipSha,entries:packed.file_count,media_type:'application/zip'}},
+ empirical_credit:0,aix_contract};
+fs.writeFileSync(path.join(wfDir,'review-manifest.json'),JSON.stringify(reviewManifest,null,2)+'\n');
 
 const wfLlms = [
   `# The Same Floor Twice (${hostedOut.edition}) — Wild Field Publication Candidate`,
@@ -67,6 +78,9 @@ const wfLlms = [
   `- Hosted interactive exhibition: \`/the-same-floor-twice\` (\`index.html\`, SHA-256: \`${hostedOut.sha256}\`)`,
   `- Source edition identity (\`source_edition_sha256\`): \`${hostedOut.source_edition_sha256}\``,
   `- Companion ZIP archive: \`/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip\` (${zipBuf.length} bytes, SHA-256: \`${zipSha}\`)`,
+  aix_contract.acquisition,
+  aix_contract.invocation,
+  `- Candidate: ${aix_contract.revision} · authority SHA-256: ${aix_contract.authority_sha256}`,
   '- Machine manifest: `/the-same-floor-twice/manifest.json`',
   '- Offline guarantee: `dist/The_Same_Floor_Twice_v6.2.0.html` carries full SIL OFL-1.1 font licenses independently of the ZIP (`window.__TSFT_LICENSES__`).',
   '- `empirical_credit: 0` · Publication candidate only; upstream deployment remains human-gated via TD613 release governance.',

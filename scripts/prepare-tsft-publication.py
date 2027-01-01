@@ -66,9 +66,29 @@ def inspect_zip(data):
         cm=json.loads(z.read("CAPABILITY_MANIFEST.json"))
         require(cm.get("work",{}).get("title")=="The Same Floor Twice","companion work identity")
         return {"entries":len(infos),"expanded_bytes":total,"capability_manifest":cm}
-def validate(root):
+def zero_claims(value):
+    if isinstance(value,dict):
+        for k,v in value.items():
+            if k=="empirical_credit": require(type(v) is int and v==0,"unsupported empirical credit")
+            if k=="human_review": require(v=="RESERVED","unsupported human review")
+            zero_claims(v)
+    elif isinstance(value,list):
+        for v in value: zero_claims(v)
+def review_discovery(manifest):
+    a=manifest["artifacts"];h=a["hosted_html"];z=a["companion_zip"];c=manifest["aix_contract"]
+    return ("# The Same Floor Twice ("+manifest["edition"]+") — Wild Field Publication Candidate\n\n"
+      +"- Hosted interactive exhibition: `/the-same-floor-twice` (`index.html`, SHA-256: `"+h["sha256"]+"`)\n"
+      +"- Source edition identity (`source_edition_sha256`): `"+manifest["source_edition_sha256"]+"`\n"
+      +"- Companion ZIP archive: `"+z["url"]+"` ("+str(z["bytes"])+" bytes, SHA-256: `"+z["sha256"]+"`)\n"
+      +c["acquisition"]+"\n"+c["invocation"]+"\n"
+      +"- Candidate: "+c["revision"]+" · authority SHA-256: "+c["authority_sha256"]+"\n"
+      +"- Machine manifest: `/the-same-floor-twice/manifest.json`\n"
+      +"- Offline guarantee: `dist/The_Same_Floor_Twice_v6.2.0.html` carries full SIL OFL-1.1 font licenses independently of the ZIP (`window.__TSFT_LICENSES__`).\n"
+      +"- `empirical_credit: 0` · Publication candidate only; upstream deployment remains human-gated via TD613 release governance.\n").encode("utf-8")
+def validate(root,profile="review"):
+    require(profile in ("review","source","legacy"),"unknown validation profile")
     root=Path(root).resolve(strict=True)
-    p=root/"manifest.json";require(p.is_file() and not p.is_symlink() and p.stat().st_size<=256000,"manifest unavailable")
+    p=root/("review-manifest.json" if profile=="source" else "manifest.json");require(p.is_file() and not p.is_symlink() and p.stat().st_size<=256000,"manifest unavailable")
     manifest=json.loads(p.read_text(encoding="utf-8")); require(manifest.get("title")=="The Same Floor Twice" and manifest.get("canonical_path")==ROUTE,"work/route mismatch")
     edition=manifest.get("edition"); source=manifest.get("source_edition_sha256")
     require(isinstance(edition,str) and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?",edition),"edition identity")
@@ -86,9 +106,45 @@ def validate(root):
     zipped=inspect_zip(zip_bytes)
     require(companion.get("entries")==zipped["entries"],"archive entry count mismatch")
     require(zipped["capability_manifest"]["work"].get("edition")==edition,"companion edition mismatch")
+    # New sovereign companion contract: keep older unaffiliated editions readable.
+    work=zipped["capability_manifest"]["work"]
+    contract=manifest.get("aix_contract")
+    embedded=re.search(r'window\.__TSFT_EDITION__\s*=\s*(\{[^\n]+\});',host_bytes.decode("utf-8"))
+    meta=json.loads(embedded.group(1)) if embedded else {}
+    zero_claims(manifest);zero_claims(zipped["capability_manifest"]);zero_claims(meta)
+    if contract is not None or work.get("aix_contract") is not None or meta.get("aix_contract") is not None:
+        require(profile!="legacy","sovereign contract cannot use legacy profile")
+        require(manifest.get("schema")=="wildfield.same-floor.public-manifest/candidate-v1" and manifest.get("status")=="CANDIDATE_UNPUBLISHED" and type(manifest.get("empirical_credit")) is int and manifest["empirical_credit"]==0,"unsupported candidate status or credit")
+        require(edition=="v6.2.0" and work.get("empirical_credit")==0 and meta.get("empirical_credit")==0 and meta.get("edition")==edition and meta.get("source_edition_sha256")==source and meta.get("distribution_mode")=="hosted","edition or credit contradiction")
+
+        require(isinstance(contract,dict) and contract==work.get("aix_contract"),"companion contract mismatch")
+        require(contract.get("human_review")=="RESERVED" and contract.get("empirical_credit")==0,"unsupported authority")
+        require(contract.get("default_mode")==work.get("commission_modes",{}).get("default")=="new_sovereign_work","default mismatch")
+        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
+            for filename,key in ((contract.get("authority"),"authority_sha256"),("src/aix/contract.mjs","contract_sha256"),("AIX_COLLABORATOR_CHARTER.md","annex_sha256")):
+                require(isinstance(filename,str) and filename in z.namelist() and digest(z.read(filename))==contract.get(key),"contract member mismatch")
+        embedded=re.search(r'window\.__TSFT_EDITION__\s*=\s*(\{[^\n]+\});',host_bytes.decode("utf-8"))
+        require(embedded is not None,"missing embedded contract")
+        meta=json.loads(embedded.group(1))
+        require(meta.get("aix_contract")==contract and meta.get("companion",{}).get("sha256")==digest(zip_bytes) and meta.get("companion",{}).get("bytes")==len(zip_bytes) and meta["companion"].get("filename")==name and meta["companion"].get("href")==companion["url"],"mixed hosted companion")
+        if contract.get("revision") in ("TSFT-AIx-SR2","TSFT-AIx-SR3","TSFT-AIx-SR3.1"):
+            require(work.get("candidate_status")==meta.get("candidate_status")=="CANDIDATE_UNPUBLISHED" and work.get("human_review")==meta.get("human_review")=="RESERVED","contradictory candidate declaration")
+            require((root/"llms.txt").is_file() and (root/"llms.txt").read_bytes()==review_discovery(manifest),"discovery mismatch")
+        elif contract.get("revision")!="TSFT-AIx-SR1": raise ValueError("unknown sovereign candidate revision")
+        if profile=="source":
+            raw=json.loads((root/"manifest.json").read_text())
+            zero_claims(raw)
+            require(raw.get("schema")=="wildfield.same-floor.publication-manifest/v6" and raw.get("status")=="STAGED_CANDIDATE_NOT_DEPLOYED" and raw.get("empirical_credit")==0 and raw.get("work")==manifest["title"] and raw.get("edition")==edition and raw.get("canonical_path")==ROUTE and raw.get("source_edition_sha256")==source and raw.get("aix_contract")==contract,"source profile contradiction")
+            h=raw["artifacts"]["hosted_index"];z=raw["artifacts"]["companion_zip"]
+            require(h=={"path":host["file"],"url":host["url"],"bytes":host["bytes"],"sha256":host["sha256"]} and z=={"path":companion["file"],"url":companion["url"],"bytes":companion["bytes"],"sha256":companion["sha256"],"entries":companion["entries"]},"source/review artifacts disagree")
+    else:
+        require(profile!="source","source profile requires sovereign metadata")
+        require(manifest.get("status","CANDIDATE_UNPUBLISHED")=="CANDIDATE_UNPUBLISHED","unsupported legacy candidate status")
+
+
     return {"schema":"td613.wild-field.tsft.publication-preflight/v1","status":"STRUCTURALLY_VALIDATED_CANDIDATE","edition":edition,"source_edition_sha256":source,"hosted_sha256":digest(host_bytes),"hosted_bytes":len(host_bytes),"companion_file":name,"companion_sha256":digest(zip_bytes),"companion_bytes":len(zip_bytes),"entries":zipped["entries"],"expanded_bytes":zipped["expanded_bytes"],"antecedent_v2":source==V2_SOURCE or digest(zip_bytes)==V2_ZIP,"rights":"UNADJUDICATED","browser":"UNWITNESSED","publication_authority":False},host_bytes,zip_bytes
-def stage(root,out):
-    report,host,zipped=validate(root)
+def stage(root,out,profile="review"):
+    report,host,zipped=validate(root,profile)
     out=Path(out)
     require(not out.exists(),"output must be absent; never overwrite")
     parent=out.parent.resolve(strict=True)
@@ -100,7 +156,14 @@ def stage(root,out):
         (temp/name).write_bytes(zipped)
         (temp/(name+".sha256")).write_text(report["companion_sha256"]+"  "+name+"\n",encoding="utf-8",newline="\n")
         public={"schema":"wildfield.same-floor.public-manifest/candidate-v1","status":"CANDIDATE_UNPUBLISHED","title":"The Same Floor Twice","edition":report["edition"],"source_edition_sha256":report["source_edition_sha256"],"canonical_path":ROUTE,"artifacts":{"hosted_html":{"file":"index.html","url":ROUTE,"bytes":report["hosted_bytes"],"sha256":report["hosted_sha256"]},"companion_zip":{"file":name,"url":RESOURCE_PATH+name,"bytes":report["companion_bytes"],"sha256":report["companion_sha256"],"entries":report["entries"],"media_type":"application/zip"}}}
-        (temp/"manifest.json").write_text(json.dumps(public,indent=2)+"\n",encoding="utf-8",newline="\n")
+        original_manifest=json.loads((Path(root)/("review-manifest.json" if profile=="source" else "manifest.json")).read_text(encoding="utf-8"))
+        if "aix_contract" in original_manifest:
+            public["aix_contract"]=original_manifest["aix_contract"]
+        if original_manifest.get("aix_contract",{}).get("revision") in ("TSFT-AIx-SR2","TSFT-AIx-SR3","TSFT-AIx-SR3.1"):
+            (temp/"manifest.json").write_bytes((Path(root)/("review-manifest.json" if profile=="source" else "manifest.json")).read_bytes())
+        else:
+            if "aix_contract" in public:public["empirical_credit"]=0
+            (temp/"manifest.json").write_text(json.dumps(public,indent=2)+"\n",encoding="utf-8",newline="\n")
         text = (
             "# The Same Floor Twice\n\n"
             "> Unpublished inspection candidate; no final acceptance inferred.\n\n"
@@ -112,13 +175,19 @@ def stage(root,out):
             "Acquisition online; operation offline under its declared profile.\n"
             f"- [Manifest]({RESOURCE_PATH}manifest.json): candidate identity.\n"
         )
-        (temp/"llms.txt").write_text(text,encoding="utf-8",newline="\n")
+        if "aix_contract" in public:
+            c=public["aix_contract"]
+            text += "\n"+c["acquisition"]+"\n\n"+c["invocation"]+"\n"
+        if original_manifest.get("aix_contract",{}).get("revision") in ("TSFT-AIx-SR2","TSFT-AIx-SR3","TSFT-AIx-SR3.1"):
+            (temp/"llms.txt").write_bytes(review_discovery(original_manifest))
+        else:
+            (temp/"llms.txt").write_text(text,encoding="utf-8",newline="\n")
         temp.rename(out)
     except BaseException:
         shutil.rmtree(temp,ignore_errors=True);raise
     return report
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("candidate",type=Path);p.add_argument("--out",type=Path);a=p.parse_args()
-    report=stage(a.candidate,a.out) if a.out else validate(a.candidate)[0]
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("candidate",type=Path);p.add_argument("--out",type=Path);p.add_argument("--profile",choices=("review","source","legacy"),default="review");a=p.parse_args()
+    report=stage(a.candidate,a.out,a.profile) if a.out else validate(a.candidate,a.profile)[0]
     print(json.dumps(report,indent=2))
 if __name__=="__main__":main()
