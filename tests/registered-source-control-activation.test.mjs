@@ -44,6 +44,9 @@ function policy(manifest, selectedRunId = runId, thinkingLevel = 'medium') {
   });
 }
 
+// Replay only historical fixtures inside the original Priority pricing window.
+const historicalAssayTime = Date.parse('2026-12-15T12:00:00Z');
+
 test('new one-call run is explicitly allowlisted without reenrolling A20', () => {
   const config = loadApprovedRunConfiguration();
   assert.ok(ASSAY_ACTIVATION_RUN_IDS.includes(runId));
@@ -216,7 +219,8 @@ test('missing runtime assets hold before reservation and provider dispatch', asy
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test('Vercel-selected runtime assets permit the registered-control fixture request', async () => {
+test('Vercel-selected runtime assets permit the registered-control fixture request', async (t) => {
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const root = mkdtempSync(resolve(tmpdir(), 'registered-control-packaged-assets-'));
   const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
   const includeFiles = config.functions['api/khonapolit.js'].includeFiles;

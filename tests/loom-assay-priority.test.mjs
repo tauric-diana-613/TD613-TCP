@@ -39,7 +39,11 @@ async function fixture({headerTier, bodyTier, httpStatus=200, missingExpectation
   return {res,operations,sent};
 }
 
-test('r06 requests only Priority on the frozen route, with unchanged prompt and decoding',()=>{
+// Replay only historical fixtures inside the original Priority pricing window.
+const historicalAssayTime = Date.parse('2026-12-15T12:00:00Z');
+
+test('r06 requests only Priority on the frozen route, with unchanged prompt and decoding',(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const p=policy(), old=structuredClone(p);old.run_id='portable-loom-registered-source-control-20261011-r05';
   delete old.binding.service_tier;old.binding.limits.max_cost_usd=.3;
   old.binding.pricing.input_usd_per_million=.75;old.binding.pricing.output_usd_per_million=3.75;
@@ -59,7 +63,8 @@ test('r06 requests only Priority on the frozen route, with unchanged prompt and 
   assert.throws(()=>validateAssayPolicy(invalid),/ASSAY_SERVICE_TIER_UNBOUND/);
 });
 
-test('tier cannot silently widen historic runs, substitute pricing, add calls or change decoding',()=>{
+test('tier cannot silently widen historic runs, substitute pricing, add calls or change decoding',(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   for(const id of ['portable-loom-registered-source-control-20261011-r03','portable-loom-registered-source-control-20261011-r04',
     'portable-loom-registered-source-control-20261011-r05','unrelated']){
     const p=policy();p.run_id=id;assert.throws(()=>validateAssayPolicy(p),/ASSAY_SERVICE_TIER_UNBOUND/);
@@ -74,7 +79,8 @@ test('tier cannot silently widen historic runs, substitute pricing, add calls or
   assert.throws(()=>requireTrialFamily(policy(),{...trial,trial_id:'FIRST_CONFIGURED_RECEIVER-R01-2'}),/TRIAL_UNBOUND/);
 });
 
-test('Priority server emits the exact root field and retains the returned tier',async()=>{
+test('Priority server emits the exact root field and retains the returned tier',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const {res,operations,sent}=await fixture({headerTier:'priority',bodyTier:'priority'});
   assert.equal(res.statusCode,200);assert.deepEqual(operations,['inspect','reserve','complete']);assert.equal(sent.length,1);
   assert.equal(sent[0].url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
@@ -83,7 +89,8 @@ test('Priority server emits the exact root field and retains the returned tier',
   assert.equal(res.body.service_tier.status,'CONFIRMED_REQUESTED_TIER');assert.equal(res.body.retries,0);
 });
 
-test('downgrade, missing and conflicting reports retain a complete answer and never resend',async()=>{
+test('downgrade, missing and conflicting reports retain a complete answer and never resend',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   for(const [headerTier,bodyTier,status] of [['standard','standard','DECLARED_STANDARD_DOWNGRADE'],
     [undefined,undefined,'UNCONFIRMED'],['priority','standard','CONFLICT'],['unknown','priority','UNCONFIRMED']]){
     const {res,sent}=await fixture({headerTier,bodyTier});assert.equal(res.statusCode,200);
@@ -92,7 +99,8 @@ test('downgrade, missing and conflicting reports retain a complete answer and ne
   }
 });
 
-test('Priority rejection retains complete raw error bytes, reservation and zero retries',async()=>{
+test('Priority rejection retains complete raw error bytes, reservation and zero retries',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const {res,operations,sent}=await fixture({httpStatus:503,headerTier:'priority'});
   assert.equal(res.statusCode,409);assert.equal(res.body.http_status,503);assert.equal(res.body.response_complete,true);
   assert.equal(res.body.returned,null);assert.equal(res.body.reservation.reserved_cost_nanos,'491184000');
@@ -101,12 +109,14 @@ test('Priority rejection retains complete raw error bytes, reservation and zero 
   assert.deepEqual(operations,['inspect','reserve','complete']);
 });
 
-test('missing provider expectation holds r06 before ledger inspection or spending',async()=>{
+test('missing provider expectation holds r06 before ledger inspection or spending',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const {res,operations,sent}=await fixture({missingExpectation:true});assert.equal(res.statusCode,409);
   assert.equal(res.body.error,'ASSAY_PROVIDER_CREDENTIAL_EXPECTATION_REQUIRED');assert.deepEqual(operations,[]);assert.deepEqual(sent,[]);
 });
 
-test('tier observer suppresses unknown header strings and independently decodes body reports',()=>{
+test('tier observer suppresses unknown header strings and independently decodes body reports',(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const p=policy();const b=Buffer.from(JSON.stringify(payload('priority')));
   assert.equal(observeAssayServiceTier(b,null,p).status,'CONFIRMED_REQUESTED_TIER');
   const v=observeAssayServiceTier(b,'synthetic-private-value',p);
@@ -114,7 +124,8 @@ test('tier observer suppresses unknown header strings and independently decodes 
   assert.equal(observeAssayServiceTier(Buffer.from('incomplete'),null,p).status,'UNCONFIRMED');
 });
 
-test('r06 client rejects an unapproved private caller before creating an attempt or outbound request',async()=>{
+test('r06 client rejects an unapproved private caller before creating an attempt or outbound request',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const root=mkdtempSync(join(tmpdir(),'priority-client-gate-'));let calls=0;
   try{const p=policy(),{request}=prepareServerRequest(p,trial);
     await assert.rejects(captureServerCall(p,request,join(root,'attempt'),{environment:{TD613_LOOM_ASSAY_TOKEN:'A'.repeat(40),
@@ -133,4 +144,13 @@ test('the proposed protocol cannot prepare fresh execution from an inactive auth
     assert.throws(()=>preparePriorityRun(output,inactive,'portable-loom-registered-source-control-20261011-r06'),/ASSAY_PRIORITY_EXECUTION_NOT_ACTIVATED/);
     assert.equal(existsSync(output),false);
   }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('r06 expires at the original cutoff even during historical replay', (t) => {
+  t.mock.method(Date, 'now', () => historicalAssayTime);
+  const p = policy();
+  const expiry = Date.parse(p.expires_at);
+  assert.doesNotThrow(() => validateAssayPolicy(p, expiry - 1));
+  assert.throws(() => validateAssayPolicy(p, expiry), /ASSAY_POLICY_UNBOUND_OR_EXPIRED/);
+  assert.throws(() => validateAssayPolicy(p, Date.parse('2027-01-01T00:00:00Z')), /ASSAY_POLICY_UNBOUND_OR_EXPIRED/);
 });

@@ -42,6 +42,9 @@ function complete(reserved, status = 'CAPTURED_NOT_ADMITTED') {
   return { run_id: 'fixture', credential_sha256: digest, call_key: reserved.call_key, request_sha256: reserved.request_sha256,
     response_sha256: 'd'.repeat(64), answer_sha256: status === 'CAPTURED_NOT_ADMITTED' ? 'e'.repeat(64) : null, status };
 }
+// Replay only historical fixtures inside the original Priority pricing window.
+const historicalAssayTime = Date.parse('2026-12-15T12:00:00Z');
+
 test('real local PostgreSQL accepts the migration and retains reservation and completion metadata', async () => {
   const { db, pool } = await setup();
   try {
@@ -343,7 +346,8 @@ test('r05 permits exactly one frozen USD 0.27288 reservation under its independe
 });
 
 
-test('r06 ledger retains one Priority-priced reservation, rejects replay, and holds a closed run', async () => {
+test('r06 ledger retains one Priority-priced reservation, rejects replay, and holds a closed run', async (t) => {
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const p = JSON.parse(readFileSync('research/portable-loom-registered-source-control-20261011/priority-v1/POLICY.template.json'));
   p.protocol_commit = p.binding.protocol_commit = head; p.expires_at = '2026-12-31T23:59:59Z';
   const { db, pool } = await setup(p);
