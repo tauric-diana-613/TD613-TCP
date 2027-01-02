@@ -1,0 +1,16 @@
+services:
+  thoma-live-comparators:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: td613/thoma-v41-external-comparators:v4.1
+    network_mode: "none"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    volumes:
+      - ../../:/workspace:ro
+      - ./out:/out:rw
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      OUT_JSON: "/out/live_external_comparator_results.json"

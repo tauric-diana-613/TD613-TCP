@@ -21,6 +21,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import {
+  THOMA_RELEASE_VERSION,
+  RECON_SALON_PRESENTATION_VERSION,
+  THOMA_STANDALONE_DEFAULT_FILENAME,
+} from '../app/engine/recon-salon-v3/thoma-version.js';
 
 const CARBON_V3_SHA = 'bc565a6e97b001b59c31f9ba525c13bffe4a7bc537b9f00b076f7b576ea991dc';
 const CARBON_V4_SHA = 'ba40e3f107aa3eb861f0909bc99d19ef259364f4d43b084c49bc35906123a511';
@@ -162,6 +167,7 @@ function readZipBuffer(buf) {
 function collectFilesRecursive(baseDir, prefix = '') {
   const list = [];
   for (const name of fs.readdirSync(baseDir).sort()) {
+    if (name === '__pycache__' || name.endsWith('.pyc')) continue;
     const abs = path.join(baseDir, name);
     const rel = prefix ? `${prefix}/${name}` : name;
     const st = fs.statSync(abs);
@@ -207,6 +213,8 @@ function buildStandalonePackageJson(rootPkg) {
     scripts: {
       'test:recon-salon-v3': rootPkg.scripts['test:recon-salon-v3'],
       'qualify:recon-salon-v3': rootPkg.scripts['qualify:recon-salon-v3'],
+      'qualify:house-of-many-addresses': rootPkg.scripts['qualify:house-of-many-addresses'],
+      ...(rootPkg.scripts['recon:operator-local'] ? { 'recon:operator-local': rootPkg.scripts['recon:operator-local'] } : {}),
       'verify:carbon-v3': 'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
       'verify:carbon-v4': 'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
     },
@@ -215,17 +223,20 @@ function buildStandalonePackageJson(rootPkg) {
 
 function buildCommandsReadme(headSha) {
   return [
-    '# Recon Salon V3 — Self-Contained Portable Reproducibility Capsule',
+    `# Recon Salon V3 · THOMA ${THOMA_RELEASE_VERSION} — Self-Contained Portable Reproducibility Capsule`,
     '',
     `- **Commission:** \`TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1\``,
+    `- **Presentation Layer:** \`${RECON_SALON_PRESENTATION_VERSION}\``,
+    `- **THOMA Release Baseline:** \`${THOMA_RELEASE_VERSION}\` (standalone: \`${THOMA_STANDALONE_DEFAULT_FILENAME}\`)`,
     `- **Source Commit:** \`${headSha}\``,
     `- **Frozen V2.1 Baseline:** \`9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0\` (20/20 files intact)`,
     '',
-    '## Reproduction commands · Node 22+ and Python 3.9+ on PATH as python3',
+    '## Reproduction commands · Node 20.3+ and Python 3.10+ on PATH as python3 (or py -3 on Windows)',
     '',
     '```bash',
-    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs',
+    'node --test tests/recon-salon-v3-plane1-acquisition.test.mjs tests/recon-salon-v3-plane2-algebra-mahler.test.mjs tests/recon-salon-v3-plane3-blind-tomography.test.mjs tests/recon-salon-v3-plane4-custody-cells-survival.test.mjs tests/recon-salon-v3-plane5-compositions-p044-ingress.test.mjs tests/recon-salon-v3-playable-round.test.mjs tests/recon-salon-bell-archive.test.mjs tests/recon-salon-second-order.test.mjs tests/recon-salon-operations.test.mjs tests/recon-salon-presentation-contract.test.mjs tests/recon-salon-operator-session.test.mjs tests/recon-salon-house-of-many-addresses.test.mjs tests/recon-salon-house-live-operator.test.mjs tests/recon-salon-standalone-engine.test.mjs tests/recon-salon-campaign-hi-reconciliation.test.mjs tests/recon-salon-v41-zeta-fadt.test.mjs tests/recon-salon-v41-reconciliation.test.mjs',
     'node scripts/run-recon-salon-v3-qualification.mjs --seed 6132026 --format human',
+    'node scripts/run-house-of-many-addresses-qualification.mjs',
     'node carbon-witnesses/verify_v3_wild_field_theorems.mjs',
     'node carbon-witnesses/run_v4_restitution_and_m1_m4_mixture_assay.mjs',
     '```',
@@ -251,7 +262,9 @@ const dirSpecs = [
   ['app/wild-field/recon-salon', 'app/wild-field/recon-salon'],
   ['app/wild-field/reconstruction-lab', 'app/wild-field/reconstruction-lab'],
   ['docs/research/wild-field/recon-salon-v3', 'docs/research/wild-field/recon-salon-v3'],
+  ['docs/research/wild-field/house-of-many-addresses', 'docs/research/wild-field/house-of-many-addresses'],
   ['docs/research/wild-field/reconstruction-lab', 'docs/research/wild-field/reconstruction-lab'],
+  ['native/house-secret-boundary', 'native/house-secret-boundary'],
 ];
 const singleFiles = [
   ['scripts/recon-forward.mjs','scripts/recon-forward.mjs'],
@@ -265,7 +278,10 @@ const singleFiles = [
   ['app/site-epoch-preflight.js', 'app/site-epoch-preflight.js'],
   ['vercel.json', 'vercel.json'],
   ['scripts/run-recon-salon-v3-qualification.mjs', 'scripts/run-recon-salon-v3-qualification.mjs'],
+  ['scripts/run-house-of-many-addresses-qualification.mjs', 'scripts/run-house-of-many-addresses-qualification.mjs'],
   ['scripts/build-recon-salon-v3-capsule-zip.mjs', 'scripts/build-recon-salon-v3-capsule-zip.mjs'],
+  ['scripts/build-recon-salon-offline.mjs', 'scripts/build-recon-salon-offline.mjs'],
+  ['scripts/sync-thoma-version.mjs', 'scripts/sync-thoma-version.mjs'],
   ['tests/recon-salon-presentation-contract.test.mjs', 'tests/recon-salon-presentation-contract.test.mjs'],
   ['tests/recon-salon-v3-plane1-acquisition.test.mjs', 'tests/recon-salon-v3-plane1-acquisition.test.mjs'],
   ['tests/recon-salon-v3-plane2-algebra-mahler.test.mjs', 'tests/recon-salon-v3-plane2-algebra-mahler.test.mjs'],
@@ -284,6 +300,13 @@ const singleFiles = [
   ['scripts/bell-archive-witness.mjs', 'scripts/bell-archive-witness.mjs'],
   ['scripts/build-bell-archive-offline.mjs', 'scripts/build-bell-archive-offline.mjs'],
   ['tests/recon-salon-v3-playable-round.test.mjs', 'tests/recon-salon-v3-playable-round.test.mjs'],
+  ['tests/recon-salon-operator-session.test.mjs', 'tests/recon-salon-operator-session.test.mjs'],
+  ['tests/recon-salon-house-of-many-addresses.test.mjs', 'tests/recon-salon-house-of-many-addresses.test.mjs'],
+  ['tests/recon-salon-house-live-operator.test.mjs', 'tests/recon-salon-house-live-operator.test.mjs'],
+  ['tests/recon-salon-standalone-engine.test.mjs', 'tests/recon-salon-standalone-engine.test.mjs'],
+  ['tests/recon-salon-campaign-hi-reconciliation.test.mjs', 'tests/recon-salon-campaign-hi-reconciliation.test.mjs'],
+  ['tests/recon-salon-v41-zeta-fadt.test.mjs', 'tests/recon-salon-v41-zeta-fadt.test.mjs'],
+  ['tests/recon-salon-v41-reconciliation.test.mjs', 'tests/recon-salon-v41-reconciliation.test.mjs'],
 ];
 
 const entriesMap = new Map();
@@ -294,24 +317,28 @@ const addEntry = (zipPath, buf, category) => {
   }
 };
 
-for (const [diskRel, zipRel] of dirSpecs) {
-  for (const item of collectFilesRecursive(path.join(root, diskRel), zipRel)) {
-    addEntry(item.zipPath, fs.readFileSync(item.absPath), 'REPO_ARTIFACT');
-  }
-}
-for (const [diskRel, zipRel] of singleFiles) {
-  addEntry(zipRel, fs.readFileSync(path.join(root, diskRel)), 'REPO_ARTIFACT');
-}
-
 // Compute complete transitive local ESM import closure so unpacked ZIP is 100% runnable standalone
-const acctSeg = process.env.USERNAME || '';
-const acctPathRe = acctSeg ? new RegExp(`(Users[\\\\/])${acctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi') : null;
+const acctSeg = (process.env.USERPROFILE || process.env.HOME || '').split(/[\\/]/).filter(Boolean).pop()
+  || process.env.USERNAME || process.env.USER || '';
+const isNonTawmiAcct = acctSeg && acctSeg.toLowerCase() !== 'tawmi';
+const acctPathRe = isNonTawmiAcct
+  ? new RegExp(`((?:Users|home)[\\\\/])${acctSeg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi')
+  : null;
 const normalizeClosureBytes = (relPath, rawBuf) => {
-  if (!acctPathRe || !/\.(js|mjs|json|md|txt)$/i.test(relPath)) return rawBuf;
+  if (!acctPathRe || !/\.(js|mjs|cjs|py|json|md|txt|html|css)$/i.test(relPath)) return rawBuf;
   const txt = rawBuf.toString('utf8');
   if (!acctPathRe.test(txt)) return rawBuf;
   return Buffer.from(txt.replace(acctPathRe, '$1tawmi'), 'utf8');
 };
+
+for (const [diskRel, zipRel] of dirSpecs) {
+  for (const item of collectFilesRecursive(path.join(root, diskRel), zipRel)) {
+    addEntry(item.zipPath, normalizeClosureBytes(item.zipPath, fs.readFileSync(item.absPath)), 'REPO_ARTIFACT');
+  }
+}
+for (const [diskRel, zipRel] of singleFiles) {
+  addEntry(zipRel, normalizeClosureBytes(zipRel, fs.readFileSync(path.join(root, diskRel))), 'REPO_ARTIFACT');
+}
 
 const closureVisited = new Set();
 const closureQueue = [...entriesMap.keys()].filter((k) => /\.(js|mjs)$/i.test(k));
@@ -325,7 +352,7 @@ while (closureQueue.length > 0) {
   const txt = fs.readFileSync(abs, 'utf8');
   for (const m of txt.matchAll(importRe)) {
     const depAbs = path.resolve(path.dirname(abs), m[1]);
-    if (!depAbs.startsWith(root) || !fs.existsSync(depAbs) || !fs.statSync(depAbs).isFile()) continue;
+    if (!(depAbs === root || depAbs.startsWith(root + path.sep)) || !fs.existsSync(depAbs) || !fs.statSync(depAbs).isFile()) continue;
     const depRel = path.relative(root, depAbs).replace(/\\/g, '/');
     addEntry(depRel, normalizeClosureBytes(depRel, fs.readFileSync(depAbs)), 'REPO_CLOSURE_DEP');
     if (/\.(js|mjs)$/i.test(depRel) && !closureVisited.has(depRel)) {
@@ -358,6 +385,9 @@ entries.sort((a, b) => a.name.localeCompare(b.name));
 const manifestObj = {
   schema: 'td613.wild-field.recon-salon-v3.portable-capsule-manifest/v1',
   commission: 'TD613.WILD.FIELD.RECON.SALON.V3.NEON.ENGINEERING/V1',
+  thoma_release_version: THOMA_RELEASE_VERSION,
+  presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
+  standalone_default_filename: THOMA_STANDALONE_DEFAULT_FILENAME,
   source_commit: headSha,
   frozen_v21_baseline_commit: '9d88e3c4d98d3f3df3d718bf9c3325c5ebc4e0b0',
   entry_count: entries.length + 1,
@@ -390,7 +420,7 @@ if (args.verify) {
   fs.mkdirSync(tmpDir, { recursive: true });
   try {
     const parsed = readZipBuffer(fs.readFileSync(args.outPath));
-    const acct = process.env.USERNAME || '';
+    const acct = isNonTawmiAcct ? acctSeg : '';
     for (const item of parsed) {
       const target = path.join(tmpDir, item.name);
       fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -398,9 +428,9 @@ if (args.verify) {
     }
     const verManifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'CAPSULE_MANIFEST.json'), 'utf8'));
     const categoryByPath = new Map(verManifest.files.map((f) => [f.path, f.category]));
-    const pathLeakRe = acct ? new RegExp(`Users[\\\\/]${acct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') : null;
+    const pathLeakRe = acct ? new RegExp(`((?:Users|home)[\\\\/])${acct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'gi') : null;
     for (const item of parsed) {
-      if (acct && /\.(js|mjs|json|md|html|css|txt)$/i.test(item.name)) {
+      if (acct && /\.(js|mjs|cjs|py|json|md|html|css|txt)$/i.test(item.name)) {
         const text = item.data.toString('utf8');
         if (pathLeakRe && pathLeakRe.test(text)) {
           throw new Error(`CAPSULE_PATH_HYGIENE_LEAK:${item.name}`);
@@ -429,10 +459,20 @@ if (args.verify) {
         'tests/recon-salon-operations.test.mjs',
         'tests/recon-salon-v3-playable-round.test.mjs',
         'tests/recon-salon-presentation-contract.test.mjs',
+        'tests/recon-salon-operator-session.test.mjs',
+        'tests/recon-salon-house-of-many-addresses.test.mjs',
+        'tests/recon-salon-house-live-operator.test.mjs',
+        'tests/recon-salon-standalone-engine.test.mjs',
+        'tests/recon-salon-campaign-hi-reconciliation.test.mjs',
       ],
       { cwd: tmpDir, stdio: 'inherit' },
     );
+    execFileSync('node', ['scripts/sync-thoma-version.mjs', '--check'], { cwd: tmpDir, stdio: 'inherit' });
     execFileSync('node', ['scripts/run-recon-salon-v3-qualification.mjs', '--seed', '6132026', '--format', 'human'], {
+      cwd: tmpDir,
+      stdio: 'inherit',
+    });
+    execFileSync('node', ['scripts/run-house-of-many-addresses-qualification.mjs'], {
       cwd: tmpDir,
       stdio: 'inherit',
     });

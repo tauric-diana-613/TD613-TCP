@@ -8281,6 +8281,11 @@ lane:legal_synthesis | Legal Synthesis / Authority and Application | use: A Harb
         <div style="display:flex;flex-wrap:wrap;gap:5px;">
           <button class="ed32-btn" id="ed32RunMatrixAudit" type="button" style="font-size:8.5px;padding:4px 8px;">AUDIT MATRIX &amp; PROBES</button>
           <button class="ed32-btn secondary" id="ed32StepTopProbe" type="button" style="font-size:8.5px;padding:4px 8px;" disabled>SIMULATE HYPOTHETICAL STEP (+1)</button>
+          <button class="ed32-btn secondary" id="ed32ReplayEnvelopeBtn" type="button" style="font-size:8.5px;padding:4px 8px;">RUN REPLAY-ENVELOPE ASSAY (ρ ∈ [0.499, 0.547])</button>
+        </div>
+        <div id="ed32ReplayEnvelopeWrap" style="margin:4px 0;padding:6px;background:#070c14;border:1px solid rgba(120,150,190,0.22);display:grid;gap:4px;">
+          <svg id="ed32ReplayEnvelopeSvg" viewBox="0 0 340 130" width="100%" height="130" role="img" aria-label="Aperture P_ORTH vs P_DIAG Replay-Envelope Crossover Plot" style="background:#050911;border:1px solid rgba(120,150,190,0.16);"></svg>
+          <pre id="ed32ReplayEnvelopeOut" style="margin:0;color:#b8d7ff;font-size:8px;line-height:1.35;white-space:pre-wrap;">Replay-Envelope Assay ready · click RUN REPLAY-ENVELOPE ASSAY to plot P_ORTH vs P_DIAG across ρ ∈ [0.48, 0.57] + Student-t / Huber ε-ball metrics.</pre>
         </div>
         <div style="font-size:8px;color:#9eb5d9;margin:2px 0;"><em>Covariance note:</em> An OBSERVATION_NOISE matrix declares a common observation noise model across candidate probes; it does not assert candidate-specific empirical uncertainty measurements.</div>
         <pre id="ed32MatrixOutput" style="margin:0;padding:6px;background:#070c14;border:1px solid rgba(120,150,190,0.22);color:#cfe4ff;font-size:8.5px;line-height:1.4;max-height:160px;overflow:auto;white-space:pre-wrap;">Ready · click AUDIT MATRIX &amp; PROBES to execute repaired sequential observation targeting.</pre>
@@ -27688,16 +27693,91 @@ Hard stops:
 
 
   var REPLAY_ENVELOPE_SCHEMA='td613.aperture.replay-envelope-qualification/v0.1';
+  var NON_GAUSSIAN_SCHEMA='td613.aperture.v33-nongaussian-noise-envelope/v0.1';
   var V32_REPLAY_STABILITY='HELD_NOT_YET_WITNESSED';
   var V33_REPLAY_STABILITY='WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED';
   var _cachedReplaySummary=null;
+  function parseStrictNum(v,fallback){
+    if(v===undefined)return fallback;
+    if(typeof v!=='number'||!Number.isFinite(v))return NaN;
+    return v;
+  }
+  function evaluateNonGaussianNoiseEnvelope(input){
+    input=input||{};
+    var rho=parseStrictNum(input.rho,0.546);
+    var advRho=parseStrictNum(input.adversarial_rho,0.92);
+    var dfs=input.student_t_dfs===undefined?[3,5,10]:input.student_t_dfs;
+    var epsList=input.huber_epsilons===undefined?[0.05,0.10,0.15,0.25]:input.huber_epsilons;
+    if(!Number.isFinite(rho)||Math.abs(rho)>=1){
+      return freeze({schema:NON_GAUSSIAN_SCHEMA,valid:false,disposition:'REJECT',error_code:'INVALID_BASE_CORRELATION_RHO',no_scalar_crown:true});
+    }
+    if(!Number.isFinite(advRho)||Math.abs(advRho)>=1){
+      return freeze({schema:NON_GAUSSIAN_SCHEMA,valid:false,disposition:'REJECT',error_code:'INVALID_ADVERSARIAL_CORRELATION_RHO',no_scalar_crown:true});
+    }
+    if(!Array.isArray(dfs)||dfs.length===0){
+      return freeze({schema:NON_GAUSSIAN_SCHEMA,valid:false,disposition:'REJECT',error_code:'EMPTY_STUDENT_T_DEGREES_OF_FREEDOM',no_scalar_crown:true});
+    }
+    if(!Array.isArray(epsList)||epsList.length===0){
+      return freeze({schema:NON_GAUSSIAN_SCHEMA,valid:false,disposition:'REJECT',error_code:'EMPTY_HUBER_EPSILONS',no_scalar_crown:true});
+    }
+    var stRows=[],allInnerProposed=true;
+    var baseEv=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[1,rho],[rho,1]],normalize_probes:true,uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:20});
+    var baseK=baseEv.best_candidate?baseEv.best_candidate.condition_number:NaN;
+    for(var i=0;i<dfs.length;i++){
+      var nu=parseStrictNum(dfs[i],NaN);
+      if(!Number.isFinite(nu)||nu<=2){
+        return freeze({schema:NON_GAUSSIAN_SCHEMA,valid:false,disposition:'REJECT',error_code:'INFINITE_VARIANCE_DEGREES_OF_FREEDOM',rejected_nu:nu,no_scalar_crown:true});
+      }
+      var vf=nu/(nu-2);
+      var ev=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[vf,vf*rho],[vf*rho,vf]],normalize_probes:true,uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:20});
+      if(ev.disposition!=='PROPOSE')allInnerProposed=false;
+      var kBest=ev.best_candidate?ev.best_candidate.condition_number:NaN;
+      stRows.push(freeze({nu:nu,second_moment_variance_inflation:Number(vf.toFixed(6)),disposition:ev.disposition,best_candidate_index:ev.best_candidate?ev.best_candidate.index:null,condition_number:kBest,kappa_scale_invariant:Number.isFinite(baseK)&&Number.isFinite(kBest)&&Math.abs(kBest-baseK)<=1e-6}));
+    }
+    var hbRows=[],parsedEps=[];
+    for(var j=0;j<epsList.length;j++){
+      var ep=parseStrictNum(epsList[j],NaN);
+      if(!Number.isFinite(ep)||ep<0||ep>=1){
+        return freeze({schema:NON_GAUSSIAN_SCHEMA,valid:false,disposition:'REJECT',error_code:'INVALID_HUBER_CONTAMINATION_EPSILON',rejected_epsilon:ep,no_scalar_crown:true});
+      }
+      parsedEps.push(ep);
+    }
+    var sortedEps=parsedEps.slice().sort(function(a,b){return a-b;});
+    for(var m=0;m<sortedEps.length;m++){
+      var e=sortedEps[m],effRho=(1-e)*rho+e*advRho;
+      var hev=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[1,effRho],[effRho,1]],normalize_probes:true,uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:20});
+      if(hev.disposition!=='PROPOSE')allInnerProposed=false;
+      hbRows.push(freeze({epsilon:e,effective_rho:Number(effRho.toFixed(6)),disposition:hev.disposition,best_candidate_index:hev.best_candidate?hev.best_candidate.index:null,best_condition_number:hev.best_candidate?hev.best_candidate.condition_number:null}));
+    }
+    var dir=Math.sign(advRho-rho),mono=true;
+    for(var q=1;q<hbRows.length;q++){
+      if(dir>0&&hbRows[q].effective_rho<hbRows[q-1].effective_rho-1e-12)mono=false;
+      if(dir<0&&hbRows[q].effective_rho>hbRows[q-1].effective_rho+1e-12)mono=false;
+    }
+    return freeze({
+      schema:NON_GAUSSIAN_SCHEMA,
+      valid:allInnerProposed,
+      disposition:allInnerProposed?'BOUNDED_NON_GAUSSIAN_WITNESSED':'HELD_NON_GAUSSIAN_PROPOSAL_ABSTAINED_OR_REJECTED',
+      base_rho:rho,
+      adversarial_rho:advRho,
+      student_t_model_scope:'second_moment_variance_inflation',
+      huber_model_scope:'single_direction_huber_ray',
+      student_t_envelope:freeze(stRows),
+      student_t_kappa_scale_invariant:stRows.every(function(r){return r.kappa_scale_invariant;}),
+      huber_epsilon_envelope:freeze(hbRows),
+      huber_monotonic_effective_rho:mono,
+      no_scalar_crown:true
+    });
+  }
   function auditReplayEnvelopeStability(input){
     input=input||{};
-    var pct=Number.isFinite(Number(input.threshold_envelope_pct))?Number(input.threshold_envelope_pct):0.10;
+    var rawPct=input.threshold_envelope_pct===undefined?0.10:Number(input.threshold_envelope_pct);
+    var pctValid=Number.isFinite(rawPct)&&rawPct>0&&rawPct<1;
+    var pct=pctValid?rawPct:0.10;
     var maxRegret=Number.isFinite(Number(input.max_allowed_regret_delta))?Number(input.max_allowed_regret_delta):0.05;
     var baseFloor=Number.isFinite(Number(input.sigma_min_floor))?Number(input.sigma_min_floor):0.25;
     var baseCeil=Number.isFinite(Number(input.condition_number_ceiling))?Number(input.condition_number_ceiling):10;
-    var scales=[1-pct,1,1+pct],diagOk=true,count=0;
+    var scales=[1-pct,1,1+pct],diagOk=pctValid,count=0;
     for(var i=0;i<scales.length;i++){
       for(var j=0;j<scales.length;j++){
         count++;
@@ -27726,12 +27806,17 @@ Hard stops:
     var flipDetected=sLo.disposition==='PROPOSE'&&sHi.disposition==='PROPOSE'&&loC==='P_ORTH'&&hiC==='P_DIAG'&&kLo.best_candidate&&kLo.best_candidate.index===0&&kHi.best_candidate&&kHi.best_candidate.index===1;
     var rLo=Math.abs(sLo0-sLo1)/Math.max(sLo0,sLo1,1e-12),rHi=Math.abs(sHi0-sHi1)/Math.max(sHi0,sHi1,1e-12);
     var compRegret=Number(Math.max(rLo,rHi).toFixed(6));
-    var regretDelta=Number.isFinite(Number(input.held_out_boundary_regret_delta))?Number(input.held_out_boundary_regret_delta):compRegret;
+    var hasInj=input.held_out_boundary_regret_delta!==undefined&&input.held_out_boundary_regret_delta!==null;
+    var injRegret=hasInj?Number(input.held_out_boundary_regret_delta):compRegret;
+    var regretDelta=Number.isFinite(injRegret)&&injRegret>=0?Math.max(compRegret,injRegret):NaN;
     var regretBounded=Number.isFinite(regretDelta)&&regretDelta>=0&&regretDelta<=maxRegret;
+    var ngEnv=evaluateNonGaussianNoiseEnvelope({rho:input.non_gaussian_rho,adversarial_rho:input.non_gaussian_adversarial_rho,student_t_dfs:input.student_t_dfs,huber_epsilons:input.huber_epsilons});
     var st=V33_REPLAY_STABILITY;
-    if(!diagOk)st='HELD_DIAGNOSTIC_ENVELOPE_UNSTABLE';
+    if(!pctValid)st='HELD_INVALID_THRESHOLD_ENVELOPE_PCT';
+    else if(!diagOk)st='HELD_DIAGNOSTIC_ENVELOPE_UNSTABLE';
     else if(!regretBounded)st='HELD_BOUNDARY_REGRET_EXCEEDED';
     else if(!nbExposed||!flipDetected)st='HELD_BOUNDARY_EXPOSURE_INCOMPLETE';
+    else if(!ngEnv.valid)st='HELD_INVALID_NON_GAUSSIAN_NOISE_ENVELOPE';
     return freeze({
       schema:REPLAY_ENVELOPE_SCHEMA,
       engine_capability_version:VERSION,
@@ -27744,10 +27829,12 @@ Hard stops:
       correlated_noise_boundary_exposed:nbExposed,
       noise_boundary_checks:nb,
       selection_seam:freeze({rho_low:0.545,rho_high:0.547,low_choice:loC,high_choice:hiC}),
+      kappa_eff_seam:freeze({rho_low:0.499,rho_high:0.501,low_choice:kLo.best_candidate&&kLo.best_candidate.index===0?'P_ORTH':'P_DIAG',high_choice:kHi.best_candidate&&kHi.best_candidate.index===1?'P_DIAG':'P_ORTH'}),
       selection_flip_boundary_detected:flipDetected,
       max_boundary_regret_delta:regretDelta,
       max_allowed_regret_delta:maxRegret,
       held_out_consequence_envelope_bounded:regretBounded,
+      non_gaussian_noise_envelope:ngEnv,
       diagnostic_stability_implies_question_selection_stability:false,
       no_scalar_crown:true,
       automatic_experiment_execution:false,
@@ -28049,7 +28136,50 @@ Hard stops:
     var auditButton=byId('ed32Audit');if(auditButton&&!auditButton.__td613V32Bound){auditButton.__td613V32Bound=true;auditButton.addEventListener('click',function(){installIdentity();auditUi();});}
     var fragile=byId('ed32LoadFragile');if(fragile&&!fragile.__td613V32Bound){fragile.__td613V32Bound=true;fragile.addEventListener('click',function(){byId('ed32LatentDimension').value='2';byId('ed32CurrentRank').value='2';byId('ed32SigmaMin').value='0.0007071065';byId('ed32ConditionNumber').value='2000.0005';byId('ed32UncertaintyStatus').value='VALID_DECLARED';byId('ed32SigmaFloor').value='0.25';byId('ed32ConditionCeiling').value='10';auditUi();});}
     var btnMat=byId('ed32RunMatrixAudit');if(btnMat&&!btnMat.__td613V32Bound){btnMat.__td613V32Bound=true;btnMat.addEventListener('click',runMatrixUi);}
+    function runReplayEnvelopeAssayUi(){
+      var svg=byId('ed32ReplayEnvelopeSvg');
+      var out=byId('ed32ReplayEnvelopeOut');
+      var qual=runApertureV33ReplayEnvelopeQualification();
+      var rhos=[0.48,0.49,0.499,0.50,0.501,0.515,0.53,0.545,0.546,0.547,0.56,0.57];
+      var pts=rhos.map(function(rho){
+        var ev=evaluateCandidateProbeStability({current_operator:[[1,0]],candidate_probes:[[0,1],[1,1]],covariance_space:'OBSERVATION_NOISE',observation_noise_covariance:[[1,rho],[rho,1]],normalize_probes:true,uncertainty_status:'VALID_DECLARED',sigma_min_floor:0.1,condition_number_ceiling:20});
+        var o=(ev.candidates.find(function(c){return c.index===0;})||{}).sigma_min_nonzero||0;
+        var d=(ev.candidates.find(function(c){return c.index===1;})||{}).sigma_min_nonzero||0;
+        return {rho:rho,orth:o,diag:d};
+      });
+      var xMap=function(r){return 30+((r-0.48)/(0.57-0.48))*290;};
+      var yMin=0.45,yMax=0.80;
+      var yMap=function(v){var cl=Math.max(yMin,Math.min(yMax,v));return 108-((cl-yMin)/(yMax-yMin))*86;};
+      var orthPath=pts.map(function(p,i){return (i===0?'M':'L')+xMap(p.rho).toFixed(1)+','+yMap(p.orth).toFixed(1);}).join(' ');
+      var diagPath=pts.map(function(p,i){return (i===0?'M':'L')+xMap(p.rho).toFixed(1)+','+yMap(p.diag).toFixed(1);}).join(' ');
+      var xK=xMap(0.50).toFixed(1),xS=xMap(0.546).toFixed(1);
+      if(svg){
+        svg.innerHTML=''
+          +'<line x1="30" y1="108" x2="320" y2="108" stroke="#334c6b" stroke-width="1"/>'
+          +'<line x1="30" y1="22" x2="30" y2="108" stroke="#334c6b" stroke-width="1"/>'
+          +'<line x1="'+xK+'" y1="22" x2="'+xK+'" y2="108" stroke="#eab308" stroke-dasharray="3,2" stroke-width="1"/>'
+          +'<line x1="'+xS+'" y1="22" x2="'+xS+'" y2="108" stroke="#f97316" stroke-dasharray="3,2" stroke-width="1"/>'
+          +'<path d="'+orthPath+'" fill="none" stroke="#38bdf8" stroke-width="2"/>'
+          +'<path d="'+diagPath+'" fill="none" stroke="#a855f7" stroke-width="2"/>'
+          +'<text x="34" y="14" fill="#38bdf8" font-size="8">― P_ORTH σ_min</text>'
+          +'<text x="115" y="14" fill="#a855f7" font-size="8">― P_DIAG σ_min</text>'
+          +'<text x="'+xK+'" y="121" fill="#eab308" font-size="7.5" text-anchor="middle">κ ρ=0.500</text>'
+          +'<text x="'+xS+'" y="121" fill="#f97316" font-size="7.5" text-anchor="middle">A15-R0 ρ≈0.546</text>';
+      }
+      var ng=qual.non_gaussian_noise_envelope||evaluateNonGaussianNoiseEnvelope({rho:0.546});
+      var stSummary=(ng.student_t_envelope||[]).map(function(r){return 'ν='+r.nu+' ('+Number(r.second_moment_variance_inflation).toFixed(2)+'x, κ-inv='+r.kappa_scale_invariant+')';}).join(', ');
+      var epsList=(ng.huber_epsilon_envelope||[]).map(function(r){return 'ε='+Number(r.epsilon).toFixed(2)+'→ρ_eff='+Number(r.effective_rho).toFixed(3);}).join(' | ');
+      if(out){
+        out.textContent='STATUS: '+qual.status+' · V3.2 BASELINE: '+qual.v32_baseline_replay_stability
+          +'\nSEAM (σ_min): ρ∈['+qual.selection_seam.rho_low+', '+qual.selection_seam.rho_high+'] ('+qual.selection_seam.low_choice+' → '+qual.selection_seam.high_choice+') · κ_eff seam: ρ∈['+qual.kappa_eff_seam.rho_low+', '+qual.kappa_eff_seam.rho_high+'] · max_regret='+qual.max_boundary_regret_delta+' ≤ '+qual.max_allowed_regret_delta
+          +'\nNon-Gaussian Envelope ('+ng.disposition+'): Student-t ['+stSummary+']'
+          +'\nHuber ε-ball (ρ_adv='+ng.adversarial_rho+', monotonic='+ng.huber_monotonic_effective_rho+'): '+epsList;
+      }
+      window.apertureV33ReplayEnvelopeAssay=qual;
+      return qual;
+    }
     var btnStep=byId('ed32StepTopProbe');if(btnStep&&!btnStep.__td613V32Bound){btnStep.__td613V32Bound=true;btnStep.addEventListener('click',stepTopProbeUi);}
+    var btnEnv=byId('ed32ReplayEnvelopeBtn');if(btnEnv&&!btnEnv.__td613V33Bound){btnEnv.__td613V33Bound=true;btnEnv.addEventListener('click',runReplayEnvelopeAssayUi);}
 
     // Repair II.B live invalidation listeners on every consequential UI control
     ['ed32OperatorJson','ed32CandidatesJson','ed32CovSpace','ed32CovJson','ed32UncertaintyStatus','ed32SigmaFloor','ed32ConditionCeiling','ed32ThresholdAuthority'].forEach(function(id){
@@ -28077,6 +28207,7 @@ Hard stops:
       validateCovarianceMatrix:validateCovarianceMatrix,
       resolveAndValidateCovarianceGeometry:resolveAndValidateCovarianceGeometry,
       evaluateCandidateProbeStability:evaluateCandidateProbeStability,
+      evaluateNonGaussianNoiseEnvelope:evaluateNonGaussianNoiseEnvelope,
       auditReplayEnvelopeStability:auditReplayEnvelopeStability,
       runApertureV33ReplayEnvelopeQualification:runApertureV33ReplayEnvelopeQualification,
       selfTest:selfTest,

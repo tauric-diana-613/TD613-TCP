@@ -1,4 +1,6 @@
-# TD613 · The House of Many Addresses — Operator Launch, Accessibility & Custody Guide (V2)
+# TD613 · The House of Many Addresses — Operator Launch, Accessibility & Custody Guide (V2 Historical Record)
+
+> **V4.0 Reconciliation Notice:** This V2 record is preserved for historical continuity. In **THOMA V4.1** (`wild-field/house-of-many-addresses-v34-unified`), the Operator Cryptographic Console unlocks full local key derivation, `.td613vault` AES-256-GCM encryption, and live EVM/BTC/SOL forensics behind the operator-secret gate across `STANDALONE_FILE` (`file://`), `LOCAL_PYTHON_HOST`, and `NODE_OS_DAEMON` (see [TD613 December Entrant Challenge No. 4's Handguide to Success.md](./TD613 December Entrant Challenge No. 4's Handguide to Success.md) and [TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md](./TD613_THOMA_V4.1_Unified_Mathematical_and_Research_Kernel_Qualification.md)), while `synthetic_only_v2` test fixtures remain explicitly selectable (`TD613_SYNTHETIC_ONLY=1`).
 
 ## I. Two Execution Surfaces (Separated by Custody Boundary)
 

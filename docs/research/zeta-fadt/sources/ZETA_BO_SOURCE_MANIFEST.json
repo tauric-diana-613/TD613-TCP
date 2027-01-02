@@ -1,0 +1,52 @@
+{
+  "schema": "td613.zeta-bo.source-manifest/v1",
+  "commission": "RPB-B-4 (3.3.1 Archival Provenance + 3.3.2 Universal ZETA-BO Formal Proof)",
+  "accession_record_id": "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+  "audit_collection_anchor": {
+    "schema": "td613.audit.reading-collection/v1",
+    "audit_date": "2026-10-22",
+    "source_review_date": "2026-10-23",
+    "git_sha": "78c7ea6b974e176611fb2ed4d0c59649ebf05f62",
+    "base_repository_commit": "338642a0ee4c7bf2416af65d001c1508aba8ed85",
+    "historical_record_ids": [
+      "G-099",
+      "M-21",
+      "LAB-28",
+      "H-05",
+      "G-100",
+      "ASSESS-G-099",
+      "ASSESS-H-05",
+      "ASSESS-M-21"
+    ]
+  },
+  "sources": [
+    {
+      "source_key": "P1",
+      "title": "Eclipse-Omega Admissibility Regime",
+      "repo_path": "docs/research/zeta-fadt/sources/eclipse-omega-admissibility-regime.md",
+      "bytes": 40418,
+      "lines": 713,
+      "sha256": "8f76e72c164f36bcc3d82fcd13ab1a371235979824d51b45343ba3d60288ba99",
+      "provenance_status": "ARCHIVED_VERBATIM_IN_REPO"
+    },
+    {
+      "source_key": "ASH_TOMO",
+      "title": "Ash Keep A15-R0 Identifiability Tomography Frontier Docket v0.1",
+      "repo_path": "app/dome-world/docs/ash/experiments/a15-r0/ASH_KEEP_A15_R0_IDENTIFIABILITY_TOMOGRAPHY_FRONTIER_DOCKET_V0_1.md",
+      "bytes": 17128,
+      "sha256": "124553e358d0e9dba4623500482cea61b7e76f7fd94211288998cf6e53b687da",
+      "provenance_status": "COMMITTED_IN_REPO"
+    }
+  ],
+  "formal_proof_artifacts": [
+    "app/engine/td613-zeta-bo-universal-theorem.js",
+    "docs/research/zeta-fadt/TD613_ZETA_BO_UNIVERSAL_THEOREM_AND_COUNTEREXAMPLE_PROOF.md",
+    "docs/research/zeta-fadt/ZetaBoUniversalTheorem.lean",
+    "scripts/verify-zeta-bo-theorem-sympy.py",
+    "tests/td613-zeta-bo-universal-theorem.test.mjs"
+  ],
+  "historical_encyclopedia_immutability": {
+    "original_843_records_mutated": false,
+    "non_retroactive_accession_path": "app/encyclopedia/intake/admitted/R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221.json"
+  }
+}

@@ -8,6 +8,8 @@ export const HOUSE_OF_MANY_ADDRESSES_ANNEX = Object.freeze({
   title: 'The House of Many Addresses',
   version: '2.0.0-wild-field-synthetic-research',
   status: 'IMPLEMENTED_SYNTHETIC_AND_PUBLIC_RESEARCH_V2',
+  scope_boundary: 'SYNTHETIC_ROOMS_1_TO_4_ONLY_SEE_ROOM_5_OPERATOR_LIVE_V4_1',
+  live_operator_workbench_authority: 'OPERATOR_SECRET_GATED_ROOM_5_EXPLICIT_CONFIRMATION_ONLY',
   external_third_party_mnemonics_prohibited: true,
   live_signing_and_broadcast_prohibited: true,
   western_horizon_empirical_credit: 0,
@@ -27,3 +29,9 @@ export * from './epistemic-apprenticeship.js';
 export * from './counterworld-foundry.js';
 export * from './experiments.js';
 export * from './visual-geometry.js';
+export * from './local-approval-chain.js';
+export * from './local-clue-workbench.js';
+export * from './cryptographic-frontier-kernel.js';
+export * from './zeta-fadt-quotient.js';
+export * from './v41-assurance-kernel.js';
+export * from './novel-cryptanalytic-propositions.js';

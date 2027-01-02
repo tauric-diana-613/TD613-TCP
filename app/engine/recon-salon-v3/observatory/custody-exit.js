@@ -142,9 +142,13 @@ export function scrubTransientObservatoryInputs(doc = typeof document !== 'undef
     return { available: false, clearedIds: [] };
   }
   const clearedIds = [];
-  const roots = [doc.getElementById('opsec-modal'), doc.getElementById('obs-main-stage')].filter(Boolean);
+  const roots = [
+    doc.getElementById('opsec-modal'),
+    doc.getElementById('operator-ingress-modal'),
+    doc.getElementById('obs-main-stage'),
+  ].filter(Boolean);
   for (const root of roots) {
-    const controls = root.querySelectorAll('textarea, input[type="file"], input[type="text"], input[type="url"], input[type="password"]');
+    const controls = root.querySelectorAll('textarea, input[type="file"], input[type="text"], input[type="url"], input[type="password"], input[type="number"], input:not([type])');
     for (const el of controls) {
       if ('value' in el && el.value !== '') {
         el.value = '';
@@ -421,7 +425,9 @@ export async function invalidateOperatorSessionOnExit({
     }
 
     const directErr = directRes.body?.error?.code || null;
-    if (directRes.httpStatus !== 403 || !['invalid-intent-nonce', 'replayed-intent-nonce'].includes(directErr)) {
+    const shouldReconcileStatus = directRes.httpStatus === 401
+      || (directRes.httpStatus === 403 && ['invalid-intent-nonce', 'replayed-intent-nonce'].includes(directErr));
+    if (!shouldReconcileStatus) {
       return {
         schema: 'td613.recon-salon.operator-session-invalidation/v1',
         hadActiveSession: true,
@@ -787,11 +793,15 @@ export function createCustodyLifecycle({
       for (const h of handles) {
         activeLocalBoundaries.delete(h);
         try {
-          if (typeof h.stop === 'function') await h.stop(reason);
-          else if (typeof h.close === 'function') await h.close(reason);
-          else if (typeof h.terminate === 'function') {
+          if (typeof h.stop === 'function') {
+            const result = await h.stop(reason);
+            if (result?.terminated === false || result?.remote_acknowledged === false) throw new Error('TERMINATION_UNCONFIRMED');
+          } else if (typeof h.close === 'function') {
+            const result = await h.close(reason);
+            if (result?.terminated === false || result?.remote_acknowledged === false) throw new Error('TERMINATION_UNCONFIRMED');
+          } else if (typeof h.terminate === 'function') {
             const result = await h.terminate(reason);
-            if (result?.terminated === false) throw new Error('TERMINATION_UNCONFIRMED');
+            if (result?.terminated === false || result?.remote_acknowledged === false) throw new Error('TERMINATION_UNCONFIRMED');
           } else throw new Error('TERMINATION_UNSUPPORTED');
           terminatedCount += 1;
         } catch {
@@ -971,16 +981,79 @@ export function auditResidualCustody({
   const lifecycleStats = lifecycle ? lifecycle.getStats() : null;
   const residualBlobCount = (lifecycleStats?.activeBlobCount ?? 0) + (observatoryState?.activeMaterialBlobUrl ? 1 : 0);
 
+  const liveOp = observatoryState?.liveOp || null;
+  const liveOpClean = !liveOp || (
+    !liveOp.vaultSessionActive
+    && !liveOp.hasMnemonic
+    && !liveOp.hasWif
+    && !liveOp.hasRawKey
+    && !liveOp.encryptedVaultText
+    && !liveOp.decryptedVaultStatus
+    && !liveOp.sessionLabel
+    && !liveOp.lastVaultDownloadStatus
+    && !liveOp.cluesNote
+    && !liveOp.signerCart?.address
+    && !liveOp.matrixResult
+    && !liveOp.harvestResult
+    && !liveOp.signedResult
+    && !liveOp.solSignedResult
+    && !liveOp.broadcastResult
+    && !liveOp.approvalExecutionResult
+    && !liveOp.interactiveLabResult
+    && !liveOp.searchResume
+    && !liveOp.searchProgress
+    && (!Array.isArray(liveOp.searchCompleted) || liveOp.searchCompleted.length === 0)
+    && (!Array.isArray(liveOp.receiptHistory) || liveOp.receiptHistory.length === 0)
+    && (!Array.isArray(liveOp.foundApprovals) || liveOp.foundApprovals.length === 0)
+    && !liveOp.exportPreviewPayload
+    && (!liveOp.csrfToken || liveOp.bridgeKind === 'STANDALONE_FILE')
+    && !liveOp.simResult
+    && !liveOp.solSimResult
+    && !liveOp.solSimTxBase64
+    && !liveOp.contractAuditResult
+    && !liveOp.ensAuditResult
+    && !liveOp.cryptanalyticResearch
+    && !liveOp.approvalOwnerAddress
+    && !liveOp.expectedFromAddress
+    && !liveOp.solExpectedSigner
+    && !liveOp.contractAddressInput
+    && !liveOp.ensNameInput
+    && !liveOp.bytecodeHexInput
+    && !liveOp.customPathsText
+    && !liveOp.customChainRpcUrl
+  );
+  const hmaState = observatoryState?.hma || null;
+  const hmaClean = !hmaState || (
+    !hmaState.localApprovalChain
+    && !hmaState.localApprovalResult
+    && !hmaState.foundryHandle
+    && !hmaState.hmaPublicExportResult
+    && !hmaState.oracleStatementText
+    && (!Array.isArray(hmaState.pipedContextNotes) || hmaState.pipedContextNotes.length === 0)
+  );
   const stateClean = observatoryState
     ? (!observatoryState.custodyLockResult &&
        !observatoryState.custodyRevealResult &&
        !observatoryState.missionPacketResult &&
        !observatoryState.sealedExportJson &&
        !observatoryState.opsecResult &&
+       !observatoryState.opsecHasKey &&
        !observatoryState.opsecModalOpen &&
        !observatoryState.bridgeOpen &&
        !observatoryState.activeMaterialBlobUrl &&
-       !observatoryState.operatorSession)
+       !observatoryState.operatorSession &&
+       !observatoryState.operatorSessionResult &&
+       !observatoryState.operatorActionResult &&
+       !observatoryState.arenaHostResult &&
+       !observatoryState.lane1Result &&
+       !observatoryState.lane2Result &&
+       !observatoryState.cadenceProfile &&
+       !observatoryState.forensicsResult &&
+       !observatoryState.bariumMeals?.length &&
+       !observatoryState.bariumTraceResult &&
+       !observatoryState.returnAuditResult &&
+       hmaClean &&
+       liveOpClean)
     : true;
 
   const passed = remainingOwnedSessionKeys.length === 0 &&

@@ -1593,7 +1593,8 @@
     "LAB-27"
   ],
   "lab-28": [
-    "LAB-28"
+    "LAB-28",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "lab-29": [
     "LAB-29"
@@ -1752,6 +1753,7 @@
     "SRC-EPI_CUSTODIAL_PDF",
     "SRC-EPI_POSTWEB_PDF",
     "SRC-EPI_DIAGNOSTICS_PDF",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
@@ -1850,6 +1852,18 @@
   ],
   "laboratory_concordance": [
     "EDITION"
+  ],
+  "lifting": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "lean": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "lines": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "lattices": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "laboratory": [
     "R-DOME-AMBIANCE-20261023",

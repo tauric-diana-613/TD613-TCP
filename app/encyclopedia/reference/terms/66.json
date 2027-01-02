@@ -181,6 +181,7 @@
     "LINEAGE-03",
     "LINEAGE-11",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
     "ASSESS-F-31",
@@ -978,6 +979,7 @@
     "X-05",
     "X-08",
     "H-06",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
     "ASSESS-F-31",
     "ASSESS-F-32",
@@ -1304,6 +1306,7 @@
     "M-41",
     "M-44",
     "M-48",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-517"
   ],
   "fibre-based": [
@@ -1444,7 +1447,8 @@
     "X-15",
     "H-08",
     "SRC-P1",
-    "LINEAGE-08"
+    "LINEAGE-08",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "functional": [
     "G-015",
@@ -1567,6 +1571,7 @@
   ],
   "fails": [
     "G-040",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOLLHOUSE-REST-EXIT-20261023"
   ],
   "fadt_review": [
@@ -1613,6 +1618,7 @@
     "H-21",
     "LINEAGE-02",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
@@ -1709,7 +1715,8 @@
   ],
   "formally": [
     "G-058",
-    "G-532"
+    "G-532",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "fail": [
     "G-059",
@@ -1889,6 +1896,7 @@
     "SRC-PORT_GOV",
     "SRC-FADT_REVIEW",
     "SRC-PR752",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-101",
     "ASSESS-H-06",
     "ASSESS-M-07",
@@ -2301,6 +2309,7 @@
     "G-268",
     "G-336",
     "SRC-ASH_TOMO",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-268"
   ],
   "following": [
@@ -2560,7 +2569,8 @@
     "G-459",
     "X-28",
     "SRC-AP32_USER",
-    "SRC-SR_SRC_RESOLVER"
+    "SRC-SR_SRC_RESOLVER",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "foundation": [
     "G-437",
@@ -2951,6 +2961,15 @@
   ],
   "formula_atlas": [
     "EDITION"
+  ],
+  "finite-image": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "finite-quotient": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "formally_bounded_under_explicit_hypotheses_non_submodular_counterexamples_preserved": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "flag": [
     "R-DOLLHOUSE-REST-EXIT-20261023"

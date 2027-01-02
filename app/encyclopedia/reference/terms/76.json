@@ -17,6 +17,7 @@
     "SRC-EPI_POSTWEB_PDF",
     "APT-24",
     "APT-27",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
@@ -751,6 +752,7 @@
     "LAB-23",
     "LAB-28",
     "X-11",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "ASSESS-G-044",
     "ASSESS-G-068",
@@ -1054,7 +1056,8 @@
   ],
   "verbatim": [
     "H-01",
-    "EDITION"
+    "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "verifiable": [
     "H-16"
@@ -1084,6 +1087,7 @@
     "APT-26",
     "APT-29",
     "APT-40",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
@@ -1109,5 +1113,8 @@
   ],
   "versionposture": [
     "APT-39"
+  ],
+  "verify-zeta-bo-theorem-sympy": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ]
 }

@@ -18,8 +18,8 @@ All 8 live cross-subsystem probes executed directly against imported TD613 modul
 
 ## II. Excavated Cross-Estate Bugs & Interface Boundaries (Documented Without Unscoped Mutation)
 
-- **`app/engine/dollhouse-pedagogue-dromological.js:147-156` (Route 4 Schema Mismatch):** Historical `auditDromologicalRoute4` reads `.route` / `.step_count` fields that diverge from current Cistern receipts; HMA reuses `flowcore-pedagogue-route-memory.js` and `aia-cistern-law.js` directly instead.
+- **`app/engine/dollhouse-pedagogue-dromological.js:147-156` (Route 4 Entry Adapter):** Route 4 delegates to `compilePedagogueGestureConsequenceAudit(value)`, while HMA reuses `flowcore-pedagogue-route-memory.js` and `aia-cistern-law.js` directly for dromological route-memory and Cistern-gate checks.
 - **`app/engine/harbor.js`:** Emits a nominal placeholder string (`receipt_hash`) rather than runtime SHA-256; HMA binds SHA-256 strictly via WebCrypto (`types-and-custody.js`) and Node `crypto`.
 - **`app/safe-harbor/app/safe-harbor-authority-verifier.js`:** v2 uses FNV-1a64 for backward compatibility vs. SHA-256 in v3; HMA commits strictly to salted SHA-256.
 - **`app/engine/hush-source-residue.js` & `portable-loom-core.js`:** Single-pair surface checks miss cumulative multi-receiver relational joins (`I(X;Y1)=I(X;Y2)=0, I(X;Y1,Y2)=1`); HMA supplies the constructive prototype `ReceiverCumulativeKnowledgeLedger` in [composition-lab.js](../../../../app/engine/recon-salon-v3/house-of-many-addresses/composition-lab.js).
-- **Pre-Existing Estate Reused Verbatim:** Full 15-subsystem metadata mapping (`TRANSFER_CLASSES`: `DIRECT_REUSE`, `ADAPTER`, `NEW_CAPABILITY`) is queryable programmatically via `TD613_ESTATE_CROSSWALK`.
+- **Pre-Existing Estate Reused Verbatim:** Full 15-subsystem metadata mapping (`TRANSFER_CLASSES`: `DIRECT_REUSE`, `ADAPTER`, `ANALOGY`, `CONJECTURE`, `REJECTED_TRANSFER`) is queryable programmatically via `TD613_ESTATE_CROSSWALK`.

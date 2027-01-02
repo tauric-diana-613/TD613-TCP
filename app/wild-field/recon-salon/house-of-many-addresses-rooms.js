@@ -23,6 +23,7 @@ import {
   compileCounterpartyOracleLedger,
   buildReciprocalExaminationPacket,
   CHALLENGE_FAMILIES,
+  buildMandatoryExamHypothesisSpace,
   sealSyntheticFoundryWorld,
   querySealedFoundryOracle,
   runBlindFoundryClassifier,
@@ -76,6 +77,7 @@ export function createHmaRoomState() {
     // Room 2 (Spyglass)
     cartoGapLimit: 20,
     cartoExpandHighGap: false,
+    cartoObservedIndex3Ledger: true,
     cartoPassphraseTested: false,
     cartoMapResult: buildSyntheticCartographyMap(),
     cartoObservatoryResult: evaluatePlantedDistinctionObservatory(),
@@ -90,9 +92,11 @@ export function createHmaRoomState() {
     contractCheckInvariant: 'CASCADE_NEVER_TRIGGERS_OUTSIDE_TIME_WINDOW',
     contractComparisonResult: null,
     localClueInput: EXAMPLE_CLUE_INPUT,
+    pipedContextNotes: [],
     localClueResult: null,
     localClueError: null,
     localApprovalChain: null,
+    localApprovalAmount: '100',
     localApprovalResult: null,
     localApprovalError: null,
     localApprovalBusy: false,
@@ -127,6 +131,9 @@ function renderRoom1Annex(state, hma, helpers) {
   const permittedProbes = hma.foundryHandle?.permitted_additional_probes || [];
   const acquiredSet = new Set(hma.foundryObs.map((o) => o.feature));
   const pendingProbes = permittedProbes.filter((p) => !acquiredSet.has(p));
+
+  const allHypTargets = ['ABSTAIN', ...new Set(buildMandatoryExamHypothesisSpace().map((w) => String(w.target)))];
+  const answerOpts = allHypTargets.map((t) => `<option value="${esc(t)}" ${hma.foundryPredictionAnswer === t ? 'selected' : ''}>${esc(t === 'ABSTAIN' ? 'ABSTAIN (Underdetermined / Unresolved)' : t)}</option>`).join('');
 
   return `
     <section class="hma-panel ${state.quietMode ? 'hma-quiet-mode' : ''}" data-testid="hma-room-1" aria-label="House of Many Addresses Counterworld Foundry">
@@ -170,13 +177,7 @@ function renderRoom1Annex(state, hma, helpers) {
           <div class="grid-2">
             <div>
               <label class="field-label" for="hma-op-answer">Operator Hypothesis</label>
-              <select id="hma-op-answer">
-                <option value="ABSTAIN" ${hma.foundryPredictionAnswer === 'ABSTAIN' ? 'selected' : ''}>ABSTAIN (Underdetermined / Unresolved)</option>
-                <option value="BLINDED_AMOUNT_WINDOW_CASCADE" ${hma.foundryPredictionAnswer === 'BLINDED_AMOUNT_WINDOW_CASCADE' ? 'selected' : ''}>BLINDED_AMOUNT_WINDOW_CASCADE</option>
-                <option value="PROXY_UPGRADE_ARTIFACT" ${hma.foundryPredictionAnswer === 'PROXY_UPGRADE_ARTIFACT' ? 'selected' : ''}>PROXY_UPGRADE_ARTIFACT</option>
-                <option value="STANDARD_ERC20_TRANSFER" ${hma.foundryPredictionAnswer === 'STANDARD_ERC20_TRANSFER' ? 'selected' : ''}>STANDARD_ERC20_TRANSFER</option>
-                <option value="COMMON_SCHEDULER_ONLY" ${hma.foundryPredictionAnswer === 'COMMON_SCHEDULER_ONLY' ? 'selected' : ''}>COMMON_SCHEDULER_ONLY</option>
-              </select>
+              <select id="hma-op-answer">${answerOpts}</select>
             </div>
             <div>
               <label class="field-label" for="hma-op-prob">Stated Confidence (0.1–0.99)</label>
@@ -250,9 +251,10 @@ function renderRoom2Annex(state, hma) {
       <div class="grid-2">
         <div class="card">
           <h4>Synthetic Derivation Budget &amp; Paired-World Filters</h4>
-          <label class="field-label" for="hma-carto-gap">BIP-84 Search Upper Bound (Index ${esc(hma.cartoGapLimit - 1)})</label>
+          <label class="field-label" for="hma-carto-gap">BIP-84 Search Upper Bound (<span id="hma-carto-gap-readout">Index ${esc(hma.cartoGapLimit - 1)}</span>)</label>
           <input type="range" id="hma-carto-gap" min="5" max="45" value="${esc(hma.cartoGapLimit)}">
           <div class="btn-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
+            <label><input type="checkbox" id="hma-obs-index3" ${hma.cartoObservedIndex3Ledger !== false ? 'checked' : ''}> Index-3 ledger activity observed</label>
             <label><input type="checkbox" id="hma-obs-gap37" ${hma.cartoExpandHighGap ? 'checked' : ''}> Expanded scan observed planted index 37</label>
             <label><input type="checkbox" id="hma-obs-passphrase" ${hma.cartoPassphraseTested ? 'checked' : ''}> Ruled out passphrase-offset synthetic world</label>
           </div>
@@ -398,6 +400,14 @@ function renderRoom4Annex(state, hma) {
 
       <div class="card" data-testid="hma-local-clue-workbench">
         <h4>One-Button Reconstruction</h4>
+        ${Array.isArray(hma.pipedContextNotes) && hma.pipedContextNotes.length ? `
+          <div class="specimen-item" data-testid="hma-piped-context-notes" style="margin-bottom:8px;">
+            <strong>Piped Discovery / Oracle Context Notes (Read-Only Context):</strong>
+            <ul class="muted" style="margin:4px 0 0;padding-left:18px;">
+              ${hma.pipedContextNotes.map((n) => `<li>${esc(n)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
         <label class="field-label" for="hma-local-clue-input">Public observations and attributed hints</label>
         <textarea class="mono" id="hma-local-clue-input" rows="5" spellcheck="false">${esc(hma.localClueInput)}</textarea>
         <details><summary>Accepted evidence format</summary><p class="muted">Use one line per observation: <code>record: transaction_relation=same</code> or <code>hint: transaction_relation=separate</code>. Other fields: explicit_time_condition=present/absent; linkage_evidence=present/absent. Only enter public observation categories. No credentials.</p></details>
@@ -410,7 +420,7 @@ function renderRoom4Annex(state, hma) {
         <h4>Executable Local Approval Chain</h4>
         <p class="muted">Generate an ephemeral signing identity, execute an approval or revocation, and inspect the signed, hash-linked state transition. This TD613 instructional chain runs entirely in this page and holds no transferable assets.</p>
         <label class="field-label" for="hma-local-approval-amount">Allowance (0–1,000,000 local units)</label>
-        <input id="hma-local-approval-amount" type="number" min="0" max="1000000" step="1" value="100" ${hma.localApprovalBusy ? 'disabled' : ''}>
+        <input id="hma-local-approval-amount" type="number" min="0" max="1000000" step="1" value="${esc(hma.localApprovalAmount ?? '100')}" ${hma.localApprovalBusy ? 'disabled' : ''}>
         <div class="btn-row">
           <button type="button" class="btn-primary" id="btn-hma-local-approve" ${hma.localApprovalBusy ? 'disabled' : ''}>Sign &amp; commit approval</button>
           <button type="button" class="btn-secondary" id="btn-hma-local-revoke" ${hma.localApprovalBusy ? 'disabled' : ''}>Revoke allowance</button>
@@ -562,12 +572,17 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
     };
     wrapper.querySelector('#btn-hma-seal-world').onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const handle = await sealSyntheticFoundryWorld({ familyId: hma.selectedFamilyId, seed: 6132026 + hma.foundryTrials.length });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.foundryHandle = handle;
-      hma.foundryObs = [...handle.initial_observations];
-      hma.foundryClassifierResult = runBlindFoundryClassifier(handle, hma.foundryObs);
-      hma.foundryRevealResult = null;
+      try {
+        const handle = await sealSyntheticFoundryWorld({ familyId: hma.selectedFamilyId, seed: 6132026 + hma.foundryTrials.length });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryHandle = handle;
+        hma.foundryObs = [...handle.initial_observations];
+        hma.foundryClassifierResult = runBlindFoundryClassifier(handle, hma.foundryObs);
+        hma.foundryRevealResult = null;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryRevealResult = { valid: false, error: err?.message || 'FOUNDRY_SEAL_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelectorAll('.hma-probe-btn').forEach((btn) => {
@@ -596,25 +611,30 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       const prob = Number(wrapper.querySelector('#hma-op-prob').value) || 0.5;
       hma.foundryPredictionAnswer = ans;
       hma.foundryPredictionProb = prob;
-      const cls = hma.foundryClassifierResult || runBlindFoundryClassifier(hma.foundryHandle, hma.foundryObs);
-      const reveal = await revealAndScoreFoundryWorld(hma.foundryHandle, {
-        operatorPrediction: { answer: ans, probability: prob },
-        classifierOutput: cls,
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.foundryRevealResult = reveal;
-      hma.foundryTrials = [...hma.foundryTrials, {
-        trial_id: hma.foundryHandle.challenge_instance_id,
-        phase: hma.foundryTrials.length < 2 ? 'PRE' : 'POST',
-        underdetermined: Boolean(hma.foundryHandle.underdetermined_budget_declared),
-        ground_truth_answer: reveal.expected_answer,
-        operator_answer: reveal.operator_result.answer,
-        operator_prob: prob,
-        instrument_answer: reveal.instrument_result.answer,
-        instrument_prob: cls.predicted_probability,
-        questions_asked: hma.foundryObs.length,
-        elapsed_ms: 1500,
-      }];
+      try {
+        const cls = hma.foundryClassifierResult || runBlindFoundryClassifier(hma.foundryHandle, hma.foundryObs);
+        const reveal = await revealAndScoreFoundryWorld(hma.foundryHandle, {
+          operatorPrediction: { answer: ans, probability: prob },
+          classifierOutput: cls,
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryRevealResult = reveal;
+        hma.foundryTrials = [...hma.foundryTrials, {
+          trial_id: hma.foundryHandle.challenge_instance_id,
+          phase: hma.foundryTrials.length < 2 ? 'PRE' : 'POST',
+          underdetermined: Boolean(hma.foundryHandle.underdetermined_budget_declared),
+          ground_truth_answer: reveal.expected_answer,
+          operator_answer: reveal.operator_result.answer,
+          operator_prob: prob,
+          instrument_answer: reveal.instrument_result.answer,
+          instrument_prob: cls.predicted_probability,
+          questions_asked: hma.foundryObs.length,
+          elapsed_ms: 1500,
+        }];
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.foundryRevealResult = { valid: false, error: err?.message || 'FOUNDRY_REVEAL_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelector('#btn-hma-load-exercise').onclick = () => {
@@ -624,11 +644,22 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       onUpdate();
     };
   } else if (state.room === 'spyglass') {
+    const gapSlider = wrapper.querySelector('#hma-carto-gap');
+    const gapReadout = wrapper.querySelector('#hma-carto-gap-readout');
+    if (gapSlider && gapReadout) {
+      gapSlider.oninput = () => {
+        const val = Number(gapSlider.value) || 20;
+        hma.cartoGapLimit = val;
+        gapReadout.textContent = `Index ${val - 1}`;
+      };
+    }
     wrapper.querySelector('#btn-hma-run-carto').onclick = () => {
       const lim = Number(wrapper.querySelector('#hma-carto-gap').value) || 20;
+      const idx3Obs = Boolean(wrapper.querySelector('#hma-obs-index3')?.checked);
       const expGap = wrapper.querySelector('#hma-obs-gap37').checked;
       const passTested = wrapper.querySelector('#hma-obs-passphrase').checked;
       hma.cartoGapLimit = lim;
+      hma.cartoObservedIndex3Ledger = idx3Obs;
       hma.cartoExpandHighGap = expGap;
       hma.cartoPassphraseTested = passTested;
       hma.cartoMapResult = buildSyntheticCartographyMap({
@@ -641,7 +672,7 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       });
       hma.cartoObservatoryResult = evaluatePlantedDistinctionObservatory({
         observedZeroOnDefaultScan: true,
-        observedIndex3LedgerActivity: true,
+        observedIndex3LedgerActivity: idx3Obs,
         expandedGap37Observed: expGap,
         passphraseTested: passTested,
       });
@@ -650,9 +681,14 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
   } else if (state.room === 'beacon') {
     wrapper.querySelector('#btn-hma-compile-traps').onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const g = await buildTenAdversarialFalsificationFixtures();
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.evidenceGraphResult = g;
+      try {
+        const g = await buildTenAdversarialFalsificationFixtures();
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.evidenceGraphResult = g;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.evidenceGraphResult = { error: err?.message || 'EVIDENCE_GRAPH_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelector('#btn-hma-run-intervention').onclick = () => {
@@ -676,14 +712,18 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       try {
         hma.localClueResult = reconstructLocalClues(input);
         hma.localClueInput = input;
-      } catch {
-        hma.localClueInput = '';
-        hma.localClueError = 'Use the listed public observation format. Input was discarded.';
+      } catch (err) {
+        hma.localClueInput = input;
+        const msg = String(err?.message || '');
+        hma.localClueError = msg.includes('CONTRADICTORY')
+          ? 'Contradictory observation values on the same key (edit or remove conflicting line).'
+          : 'Use the listed public observation format: (record|hint): key=value.';
       }
       onUpdate();
     };
     wrapper.querySelector('#btn-hma-clear-clues').onclick = () => {
       hma.localClueInput = '';
+      hma.pipedContextNotes = [];
       hma.localClueError = null;
       hma.localClueResult = null;
       onUpdate();
@@ -697,6 +737,7 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       try {
         const chain = hma.localApprovalChain || await createLocalApprovalChain();
         if (!custodyLifecycle.isCurrent(gen)) return;
+        hma.localApprovalAmount = String(amount ?? '100');
         hma.localApprovalChain = chain;
         const result = await chain.approve(amount);
         const historyVerified = await chain.verifyHistory();
@@ -712,7 +753,15 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
         }
       }
     };
-    wrapper.querySelector('#btn-hma-local-approve').onclick = () => executeLocal(wrapper.querySelector('#hma-local-approval-amount').value);
+    wrapper.querySelector('#btn-hma-local-approve').onclick = () => {
+      const rawAmt = String(wrapper.querySelector('#hma-local-approval-amount').value ?? '').trim();
+      if (!/^\d+$/.test(rawAmt)) {
+        hma.localApprovalError = 'INVALID_INTEGER_AMOUNT';
+        onUpdate();
+        return;
+      }
+      executeLocal(rawAmt);
+    };
     wrapper.querySelector('#btn-hma-local-revoke').onclick = () => executeLocal('0');
     wrapper.querySelector('#btn-hma-run-contracts').onclick = () => {
       const inv = wrapper.querySelector('#hma-mc-invariant').value;
@@ -735,13 +784,18 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
     };
     wrapper.querySelector('#btn-hma-run-experiments').onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const [cw, ex] = await Promise.all([
-        runExecutableCrosswalkVerification(),
-        runAllHouseComparativeExperiments(),
-      ]);
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.crosswalkResult = cw;
-      hma.experimentsResult = ex;
+      try {
+        const [cw, ex] = await Promise.all([
+          runExecutableCrosswalkVerification(),
+          runAllHouseComparativeExperiments(),
+        ]);
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.crosswalkResult = cw;
+        hma.experimentsResult = ex;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.experimentsResult = { error: err?.message || 'EXPERIMENTS_FAILED' };
+      }
       onUpdate();
     };
   } else if (state.room === 'bridge') {
@@ -751,37 +805,42 @@ export function renderHmaRoomAnnex(container, state, { custodyLifecycle, onUpdat
       hma.oracleStatementAvailability = wrapper.querySelector('#hma-oracle-avail').value;
       hma.attemptVaultSecretSerialize = wrapper.querySelector('#hma-attempt-vault-secret').checked;
 
-      const oracleLedger = compileCounterpartyOracleLedger({
-        statements: [{
-          id: 'c_interactive',
-          timestamp_utc: new Date().toISOString(),
-          statement_text: hma.oracleStatementText,
-          availability: hma.oracleStatementAvailability,
-          ambiguity: 'HIGH',
-          attributed_confidence: hma.oracleStatementAvailability === 'UNAVAILABLE_MISSING' ? 0 : 0.65,
-        }],
-      });
-      const recPacket = buildReciprocalExaminationPacket({
-        caseId: 'hma-interactive-room5',
-        oracleLedger,
-      });
-      const canVault = state.executionBoundary === 'OPERATOR_AUTHENTICATED'
-        && state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED;
-      const effectiveReceiver = (state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT && !canVault)
-        ? RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT
-        : state.exportReceiverClass;
+      try {
+        const oracleLedger = compileCounterpartyOracleLedger({
+          statements: [{
+            id: 'c_interactive',
+            timestamp_utc: new Date().toISOString(),
+            statement_text: hma.oracleStatementText,
+            availability: hma.oracleStatementAvailability,
+            ambiguity: 'HIGH',
+            attributed_confidence: hma.oracleStatementAvailability === 'UNAVAILABLE_MISSING' ? 0 : 0.65,
+          }],
+        });
+        const recPacket = buildReciprocalExaminationPacket({
+          caseId: 'hma-interactive-room5',
+          oracleLedger,
+        });
+        const canVault = state.executionBoundary === 'OPERATOR_AUTHENTICATED'
+          && state.sessionLifecycleState === SESSION_LIFECYCLE_STATES.AUTHENTICATED;
+        const effectiveReceiver = (state.exportReceiverClass === RECEIVER_CLASSES.OPERATOR_PRIVATE_VAULT && !canVault)
+          ? RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT
+          : state.exportReceiverClass;
 
-      const exported = await exportHousePublicEvidencePacket({
-        caseTitle: 'House of Many Addresses Synthetic Public Snapshot',
-        publicDocs: [{ id: 'synth-pub-1', title: 'Synthetic Public Snapshot', text: 'Synthetic public address log sample' }],
-        relationships: [{ relationshipId: 'rel_synth_1', dataClass: 'EXTENDED_PUBLIC_CLUSTER', sourceScope: 'WWW' }],
-        reciprocalSummary: { unavailable_oracle_count: oracleLedger.unavailable_missing_count },
-        receiverClass: effectiveReceiver,
-        includeSecretMaterialAttempt: hma.attemptVaultSecretSerialize,
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      hma.reciprocalPacketResult = recPacket;
-      hma.hmaPublicExportResult = exported;
+        const exported = await exportHousePublicEvidencePacket({
+          caseTitle: 'House of Many Addresses Synthetic Public Snapshot',
+          publicDocs: [{ id: 'synth-pub-1', title: 'Synthetic Public Snapshot', text: 'Synthetic public address log sample' }],
+          relationships: [{ relationshipId: 'rel_synth_1', dataClass: 'EXTENDED_PUBLIC_CLUSTER', sourceScope: 'WWW' }],
+          reciprocalSummary: { unavailable_oracle_count: oracleLedger.unavailable_missing_count },
+          receiverClass: effectiveReceiver,
+          includeSecretMaterialAttempt: hma.attemptVaultSecretSerialize,
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.reciprocalPacketResult = recPacket;
+        hma.hmaPublicExportResult = exported;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        hma.hmaPublicExportResult = { blocked: true, export_allowed: false, error: err?.message || 'HMA_EXPORT_FAILED' };
+      }
       onUpdate();
     };
     wrapper.querySelector('#btn-hma-preview-exit').onclick = () => {

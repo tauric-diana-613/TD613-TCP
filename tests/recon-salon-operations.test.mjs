@@ -1089,3 +1089,38 @@ test('Bounded Custodial Restitution (R01.2, R02.2, R06.2, R07.2 & Native FADT): 
  assert.equal(JSON.stringify(forgedOutward).includes(badStability),false)
  assert.equal(JSON.stringify(forgedOutward).includes('CANARY-999'),false)
 })
+
+test('THOMA-V34-R73: Broad frontier scope preserves publicDocs declared scopes, excludes PRIVATE docs on public export, and scans endpointUrl query parameters', async()=>{
+ const {
+   exportHousePublicEvidencePacket,
+   inspectPreEgressFirewall,
+   RECEIVER_CLASSES,
+ } = await import('../app/engine/recon-salon-v3/observatory/symbiotic-packets.js')
+ const privDoc={id:'priv-doc-1',title:'Sealed Source',scope:'PRIVATE',text:'Private source span',sha256_nfc_lf:'a'.repeat(64)}
+ const fwUrlLeak=await inspectPreEgressFirewall({
+   mode:'byok_cloud_gated',
+   endpointUrl:'https://api.example.com/v1?secret=CANARY-URL-77',
+   apiKeyPresent:true,
+   payloadText:'Clean summary only',
+   protectedMarkers:['CANARY-URL-77'],
+   operatorConfirmed:true,
+ })
+ assert.equal(fwUrlLeak.allowed,false)
+ assert.equal(fwUrlLeak.advisoryInspection.passed,false)
+
+ const hmaExport=await exportHousePublicEvidencePacket({
+   caseTitle:'Frontier 2026 Scope Check',
+   publicDocs:[
+     {id:'front-1',title:'Unspecified Frontier Doc',text:'Public observation'},
+     {id:'www-1',title:'Web Snapshot',scope:'WWW',text:'Web snapshot text'},
+     privDoc,
+   ],
+   relationships:[{relationshipId:'rel-pub',dataClass:'EXTENDED_PUBLIC_CLUSTER',sourceScope:'WWW'}],
+   receiverClass:RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT,
+ })
+ assert.equal(hmaExport.blocked,false)
+ assert.equal(hmaExport.specimens.length,2)
+ assert.equal(hmaExport.specimens[0].scope,'FRONTIER_2026')
+ assert.equal(hmaExport.specimens[1].scope,'WWW')
+ assert.equal(hmaExport.derivationProvenanceHeldCount,1)
+})

@@ -95,4 +95,16 @@ assert.ok(loomFadt.fibres[0].union.includes('RED'));
 assert.throws(() => runFadtAgent(), /at least one occupied finite quotient fibre/);
 assert.throws(() => runFadtAgent({ fibres: [{ id: 'empty', antecedents: [] }] }), /at least one antecedent/);
 
+// H-2 hostile controls: unnamed fibres do not collide on 'undefined', and whitespace trims consistently
+const unnamedFibres = runFadtAgent({
+  fibres: [
+    { antecedents: [{ id: 'a1', support: [' READ '] }, { id: 'a2', support: ['READ'] }] },
+    { antecedents: [{ id: 'b1', support: ['ACT'] }, { id: 'b2', support: ['HOLD'] }] }
+  ]
+});
+assert.equal(unnamedFibres.fibres.length, 2);
+assert.notEqual(unnamedFibres.fibres[0].fibre_id, unnamedFibres.fibres[1].fibre_id);
+assert.equal(unnamedFibres.fibres[0].verdict, 'AUTHORIZED');
+assert.equal(unnamedFibres.fibres[1].verdict, 'HOLD');
+
 console.log('Dollhouse Atlas/FADT operational adapter tests passed.');

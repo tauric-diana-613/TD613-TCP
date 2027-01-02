@@ -19,7 +19,11 @@ export const BOUNDARY_ARTIFACT_FILES = Object.freeze([
   'crypto-profiles.mjs',
   'daemon.mjs',
   'launcher.mjs',
+  'live-chain-analyzer.mjs',
+  'live-operator-crypto.mjs',
+  'local-host-template.py',
   'manifest.mjs',
+  'operator-localhost-bridge.mjs',
 ]);
 
 function sha256File(absPath) {
@@ -137,7 +141,7 @@ export function verifyReleaseManifest({
 
   if (trustedPublicKeyPem) {
     const sigB64 = manifest?.attestation?.detached_ed25519_signature_b64;
-    if (!sigB64) {
+    if (typeof sigB64 !== 'string' || !sigB64) {
       return Object.freeze({
         verified: false,
         status: 'MANIFEST_SIGNATURE_MISSING',
@@ -156,21 +160,53 @@ export function verifyReleaseManifest({
   }
 
   const mismatches = [];
+  if (!Array.isArray(manifest.external_npm_dependencies) || manifest.external_npm_dependencies.length !== 0) {
+    mismatches.push('external_npm_dependencies_forbidden');
+  }
+  if (manifest.wordlist_sha256 !== BIP39_ENGLISH_WORDLIST_SHA256) {
+    mismatches.push('wordlist_sha256_mismatch');
+  }
+  if (manifest.boundary_version !== BOUNDARY_VERSION) {
+    mismatches.push('boundary_version_mismatch');
+  }
   const declaredFiles = Array.isArray(manifest.files) ? manifest.files : [];
   if (declaredFiles.length !== BOUNDARY_ARTIFACT_FILES.length) {
     mismatches.push('file_count_mismatch');
   }
 
+  const seenFiles = new Set();
   for (const entry of declaredFiles) {
-    const abs = path.join(boundaryDir, entry.file);
-    if (!fs.existsSync(abs)) {
-      mismatches.push(`missing:${entry.file}`);
+    const fileRel = String(entry?.file || '');
+    if (!BOUNDARY_ARTIFACT_FILES.includes(fileRel)) {
+      mismatches.push(`undeclared_or_unsafe_file:${fileRel}`);
+      continue;
+    }
+    if (seenFiles.has(fileRel)) {
+      mismatches.push(`duplicate_file:${fileRel}`);
+      continue;
+    }
+    seenFiles.add(fileRel);
+    const abs = path.join(boundaryDir, fileRel);
+    let st;
+    try {
+      st = fs.lstatSync(abs);
+    } catch {
+      mismatches.push(`missing:${fileRel}`);
+      continue;
+    }
+    if (!st.isFile() || st.isSymbolicLink()) {
+      mismatches.push(`unsafe_or_non_file:${fileRel}`);
       continue;
     }
     const actualSha = sha256File(abs);
-    const actualBytes = fs.statSync(abs).size;
+    const actualBytes = st.size;
     if (actualSha !== entry.sha256 || actualBytes !== entry.bytes) {
-      mismatches.push(`digest_mismatch:${entry.file}`);
+      mismatches.push(`digest_mismatch:${fileRel}`);
+    }
+  }
+  for (const expectedRel of BOUNDARY_ARTIFACT_FILES) {
+    if (!seenFiles.has(expectedRel)) {
+      mismatches.push(`omitted_file:${expectedRel}`);
     }
   }
 

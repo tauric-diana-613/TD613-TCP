@@ -6,6 +6,7 @@
   --bg: #0b0e13;
   --bg-elev: rgba(18, 24, 34, 0.88);
   --bg-card: rgba(22, 29, 41, 0.92);
+  --bg-panel: rgba(16, 22, 32, 0.92);
   --bg-subtle: rgba(255, 255, 255, 0.04);
   --border: rgba(218, 172, 88, 0.22);
   --border-strong: rgba(218, 172, 88, 0.45);
@@ -14,6 +15,7 @@
   --accent: #daac58;
   --accent-ink: #120e06;
   --signal: #5ac8b7;
+  --signal-ink: #061515;
   --danger: #e26d6d;
   --warn: #e5a952;
   --ok: #5bc98c;
@@ -24,6 +26,7 @@
   --bg: #080c11;
   --bg-elev: rgba(13, 21, 31, 0.90);
   --bg-card: rgba(16, 26, 39, 0.93);
+  --bg-panel: rgba(13, 21, 31, 0.93);
   --bg-subtle: rgba(87, 208, 230, 0.05);
   --border: rgba(87, 208, 230, 0.24);
   --border-strong: rgba(87, 208, 230, 0.5);
@@ -32,6 +35,7 @@
   --accent: #57d0e6;
   --accent-ink: #041319;
   --signal: #96e7ad;
+  --signal-ink: #061515;
   --danger: #ef7474;
   --warn: #f0b65e;
   --ok: #6fd89c;
@@ -42,6 +46,7 @@
   --bg: #f4efe5;
   --bg-elev: rgba(249, 246, 239, 0.94);
   --bg-card: rgba(255, 253, 248, 0.97);
+  --bg-panel: rgba(252, 248, 239, 0.97);
   --bg-subtle: rgba(28, 25, 20, 0.045);
   --border: rgba(139, 64, 46, 0.22);
   --border-strong: rgba(139, 64, 46, 0.48);
@@ -50,6 +55,7 @@
   --accent: #8b402e;
   --accent-ink: #fffaf3;
   --signal: #1e646f;
+  --signal-ink: #ffffff;
   --danger: #a82828;
   --warn: #945d14;
   --ok: #1d6b43;
@@ -199,7 +205,7 @@ html, body {
 
 .tool-chip.is-active {
   background: var(--signal);
-  color: #061515;
+  color: var(--signal-ink, #061515);
   border-color: var(--signal);
   font-weight: 600;
 }
@@ -329,6 +335,18 @@ html, body {
   gap: 14px;
 }
 
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .stack-col {
   display: flex;
   flex-direction: column;
@@ -366,6 +384,14 @@ html, body {
 .mono {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.card code,
+.specimen-item code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Form Controls & Buttons */
@@ -391,6 +417,11 @@ textarea {
   padding: 8px 11px;
   font-family: inherit;
   font-size: 0.88rem;
+}
+
+select option {
+  background: var(--bg-panel);
+  color: var(--text);
 }
 
 textarea.mono,
@@ -452,7 +483,7 @@ button.btn-chip {
 
 button.btn-chip.is-selected {
   background: var(--signal);
-  color: #061515;
+  color: var(--signal-ink, #061515);
   border-color: var(--signal);
   font-weight: 700;
 }
@@ -691,14 +722,17 @@ table.obs-table th {
 }
 
 .v21-archive-frame .chamber-tab.is-active,
-.v21-archive-frame .chamber-tab[aria-selected="true"] {
+.v21-archive-frame .chamber-tab[aria-selected="true"],
+.v21-archive-frame .tab.active,
+.v21-archive-frame .tab[aria-selected="true"] {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
   font-weight: 700;
 }
 
-.v21-archive-frame .chamber-panel:not(.is-active) {
+.v21-archive-frame .chamber-panel:not(.is-active),
+.v21-archive-frame .panel[hidden] {
   display: none;
 }
 
@@ -727,14 +761,26 @@ table.obs-table th {
 }
 
 @media (max-width: 960px) {
-  .grid-2, .grid-3 {
+  .grid-2, .grid-3, .grid-4 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+.kpi-pill {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+select {
+  max-width: 100%;
+}
+
 @media (max-width: 720px) {
   .obs-header {
-    padding: 8px 12px;
+    padding: 6px 10px;
+  }
+  .obs-header-inner {
+    gap: 6px;
   }
   .obs-main {
     padding: 12px 12px 36px;
@@ -746,12 +792,12 @@ table.obs-table th {
     display: none;
   }
   .room-tab {
-    padding: 5px 10px;
-    font-size: 0.78rem;
+    padding: 4px 9px;
+    font-size: 0.76rem;
   }
   .tool-chip {
-    padding: 4px 8px;
-    font-size: 0.72rem;
+    padding: 3px 7px;
+    font-size: 0.7rem;
   }
 }
 
@@ -759,7 +805,7 @@ table.obs-table th {
 .hma-panel {
   margin-top: 18px;
   padding: 16px 18px;
-  background: var(--bg-panel, rgba(16, 22, 32, 0.92));
+  background: var(--bg-panel, var(--bg-card));
   border: 1px solid var(--border-strong, rgba(218, 172, 88, 0.35));
   border-radius: 6px;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
@@ -798,6 +844,7 @@ table.obs-table th {
   background: rgba(255, 250, 240, 0.7);
 }
 
+svg.hma-geo-svg,
 .hma-geo-svg svg {
   width: 100%;
   height: auto;
@@ -858,4 +905,178 @@ table.obs-table th {
   .hma-banner {
     gap: 8px;
   }
+}
+
+/* Unified Live Operator Cryptographic Workbench (THOMA V4.1) */
+.live-op-card {
+  border-color: rgba(218, 172, 88, 0.45);
+}
+
+.live-op-header,
+.live-op-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.live-op-login-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.live-op-checkgrid {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  font-size: 0.86rem;
+}
+
+.live-op-profile-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+
+.live-op-alert {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.live-op-alert.is-error {
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  background: rgba(127, 29, 29, 0.25);
+  color: #fecaca;
+}
+
+.live-op-alert.is-ok {
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  background: rgba(6, 78, 59, 0.25);
+  color: #a7f3d0;
+}
+
+[data-register="parchment-ink"] .live-op-alert.is-error {
+  background: rgba(185, 28, 28, 0.12);
+  border-color: rgba(153, 27, 27, 0.55);
+  color: #7f1d1d;
+}
+
+[data-register="parchment-ink"] .live-op-alert.is-ok {
+  background: rgba(6, 95, 70, 0.11);
+  border-color: rgba(4, 120, 87, 0.5);
+  color: #064e3b;
+}
+
+/* RPB-B-0.XXV — Flow-Core Pedagogue, OCD & Dyslexia-Friendly Reading Comfort */
+.live-op-card.pedagogue-comfort {
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  word-spacing: 0.06em;
+}
+
+.live-op-card.pedagogue-comfort p,
+.live-op-card.pedagogue-comfort li,
+.live-op-card.pedagogue-comfort label {
+  max-width: 72ch;
+}
+
+.live-op-card.pedagogue-comfort button,
+.live-op-card.pedagogue-comfort select,
+.live-op-card.pedagogue-comfort input[type="text"],
+.live-op-card.pedagogue-comfort input[type="number"],
+.live-op-card.pedagogue-comfort input[type="password"] {
+  min-height: 36px;
+}
+
+.flow-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.82rem;
+}
+
+.flow-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.flow-step-pill.is-active {
+  border-color: rgba(218, 172, 88, 0.85);
+  background: rgba(218, 172, 88, 0.16);
+  font-weight: 600;
+}
+
+.consequence-band {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border-left: 4px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.consequence-safe {
+  border-left-color: #10b981;
+  background: rgba(16, 185, 129, 0.09);
+}
+
+.consequence-offline-sign {
+  border-left-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.consequence-live-broadcast {
+  border-left-color: #ef4444;
+  background: rgba(239, 68, 68, 0.11);
+}
+
+[data-register="parchment-ink"] .consequence-safe {
+  background: rgba(5, 150, 105, 0.09);
+  color: #064e3b;
+}
+
+[data-register="parchment-ink"] .consequence-offline-sign {
+  background: rgba(217, 119, 6, 0.1);
+  color: #78350f;
+}
+
+[data-register="parchment-ink"] .consequence-live-broadcast {
+  background: rgba(220, 38, 38, 0.1);
+  color: #7f1d1d;
+}
+
+.trial-3file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.trial-file-slot {
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
 }

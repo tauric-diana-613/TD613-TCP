@@ -143,13 +143,45 @@ export function runPedagogueAgent(input = {}) {
     });
   }
 
-  // Route 4: Gesture Consequence Input (Historical Adapter)
-  if (value.gestures || value.task) {
-    const consequenceResult = compilePedagogueGestureConsequenceAudit(value);
+  // Route 4: Gesture Consequence Input (PA-02 Repair: project strictly the 6 declared schema keys
+  // and map .classification fail-closed — never silently launder undefined into 'SUPPORTED'!)
+  if (value.gestures || value.task || value.steps || value.initial_state) {
+    const rawCase = (value.gestures && typeof value.gestures === 'object' && !Array.isArray(value.gestures))
+      ? value.gestures
+      : value;
+    const projectedCase = {
+      schema: rawCase.schema,
+      case_id: rawCase.case_id,
+      observation: rawCase.observation,
+      rest_exit: rawCase.rest_exit,
+      initial_state: rawCase.initial_state,
+      steps: rawCase.steps
+    };
+    const missingRequired = Object.entries(projectedCase).filter(([, v]) => v === undefined).map(([k]) => k);
+    if (missingRequired.length > 0) {
+      return freeze({
+        agent: 'PEDAGOGUE',
+        role: 'GESTURE_CONSEQUENCE_AUDITOR',
+        verdict: 'HELD',
+        classification: 'GESTURE_CONSEQUENCE_DEFICIT',
+        violations: ['INCOMPLETE_GESTURE_CONSEQUENCE_DECLARATION'],
+        missing_fields: missingRequired,
+        details: { missing_fields: missingRequired, fail_closed_pa02_repair: true },
+        authority: { recommendation_only: true, human_closure_required: true }
+      });
+    }
+    const consequenceResult = compilePedagogueGestureConsequenceAudit(projectedCase);
+    const derivedVerdict = consequenceResult.classification === 'DECLARED_GESTURE_CONSEQUENCES_PRESERVED'
+      && Array.isArray(consequenceResult.findings)
+      && consequenceResult.findings.length === 0
+      ? 'SUPPORTED'
+      : 'HELD';
     return freeze({
       agent: 'PEDAGOGUE',
       role: 'GESTURE_CONSEQUENCE_AUDITOR',
-      verdict: consequenceResult.verdict || 'SUPPORTED',
+      verdict: derivedVerdict,
+      classification: consequenceResult.classification,
+      violations: (consequenceResult.findings || []).map((f) => f.code),
       details: consequenceResult,
       authority: { recommendation_only: true, human_closure_required: true }
     });

@@ -23,6 +23,10 @@ import {
   runAllHouseComparativeExperiments,
 } from '../app/engine/recon-salon-v3/house-of-many-addresses/index.js';
 import {
+  THOMA_RELEASE_VERSION,
+  RECON_SALON_PRESENTATION_VERSION,
+} from '../app/engine/recon-salon-v3/thoma-version.js';
+import {
   RECEIVER_CLASSES,
   auditDerivationProvenanceRelease,
   exportHousePublicEvidencePacket,
@@ -70,6 +74,8 @@ async function main() {
 
   const receipt = {
     schema: 'td613.wild-field.house-of-many-addresses.qualification-receipt/v2',
+    thoma_release_version: THOMA_RELEASE_VERSION,
+    presentation_layer_version: RECON_SALON_PRESENTATION_VERSION,
     commission_id: HOUSE_OF_MANY_ADDRESSES_ANNEX.commission_id,
     generated_at_utc: new Date().toISOString(),
     baseline_main_commit: HOUSE_OF_MANY_ADDRESSES_ANNEX.baseline_main_commit,

@@ -7,6 +7,7 @@ import {
   voyage,
   bench as voyageBench,
 } from '../../engine/recon-salon-v3/bell-archive/voyage.js';
+import { THOMA_RELEASE_VERSION } from '../../engine/recon-salon-v3/thoma-version.js';
 import {
   inspect as foundryInspect,
   sample as foundrySample,
@@ -157,6 +158,12 @@ import {
 } from './observatory-concepts.js';
 import { createObservatoryField, REGISTER_PALETTES } from './observatory-field.js';
 import { createHmaRoomState, renderHmaRoomAnnex } from './house-of-many-addresses-rooms.js';
+import {
+  createLiveOperatorState,
+  probeLocalOperatorBridge,
+  terminateLocalOperatorBridgeSession,
+  renderLiveOperatorWorkbench,
+} from './live-operator-workbench.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -203,6 +210,9 @@ function initialState() {
     registerTheme: 'slate-brass',
     quietMode: false,
     localSecretBoundaryState: 'STANDBY_SYNTHETIC_ONLY',
+    liveOp: createLiveOperatorState(),
+    operatorIngressModalOpen: false,
+    operatorIngressError: null,
     restActive: false,
     visualRestOnly: false,
     bridgeOpen: false,
@@ -253,6 +263,7 @@ function initialState() {
     forensicsResult: null,
     stemmaSccResult: null,
     bariumMeals: [],
+    bariumLeakText: '',
     bariumTraceResult: null,
     e6TripletResult: null,
     custodyLockResult: null,
@@ -260,6 +271,7 @@ function initialState() {
     shieldResult: null,
     codeSwitchResult: null,
     cell32Scheme: 'U36_F257',
+    cell32SplitScheme: 'U36_F257',
     cell32State: null,
     cell32ExpectedDigest: null,
     cell32CorruptNodes: [],
@@ -295,6 +307,8 @@ function initialState() {
     opsecResult: null,
     opsecMode: 'sealed_mission_packet',
     opsecEndpoint: 'http://127.0.0.1:11434/v1/chat/completions',
+    opsecPayload: '{"task":"Compare structural invariants without exporting private text"}',
+    opsecHasKey: false,
     activeMaterialName: 'SALON_PARTICIPANT_SOP_V2_1.md',
     activeMaterialText: 'Loading frozen V2.1 participant document...',
     activeMaterialMeta: null,
@@ -380,6 +394,12 @@ function renderTools() {
   const brBtn = $('#btn-toggle-bridge');
   if (brBtn) {
     brBtn.classList.toggle('is-active', state.bridgeOpen);
+  }
+  const ingressBtn = $('#btn-open-operator-ingress');
+  if (ingressBtn) {
+    const authed = state.executionBoundary === 'OPERATOR_AUTHENTICATED' || (state.liveOp?.bridgeAvailable && state.liveOp?.authenticated);
+    ingressBtn.textContent = authed ? 'Operator Active ✓' : 'Operator Login';
+    ingressBtn.classList.toggle('is-active', Boolean(state.operatorIngressModalOpen || authed));
   }
   document.documentElement.setAttribute('data-register', state.registerTheme);
   $('#obs-shell')?.classList.toggle('hma-quiet-mode', Boolean(state.quietMode));
@@ -645,7 +665,7 @@ function renderPlayRoom(container) {
           <input type="text" id="arena-abstentions" value="Exact date and station code cannot be resolved from clue alone.">
           <div class="btn-row">
             <button type="button" class="btn-primary" id="btn-arena-lock-guess">Lock Challenger Guess</button>
-            <button type="button" class="btn-secondary" id="btn-arena-reveal" ${state.arenaHostResult && state.arenaGuessResult ? '' : ''}>Reveal & Score Round</button>
+            <button type="button" class="btn-secondary" id="btn-arena-reveal" ${(state.arenaHostResult && state.arenaGuessResult) ? '' : 'disabled'}>Reveal & Score Round</button>
           </div>
           ${state.arenaChallengeInspect ? `<pre class="output-box">${esc(pretty(state.arenaChallengeInspect))}</pre>` : ''}
           ${state.arenaGuessResult ? `<pre class="output-box">${esc(pretty(state.arenaGuessResult))}</pre>` : ''}
@@ -688,18 +708,23 @@ function renderPlayRoom(container) {
     };
     $('#btn-arena-seal', subStage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
-      const res = await sealPlayableChallenge({
-        modeId: $('#arena-mode', subStage).value,
-        roundTitle: $('#arena-title', subStage).value,
-        secretText: $('#arena-secret', subStage).value,
-        maskedClue: $('#arena-clue', subStage).value,
-        keyFacts: $('#arena-facts', subStage).value,
-        hostAlias: 'Host_Operator',
-        hostPlatform: PLATFORM_OPTIONS[0]?.id || 'Human / Local',
-        isPractice: true,
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      state.arenaHostResult = res;
+      try {
+        const res = await sealPlayableChallenge({
+          modeId: $('#arena-mode', subStage).value,
+          roundTitle: $('#arena-title', subStage).value,
+          secretText: $('#arena-secret', subStage).value,
+          maskedClue: $('#arena-clue', subStage).value,
+          keyFacts: $('#arena-facts', subStage).value,
+          hostAlias: 'Host_Operator',
+          hostPlatform: PLATFORM_OPTIONS[0]?.id || 'Human / Local',
+          isPractice: true,
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaHostResult = res;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaHostResult = { valid: false, error: err?.message || 'CHALLENGE_SEAL_FAILED' };
+      }
       renderMain();
     };
     $('#btn-arena-inspect', subStage).onclick = async () => {
@@ -713,60 +738,88 @@ function renderPlayRoom(container) {
     $('#btn-arena-ai-prompt', subStage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
       const code = $('#arena-challenge-input', subStage).value.trim();
-      const inspected = await inspectChallengeCode(code);
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      const promptText = buildChallengerPrompt({ challengeCard: inspected.challengeBundle, challengerPlatform: 'External Blind Peer' });
-      state.arenaChallengeInspect = { ...inspected, challengerPrompt: promptText };
+      try {
+        const inspected = await inspectChallengeCode(code);
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        if (!inspected?.valid || !inspected?.challengeBundle) {
+          state.arenaChallengeInspect = { valid: false, error: inspected?.error || 'CHALLENGE_CODE_INVALID' };
+        } else {
+          const promptText = buildChallengerPrompt({ challengeCard: inspected.challengeBundle, challengerPlatform: 'External Blind Peer' });
+          state.arenaChallengeInspect = { ...inspected, challengerPrompt: promptText };
+        }
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaChallengeInspect = { valid: false, error: err?.message || 'CHALLENGE_PROMPT_BUILD_FAILED' };
+      }
       renderMain();
     };
     $('#btn-arena-lock-guess', subStage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
       const code = $('#arena-challenge-input', subStage).value.trim();
-      const res = await lockChallengerGuess({
-        challengeInput: code,
-        challengerAlias: 'Challenger_Operator',
-        challengerPlatform: 'Human / Local',
-        guessText: $('#arena-guess-text', subStage).value,
-        abstentions: $('#arena-abstentions', subStage).value,
-        reasoning: 'Blind clue inference without guessing unbacked literals.',
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      state.arenaGuessResult = res;
+      try {
+        const res = await lockChallengerGuess({
+          challengeInput: code,
+          challengerAlias: 'Challenger_Operator',
+          challengerPlatform: 'Human / Local',
+          guessText: $('#arena-guess-text', subStage).value,
+          abstentions: $('#arena-abstentions', subStage).value,
+          reasoning: 'Blind clue inference without guessing unbacked literals.',
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaGuessResult = res;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaGuessResult = { valid: false, error: err?.message || 'CHALLENGE_GUESS_LOCK_FAILED' };
+      }
       renderMain();
     };
     $('#btn-arena-reveal', subStage).onclick = async () => {
-      if (!state.arenaHostResult || !state.arenaGuessResult) return;
+      if (!state.arenaHostResult || state.arenaHostResult.valid === false || !state.arenaHostResult.challengeCode) return;
+      if (!state.arenaGuessResult || state.arenaGuessResult.valid === false || !state.arenaGuessResult.guessCode) return;
       const gen = custodyLifecycle.getGeneration();
-      const res = await revealAndScoreRound({
-        challengeInput: state.arenaHostResult.challengeCode,
-        hostUnlockInput: state.arenaHostResult.hostUnlockCode,
-        guessInputs: [state.arenaGuessResult.guessCode],
-      });
-      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-      state.arenaRevealResult = res;
+      try {
+        const res = await revealAndScoreRound({
+          challengeInput: state.arenaHostResult.challengeCode,
+          hostUnlockInput: state.arenaHostResult.hostUnlockCode,
+          guessInputs: [state.arenaGuessResult.guessCode],
+        });
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaRevealResult = res;
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.arenaRevealResult = { valid: false, error: err?.message || 'CHALLENGE_REVEAL_FAILED' };
+      }
       renderMain();
     };
     $('#btn-cp-audit', subStage).onclick = () => {
-      const mat = JSON.parse($('#cp-matrix-input', subStage).value);
-      const unc = $('#cp-uncertainty', subStage).value;
-      const priorB = $('#cp-prior-b', subStage).value;
-      state.counterpartyResult = auditCounterpartyAperture({
-        queryRows: mat,
-        uncertaintyStatus: unc,
-        covarianceSpace: unc === 'VALID_DECLARED' ? 'UNIT_ISOTROPIC_DECLARED' : 'NONE',
-        priorHypothesisB: priorB,
-      });
+      try {
+        const mat = JSON.parse($('#cp-matrix-input', subStage).value);
+        const unc = $('#cp-uncertainty', subStage).value;
+        const priorB = $('#cp-prior-b', subStage).value;
+        state.counterpartyResult = auditCounterpartyAperture({
+          queryRows: mat,
+          uncertaintyStatus: unc,
+          covarianceSpace: unc === 'VALID_DECLARED' ? 'OBSERVATION_NOISE' : 'NONE',
+          priorHypothesisB: priorB,
+        });
+      } catch (err) {
+        state.counterpartyResult = { error: err?.message || 'INVALID_MATRIX_JSON', failClosed: true };
+      }
       renderMain();
     };
     $('#btn-cp-load-undeclared', subStage).onclick = () => {
       $('#cp-uncertainty', subStage).value = 'UNDECLARED';
-      const mat = JSON.parse($('#cp-matrix-input', subStage).value);
-      state.counterpartyResult = auditCounterpartyAperture({
-        queryRows: mat,
-        uncertaintyStatus: 'UNDECLARED',
-        covarianceSpace: 'NONE',
-        priorHypothesisB: $('#cp-prior-b', subStage).value,
-      });
+      try {
+        const mat = JSON.parse($('#cp-matrix-input', subStage).value);
+        state.counterpartyResult = auditCounterpartyAperture({
+          queryRows: mat,
+          uncertaintyStatus: 'UNDECLARED',
+          covarianceSpace: 'NONE',
+          priorHypothesisB: $('#cp-prior-b', subStage).value,
+        });
+      } catch (err) {
+        state.counterpartyResult = { error: err?.message || 'INVALID_MATRIX_JSON', failClosed: true };
+      }
       renderMain();
     };
   } else {
@@ -879,7 +932,7 @@ function buildSightSvg(vecA, vecB, labelA, labelB, selectedIdx) {
     const hA = Math.max(2, a * plotH);
     const hB = Math.max(2, b * plotH);
     const isSel = i === selectedIdx;
-    const stroke = isSel ? 'stroke="#ffffff" stroke-width="1.6"' : '';
+    const stroke = isSel ? 'stroke="var(--text, #eef1f6)" stroke-width="1.6"' : '';
     bars += `<g class="sight-bar" data-coord-idx="${i}" style="cursor:pointer;">
       <rect x="${(x + 2).toFixed(1)}" y="${(padT + plotH - hA).toFixed(1)}" width="${Math.max(4, bw * 0.42).toFixed(1)}" height="${hA.toFixed(1)}" fill="var(--accent)" ${stroke} rx="2"/>
       <rect x="${(x + bw * 0.48).toFixed(1)}" y="${(padT + plotH - hB).toFixed(1)}" width="${Math.max(4, bw * 0.36).toFixed(1)}" height="${hB.toFixed(1)}" fill="var(--signal)" opacity="0.82" rx="2"/>
@@ -970,9 +1023,8 @@ function renderSpyglassRoom(container) {
                 <button type="button" class="btn-secondary" id="btn-reset-practice">Reset Practice Case</button>
                 <button type="button" class="btn-secondary" id="btn-inspect-hygiene">Inspect Hygiene & PUA</button>
               </div>
-              <div class="dropzone" id="spec-dropzone">Drop or click to import .txt / .md / .csv / .jsonl / Safe Harbor / Loom JSON
-                <input type="file" id="spec-file-input" style="display:none;" accept=".txt,.md,.csv,.json,.jsonl">
-              </div>
+              <div class="dropzone" id="spec-dropzone" tabindex="0" role="button" aria-label="Drop or click to import specimen file">Drop or click to import .txt / .md / .csv / .jsonl / Safe Harbor / Loom JSON</div>
+              <input type="file" id="spec-file-input" style="display:none;" accept=".txt,.md,.csv,.json,.jsonl">
             </details>
             ${state.forensicsResult ? `<pre class="output-box" data-testid="forensics-out">${esc(pretty(state.forensicsResult))}</pre>` : ''}
           </div>
@@ -1130,9 +1182,7 @@ function renderSpyglassRoom(container) {
     const dropzone = $('#spec-dropzone', stage);
     const fileInput = $('#spec-file-input', stage);
     if (dropzone && fileInput) {
-      dropzone.onclick = () => fileInput.click();
-      fileInput.onchange = async () => {
-        const file = fileInput.files?.[0];
+      const handleFile = async (file) => {
         if (!file) return;
         const gen = custodyLifecycle.getGeneration();
         try {
@@ -1160,9 +1210,27 @@ function renderSpyglassRoom(container) {
             state.forensicsResult = { importedFormat: imported.format, schema: imported.schema, routedTo: imported.routeTo };
           }
         } catch (err) {
+          if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
           state.forensicsResult = { error: err.message || String(err), failClosed: true };
         }
         renderMain();
+      };
+      dropzone.onclick = () => fileInput.click();
+      dropzone.onkeydown = (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          fileInput.click();
+        }
+      };
+      dropzone.ondragover = (ev) => { ev.preventDefault(); };
+      dropzone.ondrop = (ev) => {
+        ev.preventDefault();
+        const file = ev.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      };
+      fileInput.onchange = () => {
+        const file = fileInput.files?.[0];
+        if (file) handleFile(file);
       };
     }
     $('#btn-run-aperture', stage).onclick = () => {
@@ -1180,7 +1248,7 @@ function renderSpyglassRoom(container) {
           currentOperator: [[1, 0, 0], [0, 1e-6, 0]],
           candidateProbes: [[0, 0, 1]],
           uncertaintyStatus: 'VALID_DECLARED',
-          covarianceSpace: 'UNIT_ISOTROPIC_DECLARED',
+          covarianceSpace: 'OBSERVATION_NOISE',
         });
       } else if (p === 'INVALID_COV') {
         state.apertureResult = calibrateSpyglassAperture({
@@ -1288,7 +1356,7 @@ function renderSpyglassRoom(container) {
             <button type="button" class="btn-primary" id="btn-mint-barium">Mint 4 Paraphrase-Proof Briefings</button>
           </div>
           <label class="field-label" for="barium-leak-text">Trace Pasted / Paraphrased Excerpt</label>
-          <textarea id="barium-leak-text" rows="3" placeholder="Paste any suspected leak excerpt here..."></textarea>
+          <textarea id="barium-leak-text" rows="3" placeholder="Paste any suspected leak excerpt here...">${esc(state.bariumLeakText || '')}</textarea>
           <div class="btn-row">
             <button type="button" class="btn-secondary" id="btn-trace-barium">Trace Back to Recipient</button>
           </div>
@@ -1332,13 +1400,13 @@ function renderSpyglassRoom(container) {
       state.bariumMeals = mintS3BariumMeals(active.text, 4);
       const firstMeal = state.bariumMeals[0];
       if (firstMeal) {
-        const area = $('#barium-leak-text', stage);
-        if (area) area.value = firstMeal.text;
+        state.bariumLeakText = firstMeal.text;
       }
       renderMain();
     };
     $('#btn-trace-barium', stage).onclick = () => {
       const leakTxt = $('#barium-leak-text', stage).value;
+      state.bariumLeakText = leakTxt;
       state.bariumTraceResult = traceBariumMealLeak(state.bariumMeals, leakTxt);
       renderMain();
     };
@@ -1452,6 +1520,7 @@ function renderSpyglassRoom(container) {
       });
       if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
       state.cell32ExpectedDigest = hex;
+      state.cell32SplitScheme = state.cell32Scheme;
       state.cell32State = cellState;
       state.cell32CorruptNodes = [];
       state.cell32DecodeResult = dec;
@@ -1465,7 +1534,7 @@ function renderSpyglassRoom(container) {
           ? state.cell32CorruptNodes.filter((n) => n !== idx)
           : [...state.cell32CorruptNodes, idx];
         const dec = await reconstructDigestCell32({
-          scheme: state.cell32Scheme,
+          scheme: state.cell32SplitScheme || state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
           corruptNodes: nextCorrupt,
           expectedDigestHex: state.cell32ExpectedDigest,
@@ -1481,7 +1550,7 @@ function renderSpyglassRoom(container) {
       decBtn.onclick = async () => {
         const gen = custodyLifecycle.getGeneration();
         const dec = await reconstructDigestCell32({
-          scheme: state.cell32Scheme,
+          scheme: state.cell32SplitScheme || state.cell32Scheme,
           nodeShares: state.cell32State.nodeShares,
           corruptNodes: state.cell32CorruptNodes,
           expectedDigestHex: state.cell32ExpectedDigest,
@@ -1880,14 +1949,24 @@ function renderBenchRoom(container) {
         const file = tf.files?.[0];
         if (!file) return;
         const gen = custodyLifecycle.getGeneration();
-        const buf = new Uint8Array(await file.arrayBuffer());
-        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
-        const dv = new DataView(buf.buffer);
-        const pcm = [];
-        for (let i = 44; i + 1 < buf.length && pcm.length < 4000; i += 2) {
-          pcm.push(dv.getInt16(i, true) / 32768);
+        try {
+          const buf = new Uint8Array(await file.arrayBuffer());
+          if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+          if (buf.length < 46) {
+            state.tideMediaResult = { error: 'WAV_HEADER_TOO_SHORT', failClosed: true };
+            renderMain();
+            return;
+          }
+          const dv = new DataView(buf.buffer);
+          const pcm = [];
+          for (let i = 44; i + 1 < buf.length && pcm.length < 4000; i += 2) {
+            pcm.push(dv.getInt16(i, true) / 32768);
+          }
+          state.tideMediaResult = inspectChime(pcm, 8000);
+        } catch (err) {
+          if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+          state.tideMediaResult = { error: err?.message || 'WAV_PARSE_FAILED', failClosed: true };
         }
-        state.tideMediaResult = inspectChime(pcm, 8000);
         renderMain();
       };
     }
@@ -2025,12 +2104,12 @@ async function loadVerbatimMaterial(name, { capturedGeneration = custodyLifecycl
     };
   };
 
-  if (archive?.materials?.[name] && isFileOrigin) {
+  if (archive?.materials?.[name]) {
     const entry = archive.materials[name];
     const bytes = base64ToBytes(entry.base64);
     return finalizeVerifiedResult({
       bytes,
-      source: 'EMBEDDED_SELF_CONTAINED',
+      source: isFileOrigin ? 'EMBEDDED_SELF_CONTAINED' : 'EMBEDDED_SELF_CONTAINED',
       embeddedDeclaredSha256: entry.sha256 || null,
     });
   }
@@ -2121,7 +2200,7 @@ async function loadProvenanceArchive({ capturedGeneration = custodyLifecycle.get
     };
   };
 
-  if (archive?.previewProvenance && isFileOrigin) {
+  if (archive?.previewProvenance) {
     const bytes = archive.previewProvenanceBase64
       ? base64ToBytes(archive.previewProvenanceBase64)
       : new TextEncoder().encode(JSON.stringify(archive.previewProvenance));
@@ -2201,7 +2280,7 @@ function renderBridgeRoom(container) {
   container.innerHTML = `
     <div class="room-banner">
       <div>
-        <h2>${state.registerMode === 'formal' ? '5. Bridge & Archive · Symbiotic 3-Seat Packets & V2.1 Frozen Apparatus' : '5. Bridge & Archive · Exchange Safe Packets & Inspect V2.1 Archive'}</h2>
+        <h2>${state.registerMode === 'formal' ? '5. House of Many Addresses · Bridge & V2.1 Frozen Apparatus' : '5. House of Many Addresses · Operator Console, Safe Packets & Archive'}</h2>
         <p>Verify Safe Harbor replay packets against positive prerequisites, run Portable Loom stress-tests & all 7 Loom benches, compile Hush contracts under receiver-relative non-disclosure, or open the unmodified frozen V2.1 7-chamber archive.</p>
       </div>
       <div class="btn-row" style="margin-top:0;align-items:center;">
@@ -2227,6 +2306,8 @@ function renderBridgeRoom(container) {
   if (state.bridgeSub === 'symbiotic') {
     const active = getActiveTarget();
     stage.innerHTML = `
+      <div id="live-operator-workbench-host" data-testid="live-operator-workbench-host" style="margin-bottom:16px;"></div>
+
       <div class="grid-3">
         <div class="card">
           <h3>Seat 1 · Safe Harbor v1 Replay Verifier</h3>
@@ -2275,8 +2356,8 @@ function renderBridgeRoom(container) {
           <div><strong>Integrated Hosted Session Gate:</strong> <code>${esc(boundaryPosture.integratedHostedSessionGate.status)}</code> · lifecycle=<code>${esc(state.sessionLifecycleState)}</code> · pendingTransitions=${pendingSessionTransitions.size} · route=<code>${esc(boundaryPosture.integratedHostedSessionGate.endpoint)}</code></div>
           <div class="muted"><strong>Staged Pre-Egress Relay Hook:</strong> <code>${esc(boundaryPosture.stagedPreEgressRelayHook.mode)}</code> (<code>gateActive=${String(boundaryPosture.stagedPreEgressRelayHook.gateActive)}</code> — ${esc(boundaryPosture.stagedPreEgressRelayHook.governs)})</div>
         </div>
-        ${state.executionBoundary === 'OFFLINE_STANDALONE' ? `
-          <p class="muted" data-testid="op-offline-notice"><strong>OFFLINE_STANDALONE boundary active (<code>file://</code>):</strong> Remote login and hosted session endpoints are disabled. Local analysis and non-disclosing exports run entirely in memory without server custody claims.</p>
+        ${(state.executionBoundary === 'OFFLINE_STANDALONE' || state.liveOp?.bridgeKind === 'LOCAL_PYTHON_HOST' || state.liveOp?.bridgeKind === 'NODE_OS_DAEMON') ? `
+          <p class="muted" data-testid="op-offline-notice"><strong>Local Execution Boundary Active (${esc(state.liveOp?.bridgeKind === 'LOCAL_PYTHON_HOST' ? 'LOCAL_PYTHON_HOST' : state.liveOp?.bridgeKind === 'NODE_OS_DAEMON' ? 'NODE_OS_DAEMON' : 'OFFLINE_STANDALONE')}):</strong> Hosted remote <code>/api/khonapolit</code> endpoints are bypassed on local runtimes. Local operator authentication, discovery, and non-disclosing exports run strictly over your active local boundary.</p>
         ` : `
           <p class="muted">Hosted execution separates <code>PUBLIC_UNAUTHENTICATED</code> (read-only calibration, open reconstruction, local hygiene) from <code>OPERATOR_AUTHENTICATED</code> (same-origin <code>HttpOnly</code> cookie + single-use intent nonce rotation + durable revocation). Unresolved or pending transitions fail closed and reconcile authoritatively on Verified Exit / Case Reset.</p>
           <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
@@ -2297,6 +2378,95 @@ function renderBridgeRoom(container) {
         <pre class="output-box" id="sealed-export-preview" data-testid="sealed-export-out">${state.sealedExportJson ? esc(state.sealedExportJson) : 'Click "Export Sealed Observatory Case" above to run complete-serialization disclosure scanning and generate a case bundle.'}</pre>
       </div>
     `;
+
+    const liveHost = $('#live-operator-workbench-host', stage);
+    if (liveHost) {
+      renderLiveOperatorWorkbench(liveHost, state.liveOp, {
+        onUpdate: renderMain,
+        onBoundaryChange: (lbl) => {
+          state.localSecretBoundaryState = lbl;
+          refreshSignalBar();
+        },
+        onTerminateAndPurgeCase: () => runHostedExitOrResetReconciliation({ mode: 'VERIFIED_EXIT' }),
+        onPipeClueToRoom4: (hints) => {
+          if (!state.hma) state.hma = createHmaRoomState();
+          const featureLineRe = /^(record|hint):\s*(transaction_relation|explicit_time_condition|linkage_evidence)\s*=\s*(same|separate|present|absent)$/i;
+          const validValuesByKey = {
+            transaction_relation: new Set(['same', 'separate']),
+            explicit_time_condition: new Set(['present', 'absent']),
+            linkage_evidence: new Set(['present', 'absent']),
+          };
+          const incomingByKey = new Map();
+          const validLines = [];
+          const contextNotes = [];
+          for (const h of (hints || [])) {
+            const rawNote = String(h?.note || '').trim();
+            if (!rawNote) continue;
+            const m = rawNote.match(featureLineRe);
+            if (m && validValuesByKey[m[2].toLowerCase()]?.has(m[3].toLowerCase())) {
+              const kind = m[1].toLowerCase();
+              const k = m[2].toLowerCase();
+              const v = m[3].toLowerCase();
+              incomingByKey.set(`${kind}:${k}`, `${kind}: ${k}=${v}`);
+            } else {
+              contextNotes.push(`[${h?.category || 'NOTE'}] ${rawNote}`);
+            }
+          }
+          for (const line of incomingByKey.values()) validLines.push(line);
+          if (validLines.length > 0) {
+            const existingLines = String(state.hma.localClueInput || '')
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean)
+              .filter((l) => {
+                const km = l.match(/^(record|hint):\s*([a-z_]+)=/i);
+                return !km || !incomingByKey.has(`${km[1].toLowerCase()}:${km[2].toLowerCase()}`);
+              });
+            state.hma.localClueInput = [...existingLines, ...validLines].join('\n');
+            state.hma.localClueError = null;
+          }
+          if (contextNotes.length > 0) {
+            state.hma.pipedContextNotes = [...new Set([...(state.hma.pipedContextNotes || []), ...contextNotes])];
+          }
+          state.room = 'bench';
+          renderMain();
+        },
+        onPipeOracleToRoom5: (hints) => {
+          if (!state.hma) state.hma = createHmaRoomState();
+          const summary = (hints || []).map((h) => `[${h.category}] ${h.note}`).join(' | ');
+          if (summary) state.hma.oracleStatementText = summary.slice(0, 480);
+          renderMain();
+        },
+        onRehearseApprovalInRoom4: ({ amount, spender, token }) => {
+          if (!state.hma) state.hma = createHmaRoomState();
+          const rawStr = String(amount ?? '0').trim();
+          if (!/^\d+$/.test(rawStr)) {
+            state.liveOp.errorMessage = 'INVALID_APPROVAL_AMOUNT';
+            renderMain();
+            return;
+          }
+          let numericVal = 0;
+          try {
+            let big = BigInt(rawStr);
+            let scalePow = 0;
+            while (big > 1_000_000n) {
+              big /= 1000n;
+              scalePow += 3;
+            }
+            numericVal = Math.max(0, Math.min(1_000_000, Number(big)));
+            if (spender || token || scalePow > 0) {
+              const ctx = `Rehearsal from Workbench: token=${token || 'ERC20'} spender=${spender || 'unknown'} amount=${amount}${scalePow > 0 ? ` (scaled 10^-${scalePow} to ${numericVal} local units)` : ''}`;
+              state.hma.pipedContextNotes = [ctx, ...(state.hma.pipedContextNotes || []).filter((x) => !x.startsWith('Rehearsal from Workbench:'))].slice(0, 8);
+            }
+          } catch {
+            numericVal = 100;
+          }
+          state.hma.localApprovalAmount = String(numericVal);
+          state.room = 'bench';
+          renderMain();
+        },
+      });
+    }
 
     $('#btn-sh-verify', stage).onclick = async () => {
       const gen = custodyLifecycle.getGeneration();
@@ -2455,8 +2625,8 @@ function renderBridgeRoom(container) {
           <h3>Provenance, Qualification Boundaries & Reserved Successor</h3>
           <p class="muted">Preserved boundaries: <code>empirical_replication_count = 0</code>, <code>classification_replay_stability = WITNESSED_MULTI_AXIS_ENVELOPE_BOUNDED</code>, <code>release_authority = false</code>, Western Horizon at rest.</p>
           <div class="specimen-item" style="margin-bottom:10px;">
-            <strong>Reserved Successor Modality (Not Implemented): ${esc(RESERVED_SUCCESSOR_MODALITY.title)}</strong>
-            <div class="muted">${esc(RESERVED_SUCCESSOR_MODALITY.scopeNote)} (<code>status=${esc(RESERVED_SUCCESSOR_MODALITY.status)}</code>, external wallet credentials strictly prohibited)</div>
+            <strong>Preserved V2/PR #1861 Historical Reservation Record (Superseded by ${esc(THOMA_RELEASE_VERSION)} THOMA Annex): ${esc(RESERVED_SUCCESSOR_MODALITY.title)}</strong>
+            <div class="muted">${esc(RESERVED_SUCCESSOR_MODALITY.scopeNote)} (historical status=<code>${esc(RESERVED_SUCCESSOR_MODALITY.status)}</code>; live operator cryptographic modules execute in the unified ${esc(THOMA_RELEASE_VERSION)} THOMA annex above; external third-party credentials remain excluded on hosted/synthetic surfaces)</div>
           </div>
           ${state.provenanceMeta ? `<div style="margin-bottom:6px;"><span class="badge ${state.provenanceMeta.verified ? 'badge-ok' : 'badge-warn'}" data-testid="provenance-verify-badge">${esc(state.provenanceMeta.source)} · ${esc(state.provenanceMeta.verificationStatus)} · Verified: ${String(state.provenanceMeta.verified)}</span></div>` : ''}
           <pre class="output-box" data-testid="provenance-out">${state.provenanceMeta && !state.provenanceMeta.verified ? esc(pretty({ provenanceSuppressed: true, meta: state.provenanceMeta })) : (state.provenanceJson ? esc(pretty({ provenanceSource: state.provenanceMeta?.source || 'LOADED', verificationStatus: state.provenanceMeta?.verificationStatus, counts: state.provenanceJson.counts, frozenCommit: state.provenanceJson.frozen_source_commit, preservedCeilings: state.provenanceJson.preserved_ceilings, filesSample: (state.provenanceJson.files || []).slice(0, 6) })) : 'Loading ./preview-provenance.json...')}</pre>
@@ -2472,7 +2642,12 @@ function renderBridgeRoom(container) {
           state.activeMaterialBlobUrl = null;
         }
         const loaded = await loadVerbatimMaterial(name, { capturedGeneration: gen });
-        if (loaded.stale || !custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        if (loaded.stale || !custodyLifecycle.isCurrent(gen)) {
+          if (loaded.blobUrl) custodyLifecycle.revokeBlobUrl(loaded.blobUrl);
+          custodyLifecycle.recordStaleDrop();
+          return;
+        }
+        if (state.activeMaterialBlobUrl) custodyLifecycle.revokeBlobUrl(state.activeMaterialBlobUrl);
         state.activeMaterialName = name;
         state.activeMaterialText = loaded.text;
         state.activeMaterialMeta = loaded.meta;
@@ -2489,8 +2664,12 @@ function renderBridgeRoom(container) {
           : loadProvenanceArchive({ capturedGeneration: gen }),
       ]).then(([mat, prov]) => {
         if (mat.stale || prov.stale || !custodyLifecycle.isCurrent(gen)) {
+          if (mat.blobUrl) custodyLifecycle.revokeBlobUrl(mat.blobUrl);
           custodyLifecycle.recordStaleDrop();
           return;
+        }
+        if (state.activeMaterialBlobUrl && state.activeMaterialBlobUrl !== mat.blobUrl) {
+          custodyLifecycle.revokeBlobUrl(state.activeMaterialBlobUrl);
         }
         state.activeMaterialText = mat.text;
         state.activeMaterialMeta = mat.meta;
@@ -2587,9 +2766,9 @@ function renderOpsecModal() {
       <label class="field-label" for="opsec-url">Endpoint URL</label>
       <input type="url" id="opsec-url" value="${esc(state.opsecEndpoint)}">
       <label class="field-label" for="opsec-payload">Proposed Outbound Payload</label>
-      <textarea id="opsec-payload" class="mono" rows="4">{"task":"Compare structural invariants without exporting private text"}</textarea>
+      <textarea id="opsec-payload" class="mono" rows="4">${esc(state.opsecPayload || '')}</textarea>
       <div class="btn-row" style="flex-direction:column;align-items:flex-start;gap:4px;">
-        <label class="field-label"><input type="checkbox" id="opsec-has-key"> RAM-only API Key supplied (never persisted to disk/storage)</label>
+        <label class="field-label"><input type="checkbox" id="opsec-has-key" ${state.opsecHasKey ? 'checked' : ''}> RAM-only API Key supplied (never persisted to disk/storage)</label>
         <label class="field-label"><input type="checkbox" id="opsec-confirmed" ${state.opsecConfirmed ? 'checked' : ''}> Explicit contemporaneous operator authorization for single inspection</label>
       </div>
       <div class="btn-row">
@@ -2599,27 +2778,148 @@ function renderOpsecModal() {
     </div>
   `;
 
-  $('#btn-close-opsec', modal).onclick = () => { state.opsecModalOpen = false; renderOpsecModal(); };
+  $('#btn-close-opsec', modal).onclick = () => {
+    state.opsecPayload = $('#opsec-payload', modal)?.value ?? state.opsecPayload;
+    state.opsecHasKey = Boolean($('#opsec-has-key', modal)?.checked);
+    state.opsecModalOpen = false;
+    renderOpsecModal();
+  };
   $('#btn-run-opsec-check', modal).onclick = async () => {
     const gen = custodyLifecycle.getGeneration();
     const mode = $('#opsec-mode-sel', modal).value;
     const endpoint = $('#opsec-url', modal).value;
+    const payloadText = $('#opsec-payload', modal).value;
+    const hasKey = Boolean($('#opsec-has-key', modal).checked);
     const confirmed = $('#opsec-confirmed', modal).checked;
     const res = await inspectPreEgressFirewall({
       mode,
       endpointUrl: endpoint,
-      payloadText: $('#opsec-payload', modal).value,
-      apiKeyPresent: $('#opsec-has-key', modal).checked,
+      payloadText,
+      apiKeyPresent: hasKey,
       operatorConfirmed: confirmed,
       privateDocs: state.docs,
     });
     if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
     state.opsecMode = mode;
     state.opsecEndpoint = endpoint;
+    state.opsecPayload = payloadText;
+    state.opsecHasKey = hasKey;
     state.opsecConfirmed = confirmed;
     state.opsecResult = res;
     renderOpsecModal();
   };
+}
+
+function renderOperatorIngressModal() {
+  const modal = $('#operator-ingress-modal');
+  if (!modal) return;
+  modal.hidden = !state.operatorIngressModalOpen;
+  if (!state.operatorIngressModalOpen) return;
+
+  const isLocalDaemon = state.liveOp?.bridgeKind === 'NODE_OS_DAEMON';
+  const isPythonHost = state.liveOp?.bridgeKind === 'LOCAL_PYTHON_HOST';
+  const isPythonAuthed = isPythonHost && Boolean(state.liveOp?.authenticated);
+  const isOfflineStandalone = typeof window !== 'undefined' && window.location?.protocol === 'file:';
+  modal.innerHTML = `
+    <div class="opsec-sheet" role="dialog" aria-modal="true" aria-labelledby="op-ingress-title">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="op-ingress-title" style="margin:0;">TD613 · Operator Secret Sign-In Membrane</h3>
+        <button type="button" class="btn-secondary" id="btn-close-op-ingress">Close</button>
+      </div>
+      <p class="muted">Enters an operator credential directly over the active runtime boundary (<code>${isLocalDaemon ? '127.0.0.1 NODE_OS_DAEMON (/local-api/auth/login)' : isPythonHost ? '127.0.0.1 LOCAL_PYTHON_HOST (cookie + CSRF authenticated)' : isOfflineStandalone ? 'OFFLINE_STANDALONE (file://)' : 'HOSTED (/api/khonapolit?operation=recon-salon-session)'}</code>). Secret buffers are cleared from input fields immediately on submit and never persisted to Web Storage.</p>
+      ${isPythonAuthed ? `
+        <p class="badge badge-ok">Companion Python Loopback Host session is active and CSRF-authenticated. Manage keys and lock the console in Room 5 (Bridge &amp; Archive).</p>
+        <div class="btn-row"><button type="button" class="btn-primary" id="btn-go-workbench-room5">Open Cryptographic Console in Room 5</button></div>
+      ` : isPythonHost ? `
+        <p class="badge badge-warn">Companion Python Loopback Host session expired or locked. Re-authenticate via the local loopback login page before continuing.</p>
+        <div class="btn-row">
+          <a class="btn-primary" href="/" style="display:inline-flex;align-items:center;padding:8px 14px;text-decoration:none;border-radius:8px;">Open Local Python Login Gate (/)</a>
+          <button type="button" class="btn-secondary" id="btn-go-workbench-room5">Open Room 5 Console</button>
+        </div>
+      ` : isOfflineStandalone ? `
+        <p class="badge badge-ok">Standalone file:// runtime already permits offline in-tab workbench execution in Room 5 (Bridge &amp; Archive).</p>
+        <div class="btn-row"><button type="button" class="btn-primary" id="btn-go-workbench-room5">Open Cryptographic Console in Room 5</button></div>
+      ` : `
+        <label class="field-label" for="modal-op-secret">Operator Access Secret</label>
+        <input type="password" id="modal-op-secret" data-testid="modal-op-secret" autocomplete="off" placeholder="Enter operator secret">
+        ${state.operatorIngressError ? `<p class="badge badge-danger" role="alert" style="margin-top:6px;">${esc(state.operatorIngressError)}</p>` : ''}
+        <div class="btn-row">
+          <button type="button" class="btn-primary" id="btn-submit-op-ingress">Sign In &amp; Open Workbench</button>
+          <button type="button" class="btn-secondary" id="btn-go-workbench-room5">Jump to Room 5 Console</button>
+        </div>
+      `}
+    </div>
+  `;
+
+  $('#btn-close-op-ingress', modal).onclick = () => {
+    state.operatorIngressModalOpen = false;
+    state.operatorIngressError = null;
+    renderOperatorIngressModal();
+    renderTools();
+  };
+  $('#btn-go-workbench-room5', modal)?.addEventListener('click', () => {
+    state.operatorIngressModalOpen = false;
+    state.room = 'bridge';
+    state.bridgeSub = 'symbiotic';
+    renderMain();
+  });
+  const submitIngress = async () => {
+    const gen = custodyLifecycle.getGeneration();
+    const inp = $('#modal-op-secret', modal);
+    const secret = inp ? inp.value : '';
+    if (inp) inp.value = '';
+    state.operatorIngressError = null;
+    if (isLocalDaemon) {
+      let resp = null;
+      let json = null;
+      try {
+        resp = await fetch('/local-api/auth/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ operator_secret: secret }),
+        });
+        json = await resp.json().catch(() => null);
+      } catch (err) {
+        if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+        state.operatorIngressError = err?.message || 'LOCAL_AUTH_FETCH_FAILED';
+        renderOperatorIngressModal();
+        return;
+      }
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      if (!resp.ok || !json?.ok) {
+        state.operatorIngressError = json?.error_code || 'INVALID_OPERATOR_SECRET';
+        renderOperatorIngressModal();
+        return;
+      }
+      await probeLocalOperatorBridge(state.liveOp);
+      if (!custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      registerLiveBoundary();
+    } else {
+      const res = await callOperatorSessionEndpoint('session.create', { access_secret: secret }, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' });
+      if (res.stale || !custodyLifecycle.isCurrent(gen)) { custodyLifecycle.recordStaleDrop(); return; }
+      state.operatorSessionResult = res;
+      if (!res.ok) {
+        state.operatorIngressError = res.body?.error?.code || 'AUTHENTICATION_FAILED';
+        renderOperatorIngressModal();
+        return;
+      }
+    }
+    state.operatorIngressModalOpen = false;
+    state.room = 'bridge';
+    state.bridgeSub = 'symbiotic';
+    renderMain();
+  };
+  $('#btn-submit-op-ingress', modal)?.addEventListener('click', submitIngress);
+  const modalSecretInp = $('#modal-op-secret', modal);
+  if (modalSecretInp) {
+    modalSecretInp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitIngress(); }
+    });
+    modalSecretInp.focus();
+  } else {
+    $('#btn-close-op-ingress', modal)?.focus();
+  }
 }
 
 function renderExitModal() {
@@ -2681,10 +2981,22 @@ function renderExitModal() {
   $('#btn-exit-verified', modal).onclick = () => runHostedExitOrResetReconciliation({ mode: 'VERIFIED_EXIT' });
 }
 
-async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {}) {
+let exitReconciliationInFlight = null;
+
+function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {}) {
+  if (exitReconciliationInFlight) return exitReconciliationInFlight;
+  const p = runHostedExitOrResetReconciliationImpl({ mode }).finally(() => {
+    if (exitReconciliationInFlight === p) exitReconciliationInFlight = null;
+  });
+  exitReconciliationInFlight = p;
+  return p;
+}
+
+async function runHostedExitOrResetReconciliationImpl({ mode = 'VERIFIED_EXIT' } = {}) {
   const isVerifiedExit = mode === 'VERIFIED_EXIT';
   const prevSession = state.operatorSession;
   const prevLifecycleState = state.sessionLifecycleState;
+  const prevLiveOpKind = state.liveOp?.bridgeKind || 'NONE';
   const hasPending = pendingSessionTransitions.size > 0;
   const pendingPromise = hasPending
     ? Promise.allSettled([...pendingSessionTransitions].map((t) => t.promise))
@@ -2692,16 +3004,19 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   const endpoint = prevSession?.endpoint || state.sessionEndpoint || '/api/khonapolit?operation=recon-salon-session';
   const locProto = typeof window !== 'undefined' && window.location?.protocol ? window.location.protocol : 'file:';
   const isOffline = locProto === 'file:';
+  const isLocalBridge = prevLiveOpKind !== 'NONE' && prevLiveOpKind !== 'STANDALONE_FILE';
   const hadActive = Boolean(prevSession && prevSession.authenticated);
 
   // OG-04.3: Never skip hosted remote reconciliation on cached CONFIRMED_ANONYMOUS or
-  // REVOCATION_ACKNOWLEDGED state; another same-origin tab sharing the HttpOnly cookie
-  // jar may have authenticated since this tab last observed status.
-  const canSkipHosted = false;
+  // REVOCATION_ACKNOWLEDGED state; skip only when actually on offline file:// or a verified
+  // localhost operator daemon / Python host (which owns its own local revocation lifecycle).
+  const canSkipHosted = Boolean(isOffline || isLocalBridge);
 
   const lifecycleTransition = custodyLifecycle.advanceGeneration(mode);
   const exitGen = custodyLifecycle.getGeneration();
-  const localTermination = custodyLifecycle.terminateLocalBoundaries(mode);
+  const localTermination = isVerifiedExit
+    ? custodyLifecycle.terminateLocalBoundaries(mode)
+    : Promise.resolve({ attempted: false, terminatedCount: 0, unresolvedCount: 0, preservedForCaseReset: true, status: 'PRESERVED_FOR_CASE_RESET_ONLY' });
   const storageReport = isVerifiedExit ? clearScopedObservatoryStorage() : null;
   const v21Scrub = isVerifiedExit ? scrubV21ChamberDom() : null;
   const transientScrub = isVerifiedExit ? scrubTransientObservatoryInputs() : null;
@@ -2710,7 +3025,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   next.operatorSession = null;
   next.exportReceiverClass = RECEIVER_CLASSES.PUBLIC_SEALED_EXPORT;
   next.executionBoundary = resolveClientExecutionBoundary({ locationProtocol: locProto, operatorSession: null });
-  next.sessionLifecycleState = isOffline
+  next.sessionLifecycleState = (isOffline || isLocalBridge)
     ? SESSION_LIFECYCLE_STATES.OFFLINE_STANDALONE
     : SESSION_LIFECYCLE_STATES.REVOCATION_PENDING;
 
@@ -2720,20 +3035,21 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
     confirmedAnonymousBeforeExit: false,
     localCleanupComplete: true,
     localSessionCleared: true,
-    remoteRevocationAttempted: !isOffline,
+    remoteRevocationAttempted: !canSkipHosted,
     remoteRevocationDispatched: false,
     remoteRevocationAcknowledged: false,
-    remoteRevocationUnresolved: !isOffline,
+    remoteRevocationUnresolved: !canSkipHosted,
     remoteStatus: isOffline
       ? 'NOT_APPLICABLE_OFFLINE'
-      : 'PENDING_REMOTE_RECONCILIATION',
+      : isLocalBridge
+        ? 'NOT_APPLICABLE_LOCAL_BRIDGE'
+        : 'PENDING_REMOTE_RECONCILIATION',
     resultingLifecycleState: next.sessionLifecycleState,
     serverSessionRevoked: false,
     nextBoundary: next.executionBoundary,
   };
 
   if (isVerifiedExit) {
-    const residualAudit = auditResidualCustody({ observatoryState: next, lifecycle: custodyLifecycle });
     state = {
       ...next,
       visualRestOnly: true,
@@ -2749,7 +3065,7 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
         storageReport,
         v21Scrub,
         transientScrub,
-        residualAudit,
+        residualAudit: { status: 'AUDIT_PENDING_LOCAL_TERMINATION', passed: false },
       },
     };
   } else {
@@ -2771,12 +3087,20 @@ async function runHostedExitOrResetReconciliation({ mode = 'VERIFIED_EXIT' } = {
   renderMain();
 
   const privateProcessTermination = await localTermination;
+  // R05: Re-arm live boundary hook and local runtime availability so second-cycle logins & exits remain protected
+  registerLiveBoundary();
+  if (custodyLifecycle.isCurrent(exitGen)) {
+    await probeLocalOperatorBridge(state.liveOp).catch(() => false);
+  }
   if (custodyLifecycle.isCurrent(exitGen) && state.exitReceipt) {
     state.exitReceipt.privateProcessTermination = privateProcessTermination;
+    if (isVerifiedExit) {
+      state.exitReceipt.residualAudit = auditResidualCustody({ observatoryState: state, lifecycle: custodyLifecycle });
+    }
     renderMain();
   }
 
-  if (!isOffline && !canSkipHosted) {
+  if (!canSkipHosted) {
     const resolved = await invalidateOperatorSessionOnExit({
       activeSession: prevSession,
       sessionLifecycleState: prevLifecycleState,
@@ -2809,6 +3133,7 @@ function renderMain() {
   refreshSignalBar();
   renderBridgeDrawer();
   renderOpsecModal();
+  renderOperatorIngressModal();
   renderExitModal();
 
   const stage = $('#obs-main-stage');
@@ -2832,6 +3157,11 @@ function bindGlobalChrome() {
       renderMain();
     });
   }
+  $('#btn-open-operator-ingress')?.addEventListener('click', () => {
+    state.operatorIngressModalOpen = true;
+    renderOperatorIngressModal();
+    renderTools();
+  });
   $('#btn-toggle-register')?.addEventListener('click', () => {
     state.registerMode = state.registerMode === 'plain' ? 'formal' : 'plain';
     renderMain();
@@ -2882,18 +3212,32 @@ function bindGlobalChrome() {
   });
 
   document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      if (state.restActive) { state.restActive = false; state.visualRestOnly = false; renderTools(); return; }
+      if (state.exitModalOpen) { state.exitModalOpen = false; renderMain(); return; }
+      if (state.operatorIngressModalOpen) { state.operatorIngressModalOpen = false; state.operatorIngressError = null; renderOperatorIngressModal(); renderTools(); return; }
+      if (state.opsecModalOpen) {
+        state.opsecPayload = $('#opsec-payload')?.value ?? state.opsecPayload;
+        state.opsecHasKey = Boolean($('#opsec-has-key')?.checked);
+        state.opsecModalOpen = false;
+        renderOpsecModal();
+        return;
+      }
+      if (state.bridgeOpen) { state.bridgeOpen = false; renderBridgeDrawer(); renderTools(); return; }
+      if (state.liveOp?.pendingExportKind) { state.liveOp.pendingExportKind = null; renderMain(); return; }
+    }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
-    if (ev.key === 'q' || ev.key === 'Q') {
+    if (ev.key === '?') {
+      state.bridgeOpen = !state.bridgeOpen;
+      renderBridgeDrawer();
+      renderTools();
+    } else if (ev.key === 'q' || ev.key === 'Q') {
       state.quietMode = !state.quietMode;
       renderMain();
     } else if (ev.key === 'r' || ev.key === 'R') {
       state.restActive = !state.restActive;
       renderTools();
-    } else if (ev.key === 'Escape') {
-      if (state.exitModalOpen) { state.exitModalOpen = false; renderMain(); }
-      else if (state.opsecModalOpen) { state.opsecModalOpen = false; renderOpsecModal(); }
-      else if (state.bridgeOpen) { state.bridgeOpen = false; renderBridgeDrawer(); renderTools(); }
-      else if (state.restActive) { state.restActive = false; state.visualRestOnly = false; renderTools(); }
     }
   });
 }
@@ -3023,6 +3367,16 @@ async function callOperatorSessionEndpoint(operation, payload = {}, { executionB
   }
 }
 
+const LIVE_BOUNDARY_HANDLE = {
+  terminate: () => terminateLocalOperatorBridgeSession(state.liveOp, (lbl) => {
+    state.localSecretBoundaryState = lbl;
+  }),
+};
+
+function registerLiveBoundary() {
+  custodyLifecycle.registerLocalBoundary(LIVE_BOUNDARY_HANDLE);
+}
+
 function bootObservatory() {
   fieldController = createObservatoryField($('#observatory-field-canvas'), () => ({
     room: state.room,
@@ -3033,18 +3387,39 @@ function bootObservatory() {
     pinchCollapse: Boolean(state.shieldResult?.pinch?.pinchCollapse),
     ruptureActive: Boolean(state.beaconResult?.closureDeclared && state.beaconResult?.dualReceiver?.flags?.hasRupture),
   }));
+  registerLiveBoundary();
   bindGlobalChrome();
   initDrillCase();
   renderMain();
 
-  if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
-    callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
-      if (!res?.stale && (res?.body || res?.transportError || res?.httpStatus)) {
-        state.operatorSessionResult = res;
-        renderMain();
-      }
-    });
-  }
+  const bootGen = custodyLifecycle.getGeneration();
+  probeLocalOperatorBridge(state.liveOp, {
+    onCrossTabLogout: () => {
+      state.localSecretBoundaryState = 'STANDBY_SYNTHETIC_ONLY';
+      renderMain();
+    },
+  }).then((bridgeActive) => {
+    if (!custodyLifecycle.isCurrent(bootGen)) { custodyLifecycle.recordStaleDrop(); return; }
+    if (bridgeActive) {
+      registerLiveBoundary();
+      state.localSecretBoundaryState = state.liveOp.vaultSessionActive
+        ? (state.liveOp.bridgeKind === 'NODE_OS_DAEMON' ? 'DAEMON_KEY_LOADED' : 'TAB_KEY_LOADED')
+        : state.liveOp.bridgeKind === 'NODE_OS_DAEMON'
+          ? (state.liveOp.authenticated ? 'DAEMON_AUTHENTICATED' : 'DAEMON_LOCKED')
+          : `${state.liveOp.bridgeKind}_READY`;
+      renderMain();
+      return;
+    }
+    if (typeof window !== 'undefined' && window.location?.protocol !== 'file:' && typeof fetch === 'function') {
+      callOperatorSessionEndpoint('session.status', {}, { executionBoundary: 'PUBLIC_UNAUTHENTICATED' }).then((res) => {
+        if (!custodyLifecycle.isCurrent(bootGen) || res?.stale) return;
+        if (res?.body || res?.transportError || res?.httpStatus) {
+          state.operatorSessionResult = res;
+          renderMain();
+        }
+      });
+    }
+  });
 
   if (typeof window !== 'undefined') {
     window.__td613ObservatoryLifecycle = {

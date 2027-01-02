@@ -76,6 +76,13 @@ export function sendIpcRequest({ socketPath, ipcToken, operation, sessionHandle 
         reject(err);
       }
     });
+    client.on('close', () => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error('IPC_SOCKET_CLOSED_WITHOUT_RESPONSE'));
+      }
+    });
   });
 }
 
@@ -86,6 +93,8 @@ export async function launchIsolatedBoundary({
   idleTtlMs = 5 * 60 * 1000,
   absTtlMs = 20 * 60 * 1000,
   syntheticHarnessMode = false,
+  syntheticOnlyV2 = (process.env.TD613_SYNTHETIC_ONLY === '1'),
+  enableOperatorLiveMode = !syntheticHarnessMode,
   envCheckOverride = process.env,
   execArgvOverride = process.execArgv,
 } = {}) {
@@ -120,6 +129,12 @@ export async function launchIsolatedBoundary({
 
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
+    child.on('error', (err) => {
+      clearTimeout(timeout);
+      try { child.kill(); } catch {}
+      reject(err);
+    });
+    child.stdin.on('error', () => {});
     child.stdout.on('data', (chunk) => {
       stdoutBuf += chunk;
       const nl = stdoutBuf.indexOf('\n');
@@ -128,6 +143,7 @@ export async function launchIsolatedBoundary({
         try {
           resolve(JSON.parse(stdoutBuf.slice(0, nl)));
         } catch (err) {
+          try { child.kill(); } catch {}
           reject(err);
         }
       }
@@ -139,11 +155,14 @@ export async function launchIsolatedBoundary({
     });
 
     // Private stdin bootstrap — IPC token never appears in argv or environment variables
+    const synOnly = Boolean(syntheticOnlyV2);
     child.stdin.write(`${JSON.stringify({
       ipc_token: ipcToken,
       idle_ttl_ms: idleTtlMs,
       abs_ttl_ms: absTtlMs,
-      synthetic_harness_mode: Boolean(syntheticHarnessMode),
+      synthetic_harness_mode: Boolean(syntheticHarnessMode || synOnly),
+      synthetic_only_v2: synOnly,
+      enable_operator_live_mode: synOnly ? false : Boolean(enableOperatorLiveMode),
     })}\n`);
     child.stdin.end();
   });
@@ -169,13 +188,17 @@ export async function launchIsolatedBoundary({
       custodyGeneration: opts.custodyGenerationOverride !== undefined ? opts.custodyGenerationOverride : activeGeneration,
       payload,
       ipcNonce: opts.ipcNonce || null,
+      timeoutMs: opts.timeoutMs || 20_000,
     });
-    if (operation === 'session.open_synthetic' && resp.ok && resp.data?.session_handle) {
+    if ((operation === 'session.open_synthetic' || operation === 'session.open_operator' || (operation === 'vault.decrypt_and_open' && resp.data?.session_restored !== false)) && resp.ok && resp.data?.session_handle) {
       activeHandle = resp.data.session_handle;
       activeGeneration = resp.data.custody_generation;
-    } else if (operation === 'session.close' && resp.ok) {
+    } else if (operation === 'vault.decrypt_and_open' && resp.ok && resp.data?.session_restored === false) {
       activeHandle = null;
-      activeGeneration = resp.custody_generation;
+      if (resp.data?.custody_generation !== undefined) activeGeneration = resp.data.custody_generation;
+    } else if ((operation === 'session.close' && resp.ok) || resp.error_code === 'SESSION_EXPIRED' || resp.operation === 'REDACTED_RECEIPT_FAIL_CLOSED') {
+      activeHandle = null;
+      if (resp.custody_generation !== undefined) activeGeneration = resp.custody_generation;
     }
     return resp;
   }

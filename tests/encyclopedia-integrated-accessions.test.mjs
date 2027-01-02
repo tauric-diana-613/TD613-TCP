@@ -8,8 +8,8 @@ const hash=x=>createHash('sha256').update(x).digest('hex');
 test('Research accession shares original 843-record index without rewriting its bytes',async()=>{
  const manifest=JSON.parse(await read('reference/manifest.json'));
  const dir=JSON.parse(await read('reference/directory.json'));
- assert.equal(manifest.record_count,1141);
- assert.equal(dir.length,1141);
+ assert.equal(manifest.record_count,1142);
+ assert.equal(dir.length,1142);
  assert.equal(manifest.canonical_payload_sha256,'ff0c98f564c9157f22b8603a20ddefa3ca13d843b17bdfb7e2a495408a49b4c9');
  const old=await Promise.all(dir.slice(0,843).map(r=>read(r.record_path).then(x=>x.replace(/\n$/,''))));
  assert.equal(hash(old.join('\n')),'f47d53b3de722f9cae36aa92450573aa806b6ce26143e048887ef122683e4e25');
@@ -21,7 +21,7 @@ test('Research accession shares original 843-record index without rewriting its 
 test('Ambiance and REST are ordinary indexed and mutually discoverable research records',async()=>{
  const manifest=JSON.parse(await read('reference/manifest.json'));
  const ids=Object.keys(manifest.facets.kind).flatMap(k=>Object.values(manifest.facets.kind[k]).flat());
- for(const id of ['R-DOME-AMBIANCE-20261023','R-DOLLHOUSE-REST-EXIT-20261023','R-ENCYCLOPEDIA-LAB-279-20261023','ASSESS-G-260','PROGRAM-P14'])
+ for(const id of ['R-DOME-AMBIANCE-20261023','R-DOLLHOUSE-REST-EXIT-20261023','R-ENCYCLOPEDIA-LAB-279-20261023','R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221','ASSESS-G-260','PROGRAM-P14'])
   assert.ok(ids.includes(id),'facet index missing '+id);
  const ambiance=JSON.parse(await read('reference/records/R-DOME-AMBIANCE-20261023.json'));
  const rest=JSON.parse(await read('reference/records/R-DOLLHOUSE-REST-EXIT-20261023.json'));
