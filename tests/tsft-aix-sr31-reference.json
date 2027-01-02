@@ -6,20 +6,20 @@
     "status": "CANDIDATE_UNPUBLISHED",
     "title": "The Same Floor Twice",
     "edition": "v6.2.0",
-    "source_edition_sha256": "456f6c63bf9d763b92b2feb1069fde7c4738e8a30d52fd3d0f3700cf5abe7f91",
+    "source_edition_sha256": "735de04a666dc7019a2308ec826a8c4941f6f02dbcfe51b51d75adcbaa3628df",
     "canonical_path": "/the-same-floor-twice",
     "artifacts": {
       "hosted_html": {
         "file": "index.html",
         "url": "/the-same-floor-twice",
-        "bytes": 2086402,
-        "sha256": "189c8f28d0ba13b7bbd2763031f1d01ede5e3c6a2e56aae79e44262c3d2a4186"
+        "bytes": 2092535,
+        "sha256": "d5f232b7ab1bc0afe487faa136e9d07589e19193b0612518aa9e79ed8d4dd61d"
       },
       "companion_zip": {
         "file": "The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
         "url": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
-        "bytes": 1463723,
-        "sha256": "20399bd28b5b4875856aecd839b560e78b5e12544e3663d73411e633768cc8f2",
+        "bytes": 1465116,
+        "sha256": "09dc6c6801af1d31e45c8c9b6a460e08c2d7036e6cdab38b7ac52e946cb95d50",
         "entries": 173,
         "media_type": "application/zip"
       }
@@ -148,7 +148,7 @@
     "src/app/exhibition-spec.mjs": "3a883bfe24f1fbbfe33a4b622d71af6159941a08e6802bdc403101909d502c67",
     "src/app/floor-canvas.mjs": "1a099251521144b7accd22c7d87103fe424cfaa733f33bb9c263b5628db11178",
     "src/app/instrument-tools.mjs": "05132990faa09f62dc9a27e8958138e6a22927f20dfab0078b1677a24b4d223c",
-    "src/app/main.mjs": "2173d03ff68af8049c555ca0e4556236e617d5d7ba62e32a492d4b994bbb024e",
+    "src/app/main.mjs": "dc54c0792a353e4b2cedcac22c5cbfb2a17936fcf1a73356af5d9951f006162d",
     "src/app/phason-dial.mjs": "57e9fe384acdb64b4cd14f44bff8ef8f500116b678059abdec1b2e8e3d6f554c",
     "src/app/safe-dom.mjs": "fbd3335d4b02810930ea9655a65888f989a938ef5e5b9fc3a3b4dc7acfc00de1",
     "src/app/state.mjs": "01e23994e22641dcf3eb0269ad74d336eed31874cee2537da56b598965064804",
@@ -168,12 +168,12 @@
     "src/rooms/light-guide.mjs": "79971a834e9e535dbb91b243cad9dba2d93eea2ddb392654de68c503d9fb8fe0",
     "src/rooms/room-annex-rest.mjs": "7ec337ae07b6deca8c9edea9d382e7f468773162d43dd31c5adda9d597325da1",
     "src/rooms/room-featured.mjs": "c72e393b6220090ddfc1caf5387d3f51c32d81c8a9d4c9275f7cc36b2af2230d",
-    "src/rooms/room-opus-couture.mjs": "f00447ff52f6d7663d3bbd53513c740bfad2137fea9677e4c1cf39972779ce64",
+    "src/rooms/room-opus-couture.mjs": "047a5ed0c257612b6b07fb28fc3680c348dbcdf8b86ce832d0c6f4c70c7cf70c",
     "src/rooms/room-phoenix.mjs": "61d0888ac2f77322b0aaa69479e5c9882a0aab9bfe70fe12153e3ff2bc72b37b",
     "src/rooms/room-seventh-fitting.mjs": "76f84b9a800d491967dd3e6226aca3e09ffb3044f43355931ebb3991bb978c58",
     "src/rooms/room-tau-chamber.mjs": "1ffebad5c0fb412f81ed6b8c1f58db8d9892ff5c5109b2b3697fa18073b13ce4",
-    "src/rooms/room-tawanna-amari.mjs": "1052327c203dffed4975d840f62cfeef19bbb74bf0c5b4116a085784b2ccb944",
-    "src/styles/exhibition.css": "04cdf53720fd55ba0f8e0c782c2798cf5da875a53f17acd2255ce650160533e9",
+    "src/rooms/room-tawanna-amari.mjs": "b535c39c5f9f5435d714a9dc28f6b709bcf049ce8be89ced9e3561d4a6336df9",
+    "src/styles/exhibition.css": "4b9b19633ddf5f16111835e9a65a962b6e27ef25ff7816911e3756a3f307a929",
     "src/styles/fonts-embedded.css": "c09aecd1e845ffb8fbf595c664256f3e901d10a52e516ff811e79f46b90d0a16",
     "src/tau-gate/cupola-6d.mjs": "186c3f146105713b96e5a0ef3ff6b74780f4e631283d0f30778142b4d4ba640f",
     "src/tau-gate/index.mjs": "62694f4a17b6f2c6b614f9b56300aef8ef6005b99421bb14773d29ba9e3472e1",
@@ -214,5 +214,5 @@
     "verify/witness_tsft51_browser.py": "9a928699dfaf6fa3211454b595049546ae616f0b27bf7ca37c02338baacc69a2",
     "verify/witness_v6_0_2_browser.py": "05c02c6bff5cceb4f3cace160e99dd5efac1b5087dca2fda7c6be73b75300a1a"
   },
-  "discovery_sha256": "c3512fa615389a4502defa66e916c73e36b62b10ea9550afd22db4c29ca971ba"
+  "discovery_sha256": "f0969f875e633d4ac619c57601f329d299b04437fac18c36e6d70ca2add8af9f"
 }

@@ -306,8 +306,12 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
     }));
 
     const material = domEl('textarea', {className:'spec-editor mono', rows:4, 'aria-label':'Material X', placeholder:'Paste X (local only)'});
-    const borrow = domEl('input', {type:'text', 'aria-label':'Named borrowing', placeholder:'Optional named borrowing, comma separated'});
-    const exclude = domEl('input', {type:'text', 'aria-label':'Excluded elements', placeholder:'Optional exclusions, comma separated'});
+    const borrow = domEl('input', {type:'text', 'aria-label':'Named borrowing', placeholder:'e.g. optical field'});
+    const exclude = domEl('input', {type:'text', 'aria-label':'Excluded elements', placeholder:'e.g. body motion'});
+    const scopeFields = domEl('div', {className:'aix-scope-fields'},
+      domEl('label', {}, domEl('span',{textContent:'Named borrowing'}), borrow),
+      domEl('label', {}, domEl('span',{textContent:'Excluded elements'}), exclude),
+      domEl('p',{className:'micro-sub',textContent:'Optional · separate names with commas.'}));
     const feedback = domEl('p', {role:'status'});
     const prepare = domEl('button', {type:'button', className:'pill pill-gold', textContent:'Create a new work from X · prepare handoff'});
     const inspect = domEl('pre', {className:'spec-status mono', textContent:CONTRACT.invocation});
@@ -332,7 +336,7 @@ export function bootExhibition(mountEl = document.body, initialSpec = null) {
         feedback.textContent='Local handoff prepared. No operation has run.';
       } catch(error){feedback.textContent=error.message;}
     });
-    acquireHostCard.append(material,borrow,exclude,prepare,clear,feedback,inspect);
+    acquireHostCard.append(material,scopeFields,prepare,clear,feedback,inspect);
     const adapt=domEl('button',{type:'button',className:'pill',textContent:'Adapt this exhibition · seven rooms'});
     adapt.addEventListener('click',()=>{
       try {
