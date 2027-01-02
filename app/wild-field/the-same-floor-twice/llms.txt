@@ -1,8 +1,8 @@
 # The Same Floor Twice (v6.2.0) — Wild Field Publication Candidate
 
-- Hosted interactive exhibition: `/the-same-floor-twice` (`index.html`, SHA-256: `bf2b5168a3ebcf2c483af717c6279238ce46c29a912faad63a2822e1cab85bc2`)
-- Source edition identity (`source_edition_sha256`): `609a07e6ec4497531d453830993df2d7f9f491ee19e9dfd40b2e194b2fb20b8a`
-- Companion ZIP archive: `/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip` (1454996 bytes, SHA-256: `6a6cbdbfa5c9cea2a4e8b087a83577b90debde83f3684b333f063364f360ec9a`)
+- Hosted interactive exhibition: `/the-same-floor-twice` (`index.html`, SHA-256: `189c8f28d0ba13b7bbd2763031f1d01ede5e3c6a2e56aae79e44262c3d2a4186`)
+- Source edition identity (`source_edition_sha256`): `456f6c63bf9d763b92b2feb1069fde7c4738e8a30d52fd3d0f3700cf5abe7f91`
+- Companion ZIP archive: `/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip` (1463723 bytes, SHA-256: `20399bd28b5b4875856aecd839b560e78b5e12544e3663d73411e633768cc8f2`)
 Create a new work from X using the apparatus. Form remains open. Named borrowing is local; adapt the seven-room exhibition only when explicitly requested. If you cannot access the Companion, disclose that limit.
 Send X through The Same Floor Twice: create a new sovereign work by default. Named borrowing stays local to the requested component; adapt the seven-room exhibition only on explicit request. If the Companion is inaccessible, disclose that limit. Begin with what matters in X, compare a changed condition, invent what is unresolved, and return the work with a checkable account.
 - Candidate: TSFT-AIx-SR3.1 · authority SHA-256: 3ebaec96667b343b8656e6eac3ee26ffb06afb39255e441d5af78c6715b42e35

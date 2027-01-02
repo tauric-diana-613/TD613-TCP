@@ -2258,6 +2258,68 @@ input[type="range"]::-moz-range-thumb {
 .foundry-room[data-input=touch][data-nested] {--tray:clamp(200px,43dvh,480px);--tsft-stage-bottom:calc(var(--tray) + var(--inset) + 6px)}
 .foundry-room[data-input=touch][data-nested] :is(.foundry-dock,.tsft-mobile-controls) {visibility:hidden}
 .foundry-room[data-input=touch] .glass-drawer {scroll-padding-top:110px}
+
+/* Reparative study: legible entrances, source count and separated cloth captions. */
+.foundry-guide-entry { margin-top:4px; min-height:36px; pointer-events:auto; }
+.foundry-placement {
+  position:fixed; z-index:33; left:50%; transform:translateX(-50%);
+  bottom:calc(var(--tsft-stage-bottom,84px) + 8px);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px;
+  max-width:calc(100vw - 132px); width:max-content;
+  background:var(--surface-solid); padding:4px 9px; border-bottom:1px solid var(--gold);
+}
+.foundry-placement [hidden] { display:none; }
+.foundry-placement [role=status]:empty { display:none; }
+.foundry-placement [role=status] { flex-basis:100%; text-align:center; color:var(--ink); font-size:12px; }
+.foundry-placement-preview { position:fixed; z-index:33; width:32px; height:32px; border:1px dashed var(--gold); color:var(--ink); display:grid; place-items:center; border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; }
+.foundry-placement-preview[hidden] {display:none;}
+.foundry-materials [data-geom] { position:relative; background:transparent; border:0; border-bottom:1px solid var(--hairline); border-radius:0; clip-path:none; box-shadow:none; }
+.foundry-materials [data-geom]::before { content:""; display:block; margin:0 auto 4px; width:24px; height:14px; }
+.foundry-materials [data-geom=swarm]::before { background:radial-gradient(circle,var(--teal) 1px,transparent 2px) 0 0/6px 5px; }
+.foundry-materials [data-geom=opaline]::before { border-radius:80%; background:radial-gradient(ellipse at 30% 30%,#fff,#b6eae6 40%,#8277a0 90%); }
+.foundry-materials [data-geom=mesh]::before { background:repeating-linear-gradient(45deg,transparent 0 4px,var(--teal) 4px 5px),repeating-linear-gradient(-45deg,transparent 0 4px,var(--teal) 4px 5px); }
+.foundry-materials [data-geom=cuirass]::before { clip-path:polygon(10% 5%,90% 0,100% 83%,0 100%); background:linear-gradient(120deg,#463c70,#dae3ff 55%,#6e6578 58%,#a495bb); }
+.foundry-materials [data-geom][aria-pressed=true] { border-bottom:3px solid var(--gold); color:var(--gold); }
+.free-light-tools input[type=number] { width:5em; max-width:100%; }
+.free-light-tools select { max-width:100%; }
+.foundry-wardrobe-drawer .wardrobe-section .action-row {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+}
+.foundry-wardrobe-drawer .wardrobe-section .pill { min-height:44px; white-space:normal; }
+.seam-mobile-caption { display:none; }
+@media (max-width:900px) {
+  .seam-room .seam-desktop-tally,.seam-room .seal-echo { display:none; }
+  .seam-room .seam-mobile-caption {
+    display:grid; grid-column:1/-1; flex:1 0 100%; min-width:0;
+    gap:4px; color:var(--ink); text-align:center;
+  }
+  .seam-identities { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; text-align:left; }
+  .seam-identities span { overflow-wrap:anywhere; }
+  .seam-identities span:last-child { text-align:right; }
+  .seam-mobile-caption details { font-size:12px; max-height:18dvh; overflow:auto; }
+  .seam-mobile-caption details summary { cursor:pointer; text-decoration:underline; }
+  .seam-mobile-caption p { margin:4px 0; }
+  .seam-room .seal-sub { overflow-wrap:anywhere; }
+}
+@media (max-height:560px) {
+  .still-whisper {
+    top:46%; max-height:calc(100dvh - 152px); box-sizing:border-box;
+    overflow:auto; overscroll-behavior:contain; padding:10px 16px;
+  }
+  .still-whisper .still-constellation { max-height:35px; width:auto; }
+  .still-whisper .rest-glyph { font-size:20px; }
+  .still-whisper h2 { font-size:19px; }
+  .still-whisper p { font-size:13px; line-height:1.3; margin:4px 0; }
+  .still-whisper .action-row { position:sticky; bottom:0; padding-block:4px; background:var(--surface-solid); }
+}
+@media (pointer:coarse) {
+  html:has(.foundry-room), body:has(.foundry-room),
+  html:has(.fullbleed-room[data-input=touch] [data-el=floorCanvas]),
+  body:has(.fullbleed-room[data-input=touch] [data-el=floorCanvas]) {
+    overflow:hidden; overscroll-behavior:none;
+  }
+  .foundry-guide-entry,.foundry-placement .pill { min-height:44px; }
+}
 @media(max-width:420px) {
   .foundry-room[data-input=touch]:not([data-mobile-controls=open]):not([data-nested]) {--tsft-stage-bottom:calc(116px + var(--inset))}
   .foundry-room[data-input=touch] .foundry-material-bank .foundry-materials .foundry-group-controls {display:grid;grid-template-columns:auto auto 32px}
@@ -2278,3 +2340,47 @@ input[type="range"]::-moz-range-thumb {
   .foundry-room[data-input=touch]:is([data-mobile-controls=open],[data-nested]) :is(.fullbleed-gl-under,.fullbleed-canvas) {left:calc(var(--tray) + 12px);width:calc(100% - var(--tray) - 12px)}
   .foundry-room[data-input=touch]:is([data-mobile-controls=open],[data-nested]) .foundry-shuffle {left:calc(var(--tray) + 10px)}
 }
+/* Room III: one fabric edge, one instrument face. Layout responds to free space. */
+.foundry-room .reparative-dock{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:36;display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none}
+.foundry-room :is(.reparative-material,.reparative-openings){pointer-events:auto;background:var(--surface-solid);border-top:1px solid var(--gold);padding:6px 8px}
+.foundry-room .reparative-material .foundry-group-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;gap:2px}
+.foundry-room .reparative-openings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.foundry-room .reparative-openings [aria-expanded=true]{color:var(--gold);border-bottom:3px solid var(--gold)}
+.foundry-room :is(.reparative-dock,.reparative-face) .pill{min-height:44px;min-width:0;white-space:normal;text-transform:none;letter-spacing:0;font-size:14px;padding:5px 10px;clip-path:none;border-radius:0;overflow-wrap:anywhere}
+.foundry-room :is(.reparative-dock,.reparative-face) :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.foundry-room .reparative-face{position:fixed;z-index:35;right:12px;bottom:86px;width:min(430px,42vw);max-height:calc(100dvh - 250px);overflow:auto;overscroll-behavior:contain;scroll-padding-top:60px;box-sizing:border-box;padding:0 12px 12px;background:var(--surface-solid);border:1px solid var(--hairline);border-top:2px solid var(--gold);color:var(--ink);box-shadow:0 12px 32px #0005}
+.foundry-room .reparative-face[hidden]{display:none!important}
+.foundry-room .reparative-face .drawer-head{position:sticky;top:0;z-index:3;background:var(--surface-solid);padding:10px 0;border-bottom:1px solid var(--hairline);font-size:16px}
+.foundry-room .reparative-face .drawer-head button{min-height:44px;min-width:44px}
+.foundry-room .reparative-face :is(.foundry-group-controls,.action-row){display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.foundry-room .reparative-face .wardrobe-section .action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.foundry-room .reparative-face .wardrobe-section{margin-block:12px}
+.foundry-room :is(.reparative-fields,.reparative-studio-body){display:grid;gap:12px}
+.foundry-room .reparative-face select{max-width:100%;width:auto;min-height:44px;font-size:14px}
+.foundry-room .reparative-face .light-ranges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.foundry-room .reparative-face .light-ranges input{max-width:100%}
+.foundry-room .reparative-face:has(.light-guide:not([hidden])) > :not(.drawer-head,.light-guide){display:none}
+.foundry-room .reparative-studio .foundry-action-bank{position:static;width:auto}
+.foundry-room .reparative-face.wrist-study{left:12px;right:auto;font-size:14px;line-height:1.45}
+@media(max-width:850px){
+ .exhibition-shell .foundry-room{--tsft-stage-top:calc(var(--tsft-seal-end,180px) + 8px);--tsft-stage-bottom:142px}
+ .foundry-room .reparative-dock{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-items:stretch}
+ .foundry-room .reparative-face{width:auto;left:12px;right:12px;bottom:137px;max-height:clamp(138px,33dvh,310px)}
+ .foundry-room .reparative-face.wrist-study{left:12px;right:12px}
+ .exhibition-shell .foundry-room[data-face]:not([data-face='']){--tsft-stage-bottom:calc(142px + clamp(138px,33dvh,310px))}
+ .foundry-room :is(.fullbleed-canvas,.fullbleed-gl-under){inset:var(--tsft-stage-top) 0 auto;width:100%;height:max(100px,calc(100% - var(--tsft-stage-top) - var(--tsft-stage-bottom)));min-height:0}
+ .foundry-room .foundry-placement{bottom:calc(var(--tsft-stage-bottom) + 6px)}
+ .foundry-room .reparative-material .foundry-group-title{display:none}
+ .foundry-room .reparative-material .pill{font-size:clamp(11px,3.2vw,14px);padding-inline:2px}
+ .foundry-room .reparative-openings .pill{padding-inline:4px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .exhibition-shell .foundry-room{--tsft-stage-top:calc(var(--tsft-hud-end,58px) + 8px);--tsft-stage-bottom:76px}
+ .foundry-room .reparative-dock{display:flex;gap:4px}
+ .foundry-room .reparative-face{top:calc(var(--tsft-hud-end,58px) + 6px);bottom:78px;left:auto;right:8px;width:min(44vw,390px);max-height:none}
+ .foundry-room .reparative-face.wrist-study{left:auto;right:8px}
+ .exhibition-shell .foundry-room[data-face]:not([data-face='']){--tsft-stage-bottom:76px}
+ .foundry-room[data-face]:not([data-face='']) :is(.fullbleed-gl-under,.fullbleed-canvas){left:0;width:calc(100% - min(44vw,390px) - 12px);height:max(100px,calc(100% - var(--tsft-stage-top) - 76px))}
+}
+
+.cliff-legend:not([hidden]){display:grid;gap:8px;font-size:12px;line-height:1.4;padding:10px 4px;color:var(--ink);overflow-wrap:anywhere}

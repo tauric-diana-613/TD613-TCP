@@ -182,6 +182,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
   };
 
   let applyingSpec = false;
+  let foundryExitGuard=null;
 
   function getEffectiveFoundryState() {
     // Until SPEC_APPLIED listeners synchronize, the imported state owns this transaction.
@@ -603,6 +604,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
     setRoom(roomId) {
       if (!state.spec.rooms.some((r) => r.id === roomId) || state.activeRoom === roomId) return;
       if (state.activeRoom === 'foundry') {
+        if(foundryExitGuard&&!foundryExitGuard())return;
         state.foundryState = getEffectiveFoundryState();
       }
       state.activeRoom = roomId;
@@ -669,6 +671,7 @@ export function createExhibitionState({ reducedMotion = false, spec: rawSpec = D
       refreshRealizationVerification();
       if (!silent) emit('CHAMBER_STATE_CHANGED');
     },
+    setFoundryExitGuard(fn){foundryExitGuard=typeof fn==='function'?fn:null;},
     setFoundryLiveProvider(fn) {
       state._liveFoundryProvider = typeof fn === 'function' ? fn : null;
     },

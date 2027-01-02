@@ -15,6 +15,7 @@ CACHE_BEFORE = cache_state()
 SPEC=importlib.util.spec_from_file_location("tsft",SOURCE)
 M=importlib.util.module_from_spec(SPEC); SPEC.loader.exec_module(M)
 CACHE_AFTER = cache_state()
+REFERENCE = json.loads((SOURCE.parents[1]/"tests/tsft-aix-sr31-reference.json").read_text(encoding="utf-8"))["manifest"]
 def zip_bytes(extra=None):
     b=io.BytesIO()
     with zipfile.ZipFile(b,"w") as z:
@@ -84,11 +85,11 @@ class Publication(unittest.TestCase):
         manifest=json.loads((pub/"manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["edition"],"v6.2.0")
         self.assertEqual(manifest["status"],"CANDIDATE_UNPUBLISHED")
-        self.assertEqual(report["source_edition_sha256"],"609a07e6ec4497531d453830993df2d7f9f491ee19e9dfd40b2e194b2fb20b8a")
-        self.assertEqual(report["hosted_sha256"],"bf2b5168a3ebcf2c483af717c6279238ce46c29a912faad63a2822e1cab85bc2")
-        self.assertEqual(report["companion_sha256"],"6a6cbdbfa5c9cea2a4e8b087a83577b90debde83f3684b333f063364f360ec9a")
+        self.assertEqual(report["source_edition_sha256"],REFERENCE["source_edition_sha256"])
+        self.assertEqual(report["hosted_sha256"],REFERENCE["artifacts"]["hosted_html"]["sha256"])
+        self.assertEqual(report["companion_sha256"],REFERENCE["artifacts"]["companion_zip"]["sha256"])
         self.assertEqual(report["companion_file"],"The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip")
-        self.assertEqual(report["entries"],171)
+        self.assertEqual(report["entries"],REFERENCE["artifacts"]["companion_zip"]["entries"])
         self.assertEqual((pub/(report["companion_file"]+".sha256")).read_text(encoding="utf-8"),report["companion_sha256"]+"  "+report["companion_file"]+"\n")
         discovery=(pub/"llms.txt").read_text(encoding="utf-8")
         for value in (report["edition"],report["source_edition_sha256"],report["hosted_sha256"],report["companion_sha256"],M.RESOURCE_PATH+report["companion_file"]):
@@ -103,8 +104,8 @@ class Publication(unittest.TestCase):
         report,host,companion=M.validate(pub)
         # Structural validator remains non-executing. This separate, explicit test
         # runs only the reviewed, digest-bound patch edition in a disposable tree.
-        self.assertEqual(report["companion_sha256"],"6a6cbdbfa5c9cea2a4e8b087a83577b90debde83f3684b333f063364f360ec9a")
-        self.assertEqual(report["hosted_sha256"],"bf2b5168a3ebcf2c483af717c6279238ce46c29a912faad63a2822e1cab85bc2")
+        self.assertEqual(report["companion_sha256"],REFERENCE["artifacts"]["companion_zip"]["sha256"])
+        self.assertEqual(report["hosted_sha256"],REFERENCE["artifacts"]["hosted_html"]["sha256"])
         with tempfile.TemporaryDirectory(prefix="tsft-exact-rebuild-") as temp:
             workspace=Path(temp)
             with zipfile.ZipFile(io.BytesIO(companion)) as z:
@@ -251,7 +252,7 @@ assert.equal(c.getState().animating,false);
                     data=response.read()
                     self.assertEqual(data,(root/dest.lstrip("/")).read_bytes())
                     if path.endswith(".zip"):
-                        self.assertEqual(hashlib.sha256(data).hexdigest(),"6a6cbdbfa5c9cea2a4e8b087a83577b90debde83f3684b333f063364f360ec9a")
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),REFERENCE["artifacts"]["companion_zip"]["sha256"])
                         self.assertEqual(response.headers.get("Content-Type"),"application/zip")
                         self.assertEqual(response.headers.get("Content-Disposition"),'attachment; filename="'+name+'"')
                     if path=="/favicon.svg":

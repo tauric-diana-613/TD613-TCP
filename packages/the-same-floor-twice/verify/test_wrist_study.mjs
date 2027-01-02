@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {isolateWristStudy} from '../src/rooms/room-tawanna-amari.mjs';
+import {DEFAULT_BODY_STATE,addFreeEmitter,acquirePhasonFromBodyField,flipResonatorPolarity,normalizeBodyState} from '../src/app/body-of-light.mjs';
+import {createExhibitionState} from '../src/app/state.mjs';
+const original=addFreeEmitter({...DEFAULT_BODY_STATE,showManikin:false,coupleBodyToField:false},-.5,.3,-1);
+const checkpoint=JSON.stringify(original),isolated=isolateWristStudy(original);
+assert.equal(JSON.stringify(original),checkpoint);
+assert.equal(isolated.showManikin,true);assert.equal(isolated.coupleBodyToField,true);assert.equal(isolated.latticeCoupling,0);assert.equal(isolated.fieldMode,'SIGNED_PSI');assert.equal(isolated.emitters.length,0);
+assert.deepEqual(Object.keys(isolated.resonators).filter(k=>isolated.resonators[k].active).sort(),['lWrist','rWrist']);
+const before=acquirePhasonFromBodyField(isolated).sigmaActual,changed=flipResonatorPolarity(isolated,'rWrist');
+assert.notDeepEqual(acquirePhasonFromBodyField(changed).sigmaActual,before);
+assert.deepEqual(acquirePhasonFromBodyField(flipResonatorPolarity(changed,'rWrist')).sigmaActual,before);
+assert.deepEqual(normalizeBodyState(JSON.parse(checkpoint)),original);
+const c=createExhibitionState();c.setRoom('foundry');const floor=c.state.floor.digest;
+c.setFoundryExitGuard(()=>false);c.setRoom('featured');assert.equal(c.state.activeRoom,'foundry');
+c.setFoundryExitGuard(()=>true);c.setRoom('featured');assert.equal(c.state.activeRoom,'featured');assert.equal(c.state.floor.digest,floor);c.setFoundryExitGuard(null);
+console.log(JSON.stringify({overall:'PASS',isolation:'two wrists; source preserved; sign reversible',stateExit:'blocked and accepted',coverage:'model and controller only',empirical_credit:0}));
