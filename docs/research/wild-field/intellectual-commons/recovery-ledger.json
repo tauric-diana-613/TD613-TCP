@@ -1,0 +1,153 @@
+{
+  "schema": "td613.wild-field.recovery-ledger/v1",
+  "scope": "Recovered Library artifacts; original bytes remain outside Git. Identity is not scientific qualification.",
+  "artifacts": [
+    {
+      "filename": "Atlas_Wild_Field_Mathematical_Charter_2026-10-29.md",
+      "bytes": 64369,
+      "sha256": "88057b91faf14339d7a168e7d432d08a46140d94ad25ecd888ed5321e3052acd",
+      "constellation": 4,
+      "status": "LIBRARY_BYTES_RECOVERED",
+      "visibility": "PRIVATE_CUSTODY",
+      "localDirective": "Recover same bytes from local workspace or authorized Library; compare SHA-256 before use; retain original, extract only approved scholarly material."
+    },
+    {
+      "filename": "Atlas_Wild_Field_Mathematical_Charter_2026-10-29.docx",
+      "bytes": 45616,
+      "sha256": "c00baa4c9ad688fdafa398a21daf3b631eedabc8a983e5e19bf68066564a4140",
+      "constellation": 4,
+      "status": "LIBRARY_BYTES_RECOVERED",
+      "visibility": "PRIVATE_CUSTODY",
+      "localDirective": "Recover same bytes from local workspace or authorized Library; compare SHA-256 before use; retain original, extract only approved scholarly material."
+    },
+    {
+      "filename": "Mathematical_Audit_Research_Lexicon_2026-10-21.md",
+      "bytes": 129439,
+      "sha256": "6889415012aec03dda61592aef6b6c2cd82e976508d6e691ddc21f6f003a2a86",
+      "constellation": 9,
+      "status": "LIBRARY_BYTES_RECOVERED",
+      "visibility": "PRIVATE_CUSTODY",
+      "localDirective": "Recover same bytes from local workspace or authorized Library; compare SHA-256 before use; retain original, extract only approved scholarly material."
+    },
+    {
+      "filename": "Mathematical_Audit_Research_Lexicon_2026-10-21.json",
+      "bytes": 179966,
+      "sha256": "84b81e3ff2b91dbe048c0624bac4f029b0453a443ad08a412c0511614139bbae",
+      "constellation": 9,
+      "status": "LIBRARY_BYTES_RECOVERED",
+      "visibility": "PRIVATE_CUSTODY",
+      "localDirective": "Recover same bytes from local workspace or authorized Library; compare SHA-256 before use; retain original, extract only approved scholarly material."
+    },
+    {
+      "filename": "TD613_Ninth_Order_Dollhouse_Custody_And_Chronology_Audit_20261110.md",
+      "bytes": 9441,
+      "sha256": "6827f8e550ee3eaf5778c306e584a6d9ac2f1c2dea60b5b71acfbb82263ee039",
+      "constellation": 6,
+      "status": "LIBRARY_BYTES_RECOVERED",
+      "visibility": "PRIVATE_CUSTODY",
+      "localDirective": "Recover same bytes from local workspace or authorized Library; compare SHA-256 before use; retain original, extract only approved scholarly material."
+    }
+  ],
+  "lexicon": {
+    "repoRevision": "78c7ea6b974e176611fb2ed4d0c59649ebf05f62",
+    "sections": 13,
+    "sourceRecords": 52,
+    "externalLocators": 15,
+    "equations": 23,
+    "episodes": 15,
+    "openQuestions": 16,
+    "claimCeiling": "Recorded historical catalogue; independent publication verification outstanding.",
+    "externalOccurrences": [
+      {
+        "sourceKey": "E01",
+        "locator": "10.1016/j.geb.2012.08.012",
+        "title": "Barelli and Galanis — admissibility and event rationality",
+        "claimCeiling": "Admissibility/tie breaking, no PRCS-A identity"
+      },
+      {
+        "sourceKey": "E02",
+        "locator": "https://ideas.repec.org/a/eee/gamebe/v77y2013i1p21-40.html",
+        "title": "Barelli and Galanis — indexed abstract",
+        "claimCeiling": "Alias candidate E01; abstract only"
+      },
+      {
+        "sourceKey": "E03",
+        "locator": "https://www.dukeupress.edu/touching-feeling",
+        "title": "Sedgwick — Touching Feeling",
+        "claimCeiling": "Interpretive relation, not mathematical equivalence"
+      },
+      {
+        "sourceKey": "E04",
+        "locator": "https://mitpress.mit.edu/9780262720342/the-information-bomb/",
+        "title": "Virilio — The Information Bomb",
+        "claimCeiling": "Acceleration/accident analogy"
+      },
+      {
+        "sourceKey": "E05",
+        "locator": "10.1103/PhysRevLett.133.083405",
+        "title": "Phasonic control study — exact title pending",
+        "claimCeiling": "Physical quasicrystal scope"
+      },
+      {
+        "sourceKey": "E06",
+        "locator": "10.1126/science.adw7751",
+        "title": "Moiré phason microscopy study",
+        "claimCeiling": "Microscopy; no TD613 physical proof"
+      },
+      {
+        "sourceKey": "E07",
+        "locator": "10.1137/25M1725644",
+        "title": "Inverse design of quasiperiodic patterns",
+        "claimCeiling": "Inverse design scope"
+      },
+      {
+        "sourceKey": "E08",
+        "locator": "https://aclanthology.org/2026.findings-acl.2089/",
+        "title": "EntroBench",
+        "claimCeiling": "Provenance deformation; verify scope"
+      },
+      {
+        "sourceKey": "E09",
+        "locator": "https://aclanthology.org/2026.acl-long.573/",
+        "title": "AgentMark",
+        "claimCeiling": "Not evidence of private session origin"
+      },
+      {
+        "sourceKey": "E10",
+        "locator": "https://aclanthology.org/2026.findings-acl.990/",
+        "title": "TTP-Detect",
+        "claimCeiling": "Watermark under assumptions"
+      },
+      {
+        "sourceKey": "E11",
+        "locator": "arxiv:2605.23820",
+        "title": "Inferential privacy leakage",
+        "claimCeiling": "Cohort limitations"
+      },
+      {
+        "sourceKey": "E12",
+        "locator": "arxiv:2602.23079",
+        "title": "Stylometry-assisted deanonymization",
+        "claimCeiling": "Defined evaluation scope"
+      },
+      {
+        "sourceKey": "E13",
+        "locator": "https://www.ndss-symposium.org/wp-content/uploads/2026-f258-paper.pdf",
+        "title": "Shadow in the Cache",
+        "claimCeiling": "Specified threat model; no inference of actual proprietary backend"
+      },
+      {
+        "sourceKey": "E14",
+        "locator": "10.1257/jep.30.4.151",
+        "title": "Learning-in-games reference",
+        "claimCeiling": "Learning speed neighboring relation"
+      },
+      {
+        "sourceKey": "E15",
+        "locator": "10.1016/j.mtcomm.2026.116398",
+        "title": "Icosahedral and decagonal quasicrystals review",
+        "claimCeiling": "Secondary review; no retrospective validation"
+      }
+    ]
+  }
+}

@@ -1391,3 +1391,6 @@ test('TD613 Dollhouse Native Skill & Six-Role Orchestration Test Battery', async
   });
 
 });
+
+// Territory VI: exercise the optional Commons contract in the existing exact-head suite.
+await import('./wild-field-intellectual-commons.test.mjs');

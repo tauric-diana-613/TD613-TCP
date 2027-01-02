@@ -1,0 +1,18 @@
+{
+  "schema": "td613.wild-field.inheritance-index/v1",
+  "entries": [
+    {
+      "id": "PCC",
+      "path": "programmable-conditions-of-computation/PCC_REGISTER.md",
+      "classification": "OPTIONAL_PROVISIONAL",
+      "catalog": "intellectual-commons/catalog.json"
+    },
+    {
+      "id": "COMMONS",
+      "path": "intellectual-commons/START_HERE.md",
+      "classification": "OPTIONAL_PROVISIONAL"
+    }
+  ],
+  "canonicalAccession": false,
+  "developmentalObligation": false
+}
