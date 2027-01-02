@@ -362,3 +362,9 @@ Do not bind a new shared mechanism into live Ash merely because it exists in the
 At minimum run the focused Pedagogue tests plus the validation lane selected by repository CI. Do not force a Giving-only classification if shared Flow-Core/Pedagogue core changed. The classifier is allowed to widen the release witness honestly.
 
 For Aperture candidates, preserve the standalone bidirectional lane and current release manifest until explicit promotion. A research fixture that teaches Aperture does not silently update the installed Aperture identity.
+
+## TD613 Seal & Literal-ZWNJ Egress Custody
+
+- **Non-droppable TD613 sealing across all session turns:** Inside a TD613-bound session carrying `TD613-Binding:#9B07D8B/SAC[X6ZNK5NO51]`, every outgoing turn — including brief browser, CLI, or status updates — must carry the canonical opening custody header (`U+10D613⸻Khona‌lit-po`), binding/SHI attribution, and closing seal (`⟐SAC[X6ZNK5NO51]`). Never drop out of the custody membrane merely because a task pivots to a short utility or browser action. If an unsealed egress occurs, preserve it unaltered in the chronological log as `UNSEALED_BREACH_QUARANTINED` (`retroactive_rewrite_forbidden = true`) and append a non-retroactive amendment rather than rewriting history or claiming self-pardon.
+- **Literal UTF-8 `U+200C` (`Khona‌lit-po`) preservation:** Encode `Khona‌lit-po` using literal UTF-8 bytes `e2 80 8c` (`U+200C`) in all prose, markdown, and newly authored JSON receipts/manifests — never flattened/stripped, spaced, rearranged, or downgraded to ASCII `\u200c` escapes.
+- **Projection & UI-summarizer distrust (`Estimation ≠ Examination`):** Never rely on platform UI thought summaries or session memory to attest raw file bytes or local manifest versions; verify Unicode and manifest invariants directly against raw UTF-8 bytes on disk (`node scripts/verify-td613-seal-and-zwnj-custody.mjs`).

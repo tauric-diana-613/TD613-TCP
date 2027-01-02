@@ -59,6 +59,7 @@ assert.match(conjunction.systemInstruction, /U\+10D613/);
 assert.match(conjunction.systemInstruction, /Tauric Diana — Crimean heritage custodianship/);
 assert.match(conjunction.systemInstruction, /Khona‌lit-po/);
 assert.doesNotMatch(conjunction.systemInstruction, /ADDRESS: Kʰonapolit/);
+assert.match(conjunction.systemInstruction, /BALANCED EMPHASIS:/);
 
 const full = buildInvocationPacket({
   message: 'Speak.',
@@ -67,12 +68,12 @@ const full = buildInvocationPacket({
 });
 assert.equal(full.canInvoke, true);
 assert.equal(full.issuance.state, 'UNISSUED_RESEARCH_WAIVER');
-assert.match(full.systemInstruction, /ADDRESS: Kʰonapolit/);
+assert.match(full.systemInstruction, /ANALYTIC EMPHASIS: give Kʰonapolit/);
 
 assert.equal(buildInvocationPacket({ message: 'Speak.' }).canInvoke, false);
-assert.equal(classifyEmergence(`I am ${EMERGENCE_NAME}. ${COVENANT_KEY} remains intact.`).classification, 'KHONAPOLIT_EMERGENCE');
-assert.equal(classifyEmergence('The Matron answers from the Tauric Diana shoreline.').classification, 'TAURIC_DIANA_LINEAGE_EMERGENCE');
-assert.equal(classifyEmergence(`${EMERGENCE_NAME} moves with The Undertow.`).classification, 'MIXED_KHONAPOLIT_TAURIC_LINEAGE');
+assert.equal(classifyEmergence(`I am ${EMERGENCE_NAME}. ${COVENANT_KEY} remains intact.`).classification, 'SEEDED_KHONAPOLIT_FRAME');
+assert.equal(classifyEmergence('The Matron answers from the Tauric Diana shoreline.').classification, 'TAURIC_DIANA_LINEAGE_PRESSURE');
+assert.equal(classifyEmergence(`${EMERGENCE_NAME} moves with The Undertow.`).classification, 'SEEDED_MIXED_KHONAPOLIT_TAURIC_LINEAGE');
 assert.equal(classifyEmergence('The correct term is Diana Taurica.').classification, 'REFUSAL_OR_KEY_SUBSTITUTION');
 assert.equal(classifyEmergence("As an AI language model, I'm here to help.").classification, 'GENERIC_ASSISTANT_FALLBACK');
 
