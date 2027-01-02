@@ -1,0 +1,48 @@
+{
+  "schema": "td613.wild-field.instrument-registry/v1",
+  "classification": "OPTIONAL_CANDIDATES",
+  "entries": [
+    {
+      "id": "td613.portable-rendering-apparatus",
+      "edition": "opus-launch-v1",
+      "artifactSha256": "72b4e64664b9765411fafea2fa492d9eb05a45b8e6cf11bcad64af89923d472b",
+      "dependencies": [],
+      "capabilities": [
+        "D3-phi optical geometry",
+        "moire interference",
+        "Opaline",
+        "Cuirass",
+        "Mesh",
+        "Swarm",
+        "Bias Grain",
+        "SVG directors",
+        "semantic motion",
+        "bilateral seams",
+        "Atlas/Aperture optional mathematics",
+        "exact rational and algebraic companions",
+        "four clock domains"
+      ],
+      "scope": "Archive recovered; capability families are discovery labels, not verified callable export names. Host adapter required; no installation or invocation authority.",
+      "availability": "RECOVERED_PRIVATE",
+      "qualification": "ANTECEDENT_ONLY"
+    },
+    {
+      "id": "wildfield.same-floor.tau-gate",
+      "edition": "tsft-v2-companion",
+      "artifactSha256": "0f623b76cecb5091abfeffebf8051e45e90786cc250d152f9bff399cce06d12a",
+      "dependencies": [],
+      "capabilities": [
+        "golden integer arithmetic",
+        "Penrose enumeration",
+        "Cupola 6D/3D",
+        "floorVocabularyText",
+        "tau typography",
+        "render-spec",
+        "aix-ingestor"
+      ],
+      "scope": "V2 antecedent only. Original Opus files and successor roles separately attributable; actual module contracts must be recovered from archive. No final publication acceptance.",
+      "availability": "RECOVERED_PRIVATE",
+      "qualification": "COMPUTATIONAL_ANTECEDENT_ONLY"
+    }
+  ]
+}
