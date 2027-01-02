@@ -235,7 +235,7 @@ export function createOpusCoutureRoom(controller) {
     const topSafe = 178, botSafe = H - 104;
     const spanH = Math.max(120, botSafe - topSafe);
     const threads = pair.grain.threads.slice(0, 26);
-    let lastLabelY = -99;
+    const occupiedLabelYs = [];
 
     ctx.save();
     if (dark) ctx.globalCompositeOperation = 'lighter';
@@ -281,8 +281,8 @@ export function createOpusCoutureRoom(controller) {
         }
       }
 
-      if (W > 640 && i < 14 && Math.abs(yL - lastLabelY) >= 18) {
-        lastLabelY = yL;
+      if (W > 640 && i < 14 && occupiedLabelYs.every(y => Math.abs(yL-y)>=18)) {
+        occupiedLabelYs.push(yL);
         ctx.fillStyle = dark
           ? (th.state === 'JOINED' ? '#f6f2ff' : (th.state === 'LOOSE' ? '#7cf7e4' : '#ff8ca1'))
           : (th.state === 'JOINED' ? '#182234' : (th.state === 'LOOSE' ? '#1d5e69' : '#a63722'));
@@ -312,7 +312,7 @@ export function createOpusCoutureRoom(controller) {
     ctx.restore();
 
     // Quiet bottom-corner hemisphere labels cleanly above center-dock
-    if (W > 760) {
+    if (W > 900 && H > 560) {
       ctx.font = '500 10.5px "JetBrains Mono", monospace';
       ctx.fillStyle = dark ? 'rgba(255, 224, 102, 0.85)' : '#9e6d14';
       ctx.fillText(`LEAD I · ${pair.leftLabel}`, 24, H - 30);
@@ -330,9 +330,16 @@ export function createOpusCoutureRoom(controller) {
     const pair = cachedPair;
     paintSplitWorld(pair, controller.state.clock.snapshot().domains.ambient);
 
-    els.sealSub.textContent =
-      `${pair.grain.lead.title} → ${pair.grain.answer.title} · JOINED ${pair.grain.tally.JOINED} · LOOSE ${pair.grain.tally.LOOSE} · RAW ${pair.grain.tally.RAW} · tol ${pair.grain.tolerance.toFixed(3)}`;
-    els.sealEcho.textContent = pair.note;
+    els.sealSub.querySelector('.seam-pair').textContent = `${pair.grain.lead.title} → ${pair.grain.answer.title}`;
+    els.sealSub.querySelector('.seam-desktop-tally').textContent = ` · JOINED ${pair.grain.tally.JOINED} · LOOSE ${pair.grain.tally.LOOSE} · RAW ${pair.grain.tally.RAW} · tol ${pair.grain.tolerance.toFixed(3)}`;
+    const description = grainMode === "prose" ? "Directional TF-IDF couture seam · "+(reversed?"return to A → B":"reverse B → A")+" to inspect bilateral asymmetry." : grainMode === "floors" ? pair.leftLabel+" (left) stitched to "+pair.rightLabel+" (right)." : pair.note;
+    els.sealEcho.textContent = description;
+    els.leftIdentity.textContent="Lead I · "+pair.leftLabel;
+    els.rightIdentity.textContent="Answer II · "+pair.rightLabel;
+    els.mobileTally.textContent="JOINED "+pair.grain.tally.JOINED+" · LOOSE "+pair.grain.tally.LOOSE+" · RAW "+pair.grain.tally.RAW+" · tol "+pair.grain.tolerance.toFixed(3);
+    els.mobileNote.textContent=description;
+    root.querySelector("[data-act=rev]").textContent=reversed?"Return to A → B":"Reverse B → A";
+    els.sealSub.dataset.pair=pair.grain.lead.title+" → "+pair.grain.answer.title;
 
     if (archiveOpen) {
       const draftModel = composeBiasDraft({
@@ -347,13 +354,13 @@ export function createOpusCoutureRoom(controller) {
   function mount(container) {
     if (controller.state.spec.sourceDraft?.plainText) grainMode = 'drafts';
     root = document.createElement('section');
-    root.className = 'fullbleed-room';
+    root.className = 'fullbleed-room seam-room';
     root.innerHTML = `
       <canvas class="fullbleed-canvas" data-el="splitCanvas" aria-label="Full-bleed split-world Penrose floor stitched by Bias Grain chords"></canvas>
 
       <div class="floating-seal">
         <div class="seal-title">The Bilateral Seam · Signed T − Q × Bias Grain</div>
-        <div class="seal-sub mono" data-el="sealSub"></div>
+        <div class="seal-sub mono" data-el="sealSub"><span class="seam-pair"></span><span class="seam-desktop-tally"></span></div>
         <div class="seal-echo mono" data-el="sealEcho"></div>
       </div>
 
@@ -370,7 +377,7 @@ export function createOpusCoutureRoom(controller) {
         <div data-el="grainHost"></div>
       </div>
 
-      <div class="center-dock">
+      <div class="center-dock"><div class="seam-mobile-caption"><div class="seam-identities"><span data-el="leftIdentity"></span><span data-el="rightIdentity"></span></div><div class="mono" data-el="mobileTally"></div><details><summary>How this seam reads</summary><p data-el="mobileNote"></p></details></div>
         <button type="button" class="pill" data-gmode="floors" aria-pressed="${grainMode === 'floors'}">Live Floors</button>
         <button type="button" class="pill" data-gmode="drafts" aria-pressed="${grainMode === 'drafts'}">Ingested Drafts</button>
         <button type="button" class="pill" data-gmode="prose" aria-pressed="false">Prose</button>
@@ -389,6 +396,7 @@ export function createOpusCoutureRoom(controller) {
       splitCanvas: q('[data-el="splitCanvas"]'),
       sealSub: q('[data-el="sealSub"]'),
       sealEcho: q('[data-el="sealEcho"]'),
+      leftIdentity:q('[data-el="leftIdentity"]'),rightIdentity:q('[data-el="rightIdentity"]'),mobileTally:q('[data-el="mobileTally"]'),mobileNote:q('[data-el="mobileNote"]'),
       archiveOverlay: q('[data-el="archiveOverlay"]'),
       draftHost: q('[data-el="draftHost"]'),
       grainHost: q('[data-el="grainHost"]')

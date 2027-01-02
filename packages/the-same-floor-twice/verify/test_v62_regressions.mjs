@@ -81,16 +81,21 @@ assert.ok(floorCanvasSrc.includes('COMPLETION_STATUS_KHR'), 'floor-canvas must c
 const tauTypoSrc = fs.readFileSync(path.join(rootDir, 'src', 'app', 'tau-typography.mjs'), 'utf8');
 assert.ok(tauTypoSrc.includes('48*1024*1024') || tauTypoSrc.includes('48 * 1024 * 1024'), 'tau-typography must keep 48 MiB sprite cache');
 
-// 4. Wave 1A + Wave 3 Room III Armoire / Material shuffle / mobile reset float / open disclosure
+// 4. Wave 1A + Wave 3 Room III Armoire / Material shuffle / reset recovery / open disclosure
 const room3Src = fs.readFileSync(path.join(rootDir, 'src', 'rooms', 'room-tawanna-amari.mjs'), 'utf8');
 assert.ok(!/atelier/i.test(room3Src), 'Room III source must not contain Atelier');
 assert.ok(room3Src.includes('Armoire'), 'Room III must use Armoire');
 assert.ok(room3Src.includes('data-act="shuffleMaterial"'), 'Room III must include Material shuffle button');
 assert.ok(room3Src.includes('data-act="resetMaterial"'), 'Room III must include Reset Material button');
-assert.ok(room3Src.includes('class="foundry-mobile-reset-float"'), 'Room III must include floating mobile reset button');
-assert.ok(room3Src.includes("els.studio.open = panel === 'studio'"), 'Choosing Studio opens its settings directly');
-assert.ok(room3Src.includes('watchInput(root,') && room3Src.includes('if (layer && !touch()) els.studio.open = false'),
-  'Parent disclosure closes on desktop and survives on touch');
+// The reparative commission moves the legacy bare reset into the shared reset group.
+assert.ok(!room3Src.includes('class="foundry-mobile-reset-float"'), 'No competing floating reset');
+assert.match(room3Src, /data-act="mobileResetRoom"[^>]*>Bare starting pose<\/button>/, 'Legacy bare reset remains named and available');
+assert.equal((room3Src.match(/data-act="mobileResetRoom"/g)||[]).length, 3, 'One markup action plus its two existing selectors');
+assert.ok(room3Src.includes("confirm('Return to the bare starting pose?"), 'Destructive bare reset discloses its consequence');
+assert.match(room3Src, /data-act="resetRoom"[^>]*>Reset Room<\/button>/, 'Ordinary Room reset remains a separate action');
+assert.ok(room3Src.includes("['openStudio','Studio','room3-studio']"),'Studio has a direct opening');
+assert.ok(room3Src.includes("els.studio.hidden=layer!=='studio'") && room3Src.includes('els.drawer.hidden=!instrument') && room3Src.includes('els.wardrobeDrawer.hidden=!wardrobe'),'Only the chosen face is exposed');
+assert.ok(room3Src.includes('watchInput(root);'),'Input change preserves the selected face');
 const cssSrc = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'exhibition.css'), 'utf8');
 assert.ok(cssSrc.includes('@media(min-width:821px) and (max-height:520px)'), 'Room III must keep short-landscape sidebar clearance rules');
 

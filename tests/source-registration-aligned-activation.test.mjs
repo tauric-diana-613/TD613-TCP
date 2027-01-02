@@ -16,6 +16,9 @@ const head='b'.repeat(40),trial={trial_id:'FIRST_CONFIGURED_RECEIVER-R01-1',case
 const scoring=JSON.parse(readFileSync(base+'SCORING_CONTRACT.json'));
 const historicBase='research/portable-loom-registered-source-control-20261011/source-negative-v1/';
 
+// Replay only historical fixtures inside the original Priority pricing window.
+const historicalAssayTime = Date.parse('2026-12-15T12:00:00Z');
+
 test('n02 retains every n01 prompt byte, origin/source/scoring identity, and the two historical failures',()=>{
   const original=readFileSync(historicBase+'PROMPT.txt'),aligned=readFileSync(base+'PROMPT.txt');
   assert.deepEqual(aligned.subarray(0,original.length),original);
@@ -78,7 +81,8 @@ async function fixture({runtimeRoot=process.cwd(),missingExpectation=false,alter
     'x-vercel-oidc-token':'synthetic-oidc',...(missingExpectation?{}:{'x-td613-expected-credential-sha256':providerHash})},body:request},res);}
   finally{process.chdir(previous);}return{res,operations,sent};
 }
-test('n02 binds its distinct manifest, prompt, wire bytes and one conservative reservation',()=>{
+test('n02 binds its distinct manifest, prompt, wire bytes and one conservative reservation',(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const p=policy(),loaded=loadServerManifest(process.cwd(),runId),prepared=prepareServerRequest(p,trial);
   assert.ok(loadApprovedRunConfiguration().run_ids.includes(runId));
   assert.equal(loaded.manifest.artifact_sha256,promptHash);assert.equal(sha256(loaded.artifact),promptHash);
@@ -93,7 +97,8 @@ test('n02 binds its distinct manifest, prompt, wire bytes and one conservative r
   delete oldBody.contents;delete newBody.contents;assert.deepEqual(newBody,oldBody);
   assert.deepEqual(scoring.origin_source_context,{registered_document_ids:[],observed_used_document_ids:[],unidentified_source_count:1});
 });
-test('n02 rejects widened scope, decoding, pricing, expiry and trial identities',()=>{
+test('n02 rejects widened scope, decoding, pricing, expiry and trial identities',(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   for(const mutate of [p=>p.binding.limits.max_calls=2,p=>p.binding.limits.max_cost_usd=.51,
     p=>p.artifact_sha256='d703dcebb9869152df5d95541bbe5400d1ed9b92d1f11565aa10c9382cfd35c6',
     p=>p.binding.model='gemini-3.8-pro',p=>p.binding.generation_parameters.thinking_level='low',
@@ -105,7 +110,8 @@ test('n02 rejects widened scope, decoding, pricing, expiry and trial identities'
   for(const changed of [{trial_id:'FIRST_CONFIGURED_RECEIVER-R01-2'},{turn_index:1},{case_id:'R02'}])
     assert.throws(()=>requireTrialFamily(policy(),{...trial,...changed}),/ASSAY_/);
 });
-test('n02 dispatches its exact wire once and retains a declared tier downgrade',async()=>{
+test('n02 dispatches its exact wire once and retains a declared tier downgrade',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const {res,operations,sent}=await fixture();assert.equal(res.statusCode,200);
   assert.deepEqual(operations,['inspect','reserve','complete']);assert.equal(sent.length,1);
   assert.equal(sent[0].options.body,readFileSync(base+'PROVIDER_REQUEST.body.json','utf8'));
@@ -113,19 +119,22 @@ test('n02 dispatches its exact wire once and retains a declared tier downgrade',
   assert.equal(res.body.status,'CAPTURED_NOT_ADMITTED');assert.equal(res.body.retries,0);
   assert.equal(res.body.service_tier.status,'DECLARED_STANDARD_DOWNGRADE');
 });
-test('n02 missing credential expectation holds before budget inspection',async()=>{
+test('n02 missing credential expectation holds before budget inspection',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const {res,operations,sent}=await fixture({missingExpectation:true});assert.equal(res.statusCode,409);
   assert.equal(res.body.error,'ASSAY_PROVIDER_CREDENTIAL_EXPECTATION_REQUIRED');
   assert.deepEqual(operations,[]);assert.deepEqual(sent,[]);
 });
-test('n02 changed prompt and absent deployed assets hold before reservation',async()=>{
+test('n02 changed prompt and absent deployed assets hold before reservation',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const root=mkdtempSync(join(tmpdir(),'negative-assets-'));
   try{for(const opts of [{alterRequest:true},{runtimeRoot:root}]){const {res,operations,sent}=await fixture(opts);
     assert.equal(res.statusCode,409);assert.equal(res.body.error,opts.alterRequest?'ASSAY_USER_INPUT_CHANGED':'ASSAY_PREFLIGHT_HELD');
     assert.deepEqual(operations,['inspect']);assert.deepEqual(sent,[]);}}
   finally{rmSync(root,{recursive:true,force:true});}
 });
-test('the actual Vercel includeFiles selection carries n02 manifest and prompt',async()=>{
+test('the actual Vercel includeFiles selection carries n02 manifest and prompt',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const root=mkdtempSync(join(tmpdir(),'negative-packaged-'));
   try{const config=JSON.parse(readFileSync('vercel.json'));
     assert.equal(config.functions['api/khonapolit.js'].maxDuration,300);
@@ -135,7 +144,8 @@ test('the actual Vercel includeFiles selection carries n02 manifest and prompt',
     const {res,sent}=await fixture({runtimeRoot:root});assert.equal(res.statusCode,200);assert.equal(sent.length,1);
   }finally{rmSync(root,{recursive:true,force:true});}
 });
-test('n02 client rejects a wrong private caller before creating an attempt or calling out',async()=>{
+test('n02 client rejects a wrong private caller before creating an attempt or calling out',async(t)=>{
+  t.mock.method(Date, 'now', () => historicalAssayTime);
   const root=mkdtempSync(join(tmpdir(),'negative-client-'));let calls=0;
   try{const p=policy(),{request}=prepareServerRequest(p,trial),attempt=join(root,'attempt');
     await assert.rejects(captureServerCall(p,request,attempt,{environment:{TD613_LOOM_ASSAY_TOKEN:'A'.repeat(40),

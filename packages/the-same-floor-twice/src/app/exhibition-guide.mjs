@@ -51,8 +51,8 @@ const GUIDE_CHAPTERS = Object.freeze([
   {
     id: 'room3_body',
     lead: '7. Room III — The Body of Light, Aether & Reciprocal Optics',
-    plain: 'The figure floats in Aether — Buoyant Suspension. Drag a wrist, ankle, torso or another anatomical surface; release to let it drift. Use the existing Rest / Still control to pause or resume ambient motion. Choose 39-Swarm, Opaline, Mesh or Cuirass and explore the light field and coupling controls. Tap the living 𝌋‌ jewel floating at the lower left to shuffle the optical background without changing the figure or camera.',
-    deep: 'The existing reduced-coordinate articulated dynamics solver applies distributed buoyant forces and a material-point constraint; the stylized suspension is not a physical gas simulation. Pose presets remain available while live; deliberate static articulation remains available under global Rest. V3 Caustic, V2 Baseline, and Signed Ψ share exact stage-UV registration across desktop and mobile. Use Undo / Clear Nodes / Reset Pose / Reset Room anytime, compare poses, or click Acquire → Floor σ to project static Ψ(t=0) field moments into Room I without altering Floor digests during casual play.'
+    plain: 'The figure floats in Aether — Buoyant Suspension. Drag a wrist, ankle, torso or another anatomical surface; release to let it drift. Use the existing Rest / Still control to pause or resume ambient motion. Choose 39-Swarm, Opaline, Mesh or Cuirass on the material edge. Open Light, Armoire or Studio directly. Light guide and Try two wrists are visible beside the figure. A blank tap never plants a light; choose Place light and a sign first. Tap the living 𝌋‌ jewel floating at the lower left to shuffle the optical background without changing the figure or camera.',
+    deep: 'The existing reduced-coordinate articulated dynamics solver applies distributed buoyant forces and a material-point constraint; the stylized suspension is not a physical gas simulation. Pose presets remain available while live; deliberate static articulation remains available under global Rest. V3 Caustic, V2 Baseline, and Signed Ψ share exact stage-UV registration across desktop and mobile. Use Undo / Clear free lights / Reset Pose / Reset Room, compare poses, or click Acquire → Floor σ to project static Ψ(t=0) field moments into Room I without altering Floor digests during casual play.'
   },
   {
     id: 'registers',
@@ -75,8 +75,8 @@ const GUIDE_CHAPTERS = Object.freeze([
   {
     id: 'aix_companion',
     lead: '11. Acquiring & sharing the AIx Companion archive',
-    plain: 'Open "Take Instrument ↓" top-right to download the self-contained AIx Companion ZIP — built so you can hand this instrument directly to another human or AI collaborator.',
-    deep: 'The companion archive includes editable ES modules, zero-dependency Node verifiers (verify_capabilities.mjs vs build/stage-publication.mjs), and clear Sovereign Descendant rights: another intelligence can adopt or study its exact math while replacing aesthetics freely. Downloading an archive keeps acquisition cleanly separate from automatic code execution.'
+    plain: 'Open "Take Instrument ↓" top-right to download the self-contained AIx Companion ZIP — create a new work from your material by default, or deliberately adapt this exhibition.',
+    deep: 'The companion archive includes editable ES modules, zero-dependency Node verifiers (verify_capabilities.mjs vs build/stage-publication.mjs), and clear Sovereign Descendant rights: the receiver can discover and run selected operations, retain named borrowings, or explicitly reproduce the seven rooms. Downloading an archive keeps acquisition cleanly separate from automatic code execution.'
   }
 ]);
 
@@ -121,7 +121,7 @@ export function createExhibitionGuide({ onOpenChange } = {}) {
       domEl('ul', { className: 'guide-gesture-list' },
         domEl('li', {}, domEl('strong', { textContent: 'Drag empty space' }), ' in Room I to tilt and orbit the golden floor and floating 6D Cupola.'),
         domEl('li', {}, domEl('strong', { textContent: 'Steer the Astrarium jewel' }), ' on the right (center orb to glide, outer ring to roll, or 5f / 3f / 2f to align crystal symmetries).'),
-        domEl('li', {}, domEl('strong', { textContent: 'Visit Room III · Body of Light' }), ' to drag glowing joints, Shift-click polarities (+/−), and project waves back onto Room I.')
+        domEl('li', {}, domEl('strong', { textContent: 'Visit Room III · Body of Light' }), ' to drag glowing joints, use Light guide or Try two wrists, and deliberately acquire waves back onto Room I.')
       )
     );
 

@@ -1,9 +1,6 @@
-# AIx Collaborator Charter — Creative Sovereignty & Non-Negotiable Truths (`V2`)
+# AIx technical annex · inherited Charter V2
 
-> This charter explicitly separates **three commission modes (`R4-05`)**:
-> 1. **New Sovereign Work (default)** from `src/operahouse/index.mjs` and its raw math/field/physics/camera/UI seams;
-> 2. **Scoped Named Borrowing** preserving exact provenance and terminology where commissioned;
-> 3. **Explicit TSFT Reproduction / Opt-In Adaptation** via `build/render-spec.mjs` or `createFloorCanvas` (`OBSIDIAN_CAUSTIC` preset).
+The [AIx Constitution v1 draft](AIx_Constitution_v1_DRAFT.md) governs creative scope for candidate TSFT-AIx-SR1. The following V2 technical invariants and edition protections remain binding; its historical creative recommendations are subordinate to the constitution.
 
 ---
 

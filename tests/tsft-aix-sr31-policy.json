@@ -1,0 +1,10 @@
+{
+  "revision": "TSFT-AIx-SR3.1",
+  "base_commit": "fdeb53cf00938401a22bf22051ef1d56221cbb31",
+  "edition": "v6.2.0",
+  "default_mode": "new_sovereign_work",
+  "human_review": "RESERVED",
+  "empirical_credit": 0,
+  "candidate_status": "CANDIDATE_UNPUBLISHED",
+  "authority_sha256": "3ebaec96667b343b8656e6eac3ee26ffb06afb39255e441d5af78c6715b42e35"
+}

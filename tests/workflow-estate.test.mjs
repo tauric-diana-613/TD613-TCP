@@ -47,6 +47,11 @@ assert.match(consolidated, /github\.event_name == 'workflow_dispatch' && inputs\
 assert.doesNotMatch(consolidated, /github\.event\.action == 'ready_for_review'/);
 assert.match(consolidated, /Explicit self-hosted calibration/);
 assert.match(consolidated, /Explicit full-repository validation/);
+// Retire obsolete TSFT V6.1 branch-specific browser/screenshot CI; retain V6.2 offline integrity.
+assert.doesNotMatch(consolidated, /^  tsft_mobile_pr_witness:/m);
+assert.doesNotMatch(consolidated, /tsft-v61-|tsft-mobile-pr-witness|tsft-mobile-pr-screenshots|artifacts\/tsft-mobile\//);
+assert.match(consolidated, /Verify current TSFT V6\.2 source and publication integrity\n\s+if: needs\.scope\.outputs\.validation_scope == 'full'\n\s+run: \|\n\s+python -B tests\/tsft-publication\.test\.py\n\s+node --test tests\/tsft-source-sync\.test\.mjs/);
+
 
 const shardGate = consolidated.match(/  ash_browser_shard:[\s\S]*?    runs-on:/)?.[0] || '';
 const convergenceGate = consolidated.match(/  ash_browser:[\s\S]*?    runs-on:/)?.[0] || '';

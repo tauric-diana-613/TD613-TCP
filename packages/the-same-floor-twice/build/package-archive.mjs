@@ -11,13 +11,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifyContract } from './contract-identity.mjs';
 import { buildZipBuffer } from './zip-writer.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
+verifyContract(rootDir);
 const INCLUDED_ROOT_FILES = [
   'START_HERE.md',
+  'AIx_Constitution_v1_DRAFT.md',
   'CALLABLE_CONTRACTS.md',
   'AIX_COLLABORATOR_CHARTER.md',
   'AUTHORSHIP_AND_QUALIFICATION.md',

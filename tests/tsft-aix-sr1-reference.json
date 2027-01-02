@@ -1,0 +1,51 @@
+{
+  "candidate": "TSFT-AIx-SR1",
+  "human_ratification": "RESERVED",
+  "base_commit": "fdeb53cf00938401a22bf22051ef1d56221cbb31",
+  "contract": {
+    "revision": "TSFT-AIx-SR1",
+    "base_commit": "fdeb53cf00938401a22bf22051ef1d56221cbb31",
+    "authority": "AIx_Constitution_v1_DRAFT.md",
+    "authority_sha256": "3ebaec96667b343b8656e6eac3ee26ffb06afb39255e441d5af78c6715b42e35",
+    "contract_sha256": "3d99b8d90b358d81899227dda5e619cfce4eca3ceaa5afa8749fb4dc9fc94521",
+    "annex_sha256": "aaafdae938f046b8ee042d482337a09181e3b6ee5ac0148dbbb742a4ce6b74f6",
+    "default_mode": "new_sovereign_work",
+    "acquisition": "Create a new work from X using the apparatus. Form remains open. Named borrowing is local; adapt the seven-room exhibition only when explicitly requested. If you cannot access the Companion, disclose that limit.",
+    "invocation": "Send X through The Same Floor Twice. Begin with what matters in X. Use the apparatus to discover a consequence, then bring it back to X under a changed condition. Let that comparison determine the form. Invent what the available operations leave unresolved. Preserve what I explicitly request. Give me the work and a short, checkable account of what changed.",
+    "human_review": "RESERVED",
+    "empirical_credit": 0
+  },
+  "files": {
+    "AIx_Constitution_v1_DRAFT.md": "3ebaec96667b343b8656e6eac3ee26ffb06afb39255e441d5af78c6715b42e35",
+    "AIX_COLLABORATOR_CHARTER.md": "aaafdae938f046b8ee042d482337a09181e3b6ee5ac0148dbbb742a4ce6b74f6",
+    "START_HERE.md": "d1666e99492dd47c2fabe2a8dac7a0a1c11433ae9dd94e7c6825aa7c3b7e8f6f",
+    "CAPABILITY_MANIFEST.json": "3b187f1cad44833680185fd2891b63064a849d5089be350712021ea06e2b8d57",
+    "src/aix/contract.mjs": "3d99b8d90b358d81899227dda5e619cfce4eca3ceaa5afa8749fb4dc9fc94521",
+    "src/app/main.mjs": "6b30560dfdc2de3c8adc9dee255ce593b3d22dbbe4b299c7df817b219616c402",
+    "src/app/exhibition-guide.mjs": "5970115fd6c1fcc9f155d5272faa1eea170224cd41af41c079dd0048d565b0a4",
+    "build/render-spec.mjs": "beaf781c5027be5929498f933cf0edc8b4ecdb45b8fc764bd7fdb8f2858c1769",
+    "src/aix/operations.mjs": "66a7345294adf404c9e7c5161cdcc1e0fab5da308d80756cc47bc0fc0f1e736a",
+    "src/aix/descendant.mjs": "5dd5f4ad2331fb7613cf6bdcbd6fb1b058ec10a886838cd164d562745ef5ebce",
+    "build/aix.mjs": "314e3c6d3c287b45603fe5d392e9d7321008f92e213f6cb23d236f344fe3802d",
+    "build/contract-identity.mjs": "42c991bdf56ffbba5ea7a9ba737eed40b7b8f0249f9ad9702fc664f3c32b5822",
+    "CALLABLE_CONTRACTS.md": "2fe16aba423b740876ba2a81dedcc967d04f53b45940763fdb05ed48104635a6"
+  },
+  "artifacts": {
+    "hosted_html": {
+      "url": "/the-same-floor-twice",
+      "bytes": 2048358,
+      "sha256": "382cb0518366867cfaad85c09f4f3558ccb3360c42461fb719a889cd9e01565c",
+      "file": "index.html"
+    },
+    "companion_zip": {
+      "url": "/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
+      "bytes": 1435432,
+      "sha256": "10696841c2f98ccb71a9727fde3857fde4f71d88ee57ec93bd9b855e3ed77090",
+      "file": "The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip",
+      "entries": 167,
+      "media_type": "application/zip"
+    }
+  },
+  "source_edition_sha256": "0d00b80cb9f50cff9035f7371634578b07665b22dc269be15de3a7bb6b68dc18",
+  "discovery_sha256": "e3028e9bbc7cf82be9dc684179922180b6f20382579bcd62196eed0f52e2a3d9"
+}

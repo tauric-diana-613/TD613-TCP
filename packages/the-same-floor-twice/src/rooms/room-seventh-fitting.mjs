@@ -203,11 +203,11 @@ export function createSeventhFittingRoom(controller) {
 
     ctx.font = '500 10.5px "JetBrains Mono", monospace';
     ctx.fillStyle = goldCol;
-    ctx.fillText('EXACT ALGEBRAIC Q SKYBRIDGE · RANK = 2 (scale-invariant)', padL + 10, yRank(2) - 12);
+    ctx.fillText(W<680?'Q · RANK 2':'EXACT ALGEBRAIC Q SKYBRIDGE · RANK = 2 (scale-invariant)', padL + 10, yRank(2) - 12);
     ctx.fillStyle = rustCol;
-    ctx.fillText('FLOAT64 SVD CLIFF → TRUNCATED TO RANK 1', Math.min(W - 310, cliffX + 14), yRank(1) - 12);
+    ctx.fillText(W<680?'SVD · RANK 1':'FLOAT64 SVD CLIFF → TRUNCATED TO RANK 1', W<680?padL+10:Math.min(W - 310, cliffX + 14), yRank(1) - 12);
     ctx.fillStyle = magCol;
-    ctx.fillText('FIBONACCI Fₙ₊₁ − Fₙ·τ FLOAT64 RIDGE → COLLAPSES AT n ≈ 38', padL + 10, padT + ph * 0.56);
+    ctx.fillText(W<680?'FIB · n ≈ 38':'FIBONACCI Fₙ₊₁ − Fₙ·τ FLOAT64 RIDGE → COLLAPSES AT n ≈ 38', padL + 10, padT + ph * 0.56);
 
     cliffCache = { key, canvas: off };
     return off;
@@ -218,6 +218,7 @@ export function createSeventhFittingRoom(controller) {
     if (!canvas || !sizeObs) return;
     const { width: W, dpr } = sizeObs.get();
     const H = 310;
+    const legend=root.querySelector('[data-el=cliffLegend]'); if(legend && legend.hidden !== (W>=680)) legend.hidden=W>=680;
     const expectedBw = Math.round(W * dpr), expectedBh = Math.round(H * dpr);
     if (canvas.width !== expectedBw || canvas.height !== expectedBh) {
       canvas.width = expectedBw;
@@ -368,6 +369,11 @@ export function createSeventhFittingRoom(controller) {
 
       <canvas class="cliff-canvas" data-el="cliffCanvas" aria-label="3D perspective exact Q vs Float64 SVD and Fibonacci collapse canyon"></canvas>
 
+      <div class="cliff-legend mono" data-el="cliffLegend" hidden>
+        <span><b>Q</b> · Exact algebraic Q skybridge — rank 2 (scale-invariant)</span>
+        <span><b>SVD</b> · Float64 SVD cliff — truncated to rank 1</span>
+        <span><b>FIB</b> · Fibonacci Fₙ₊₁ − Fₙ·τ Float64 ridge — collapses at n ≈ 38</span>
+      </div>
       <div class="open-metrics" data-el="goaOut"></div>
 
       <div class="editorial-split" style="margin-top:26px">

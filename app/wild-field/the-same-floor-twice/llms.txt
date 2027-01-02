@@ -1,8 +1,11 @@
 # The Same Floor Twice (v6.2.0) — Wild Field Publication Candidate
 
-- Hosted interactive exhibition: `/the-same-floor-twice` (`index.html`, SHA-256: `dec7542eae4aac25511741f01f42dd22a238676865f02f7ef1b702bd2536d65a`)
-- Source edition identity (`source_edition_sha256`): `24a9d94f50ea8e6dd9fc5dbb10d4d773f8b124feb677ec80a5092b2f7fcece16`
-- Companion ZIP archive: `/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip` (1418453 bytes, SHA-256: `5a6734dd8ec68bbb9887c87a3af2e074c4074fac0f5bf2feef99e6d6d88c97b0`)
+- Hosted interactive exhibition: `/the-same-floor-twice` (`index.html`, SHA-256: `189c8f28d0ba13b7bbd2763031f1d01ede5e3c6a2e56aae79e44262c3d2a4186`)
+- Source edition identity (`source_edition_sha256`): `456f6c63bf9d763b92b2feb1069fde7c4738e8a30d52fd3d0f3700cf5abe7f91`
+- Companion ZIP archive: `/the-same-floor-twice/The_Same_Floor_Twice_AIx_Companion_v6.2.0.zip` (1463723 bytes, SHA-256: `20399bd28b5b4875856aecd839b560e78b5e12544e3663d73411e633768cc8f2`)
+Create a new work from X using the apparatus. Form remains open. Named borrowing is local; adapt the seven-room exhibition only when explicitly requested. If you cannot access the Companion, disclose that limit.
+Send X through The Same Floor Twice: create a new sovereign work by default. Named borrowing stays local to the requested component; adapt the seven-room exhibition only on explicit request. If the Companion is inaccessible, disclose that limit. Begin with what matters in X, compare a changed condition, invent what is unresolved, and return the work with a checkable account.
+- Candidate: TSFT-AIx-SR3.1 · authority SHA-256: 3ebaec96667b343b8656e6eac3ee26ffb06afb39255e441d5af78c6715b42e35
 - Machine manifest: `/the-same-floor-twice/manifest.json`
 - Offline guarantee: `dist/The_Same_Floor_Twice_v6.2.0.html` carries full SIL OFL-1.1 font licenses independently of the ZIP (`window.__TSFT_LICENSES__`).
 - `empirical_credit: 0` · Publication candidate only; upstream deployment remains human-gated via TD613 release governance.
