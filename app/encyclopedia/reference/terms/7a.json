@@ -13,7 +13,8 @@
     "SRC-NOVEL",
     "SRC-EPI_CUSTODIAL_PDF",
     "SRC-EPI_POSTWEB_PDF",
-    "SRC-EPI_DIAGNOSTICS_PDF"
+    "SRC-EPI_DIAGNOSTICS_PDF",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "z": [
     "G-076",
@@ -158,6 +159,15 @@
   ],
   "zenodo-20076616-file-0": [
     "SRC-SR_SRC_P3"
+  ],
+  "zeta-bo": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "zeta-fadt": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "zetabouniversaltheorem": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "zip": [
     "R-ENCYCLOPEDIA-LAB-279-20261023"

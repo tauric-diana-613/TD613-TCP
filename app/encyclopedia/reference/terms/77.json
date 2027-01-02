@@ -127,6 +127,7 @@
     "APT-39",
     "LINEAGE-02",
     "LINEAGE-03",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
     "ASSESS-G-002",
@@ -487,7 +488,8 @@
     "G-528",
     "LAB-13",
     "X-22",
-    "X-24"
+    "X-24",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "were": [
     "G-068",
@@ -773,6 +775,9 @@
   ],
   "wideningmodes": [
     "APT-09"
+  ],
+  "whenever": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "weather": [
     "R-DOME-AMBIANCE-20261023"

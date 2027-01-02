@@ -235,6 +235,7 @@
     "PDF-SR_P3_PDF",
     "PDF-SR_UF_PDF",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
@@ -1663,6 +1664,7 @@
     "G-003",
     "G-517",
     "M-44",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-G-517"
   ],
   "objective": [
@@ -1743,6 +1745,7 @@
     "LINEAGE-05",
     "LINEAGE-06",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-ENCYCLOPEDIA-LAB-279-20261023",
     "ASSESS-F-31",
     "ASSESS-F-32",
@@ -2273,6 +2276,7 @@
     "H-35",
     "SRC-EPI_CUSTODIAL_PDF",
     "EDITION",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "ASSESS-G-244"
   ],
@@ -2398,7 +2402,8 @@
     "G-106",
     "G-291",
     "G-425",
-    "G-468"
+    "G-468",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "open": [
     "G-044",
@@ -2555,7 +2560,8 @@
     "G-195",
     "G-275",
     "G-312",
-    "G-327"
+    "G-327",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "observ": [
     "G-162",
@@ -2968,6 +2974,23 @@
   "operator-reported": [
     "LINEAGE-05"
   ],
+  "operator_paper": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "operator_supplied": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+    "R-ENCYCLOPEDIA-LAB-279-20261023"
+  ],
+  "observed_at": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "original_capture": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "offline_executed": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
+    "R-ENCYCLOPEDIA-LAB-279-20261023"
+  ],
   "operator-direct": [
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
@@ -2982,12 +3005,6 @@
     "R-ENCYCLOPEDIA-LAB-279-20261023"
   ],
   "operator-lab-package-20261023": [
-    "R-ENCYCLOPEDIA-LAB-279-20261023"
-  ],
-  "operator_supplied": [
-    "R-ENCYCLOPEDIA-LAB-279-20261023"
-  ],
-  "offline_executed": [
     "R-ENCYCLOPEDIA-LAB-279-20261023"
   ],
   "original_source_status": [

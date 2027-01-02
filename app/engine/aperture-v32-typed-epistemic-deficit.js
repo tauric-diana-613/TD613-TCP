@@ -15,6 +15,8 @@ export const APERTURE_V33_REPLAY_STABILITY = 'WITNESSED_MULTI_AXIS_ENVELOPE_BOUN
 export const APERTURE_INSTALLED_REPLAY_STABILITY = APERTURE_V33_REPLAY_STABILITY;
 export const APERTURE_V33_REPLAY_ENVELOPE_SCHEMA =
   'td613.aperture.replay-envelope-qualification/v0.1';
+export const APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA =
+  'td613.aperture.non-gaussian-noise-envelope/v0.1';
 
 export const VALID_UNCERTAINTY_STATUSES = Object.freeze([
   'UNDECLARED',
@@ -170,9 +172,6 @@ export function validateCovarianceMatrix(cov, expectedDim, opts = {}) {
   const requireSPD = opts.requireStrictlyPositiveDefinite !== undefined
     ? Boolean(opts.requireStrictlyPositiveDefinite)
     : true;
-  const maxCovCond = opts.max_covariance_condition_number != null
-    ? Number(opts.max_covariance_condition_number)
-    : DEFAULT_MAX_COV_CONDITION;
   const reject = (code, reason, extra = {}) => deepFreeze({
     valid: false,
     code,
@@ -181,6 +180,17 @@ export function validateCovarianceMatrix(cov, expectedDim, opts = {}) {
     positive_semidefinite: false,
     ...extra
   });
+  let maxCovCond = DEFAULT_MAX_COV_CONDITION;
+  if (opts.max_covariance_condition_number !== undefined && opts.max_covariance_condition_number !== null) {
+    const rawCond = opts.max_covariance_condition_number;
+    if (typeof rawCond !== 'number' || !Number.isFinite(rawCond) || rawCond < 1) {
+      return reject(
+        'INVALID_MAX_COVARIANCE_CONDITION_NUMBER',
+        'max_covariance_condition_number must be a finite number >= 1'
+      );
+    }
+    maxCovCond = rawCond;
+  }
 
   if (!Number.isInteger(expectedDim) || expectedDim < 1 || !Array.isArray(cov) || cov.length !== expectedDim) {
     return reject(
@@ -889,6 +899,30 @@ export function evaluateCandidateProbeStability(options = {}) {
     } else if (covSpace === 'LATENT_METRIC' && latCov !== null) {
       augEffective = whitenLatentMetric(augRaw, latCov);
     }
+    if (!augEffective) {
+      return deepFreeze({
+        index,
+        probe: probeVec.slice(),
+        base_rank: baseSvd.rank,
+        base_remaining_nullity: baseSvd.remaining_nullity,
+        augmented_rank: baseSvd.rank,
+        delta_rank: 0,
+        remaining_nullity: baseSvd.remaining_nullity,
+        completes_full_rank: false,
+        remaining_structural_deficit: true,
+        reconstruction_completeness: 'COVARIANCE_FACTORIZATION_FAILED',
+        singular_values: [],
+        sigma_max: 0,
+        sigma_min_full: 0,
+        sigma_min_nonzero: 0,
+        condition_number_full: Infinity,
+        rank_restricted_condition_number: Infinity,
+        deficit_class: 'INVALID_NOISE_GEOMETRY',
+        disposition: 'REJECT',
+        recommendation: 'REJECT_CANDIDATE_COVARIANCE_FACTORIZATION_FAILED',
+        is_acceptable: false,
+      });
+    }
     const augSvd = computeMatrixSvd(augEffective, { rank_tolerance: rankTol });
     const deltaRank = augSvd.rank - baseSvd.rank;
     const remNullity = augSvd.remaining_nullity;
@@ -917,7 +951,7 @@ export function evaluateCandidateProbeStability(options = {}) {
     } else if (deltaRank > 0 && (!effCondOk || !effSigmaOk)) {
       deficit_class = 'NUMERICAL_STABILITY_DEFICIT';
       completeness = completesFullRank ? 'FULL_RANK_FRAGILE' : 'PARTIAL_NULLITY_AND_FRAGILE';
-      disposition = 'PROPOSE';
+      disposition = 'REJECT';
       recommendation = 'REJECT_CANDIDATE_DUE_TO_NOISE_AMPLIFICATION';
     } else if (
       deltaRank === 0 && (
@@ -1185,10 +1219,30 @@ export function auditTypedEpistemicDeficit(input = {}) {
       if (covSpace === 'OBSERVATION_NOISE' && covRes.obsCov) {
         const baseSub = covRes.obsCov.slice(0, rawSvd.m).map(r => r.slice(0, rawSvd.m));
         const wb = whitenObservationSpace(op, baseSub);
-        if (wb) effOp = wb;
+        if (!wb) {
+          covRes = {
+            ...covRes,
+            ok: false,
+            error_code: 'COVARIANCE_FACTORIZATION_FAILED',
+            reason: 'Observation-space Cholesky whitening failed numerically',
+            obsCov: null,
+          };
+        } else {
+          effOp = wb;
+        }
       } else if (covSpace === 'LATENT_METRIC' && covRes.latCov) {
         const wl = whitenLatentMetric(op, covRes.latCov);
-        if (wl) effOp = wl;
+        if (!wl) {
+          covRes = {
+            ...covRes,
+            ok: false,
+            error_code: 'COVARIANCE_FACTORIZATION_FAILED',
+            reason: 'Latent-metric inverse-square-root whitening failed numerically',
+            latCov: null,
+          };
+        } else {
+          effOp = wl;
+        }
       }
     }
 
@@ -1204,6 +1258,8 @@ export function auditTypedEpistemicDeficit(input = {}) {
       current_rank: operatorSvd.rank,
       sigma_min: operatorSvd.sigma_min_full,
       condition_number: condForScalar,
+      condition_number_full: operatorSvd.condition_number_full,
+      rank_restricted_condition_number: operatorSvd.rank_restricted_condition_number,
       uncertainty_status: unc,
       sigma_min_floor: floorVal,
       condition_number_ceiling: ceilVal,
@@ -1281,6 +1337,8 @@ export function auditTypedEpistemicDeficit(input = {}) {
       current_rank: effectiveInput.current_rank != null ? Number(effectiveInput.current_rank) : null,
       sigma_min: effectiveInput.sigma_min != null ? Number(effectiveInput.sigma_min) : null,
       condition_number: effectiveInput.condition_number != null ? Number(effectiveInput.condition_number) : null,
+      condition_number_full: effectiveInput.condition_number_full !== undefined ? effectiveInput.condition_number_full : (operatorSvd ? operatorSvd.condition_number_full : null),
+      rank_restricted_condition_number: effectiveInput.rank_restricted_condition_number !== undefined ? effectiveInput.rank_restricted_condition_number : (operatorSvd ? operatorSvd.rank_restricted_condition_number : null),
       uncertainty_status: unc,
       sigma_min_floor: effectiveInput.sigma_min_floor != null ? Number(effectiveInput.sigma_min_floor) : null,
       condition_number_ceiling: effectiveInput.condition_number_ceiling != null ? Number(effectiveInput.condition_number_ceiling) : null,
@@ -1341,19 +1399,203 @@ function getCachedReplayEnvelopeSummary() {
  * Strictly preserves: diagnostic stability != question-selection stability,
  * no_scalar_crown = true, human_closure_required = true.
  */
+/**
+ * Non-Gaussian heavy-tailed Student-t (nu > 2) and Huber epsilon-contaminated noise balls
+ * aligned with THOMA V4.1 TV-ball DRO radii (RPB-B-15).
+ * Fail-closed rejection whenever nu <= 2 (infinite variance) or epsilon not in [0, 1).
+ */
+function parseStrictFiniteNumber(v, fallback) {
+  if (v === undefined) return fallback;
+  if (typeof v !== 'number' || !Number.isFinite(v)) return NaN;
+  return v;
+}
+
+export function evaluateNonGaussianNoiseEnvelope(input = {}) {
+  const rho = parseStrictFiniteNumber(input.rho, 0.546);
+  const advRho = parseStrictFiniteNumber(input.adversarial_rho, 0.92);
+  const rawDfs = input.student_t_dfs === undefined ? [3, 5, 10] : input.student_t_dfs;
+  const rawEps = input.huber_epsilons === undefined ? [0.05, 0.10, 0.15, 0.25] : input.huber_epsilons;
+
+  if (!Number.isFinite(rho) || Math.abs(rho) >= 1) {
+    return deepFreeze({
+      schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+      valid: false,
+      disposition: 'REJECT',
+      error_code: 'INVALID_BASE_CORRELATION_RHO',
+      reason: 'Base correlation rho must be a strict finite number satisfying |rho| < 1.',
+    });
+  }
+  if (!Number.isFinite(advRho) || Math.abs(advRho) >= 1) {
+    return deepFreeze({
+      schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+      valid: false,
+      disposition: 'REJECT',
+      error_code: 'INVALID_ADVERSARIAL_CORRELATION_RHO',
+      rejected_adversarial_rho: advRho,
+      reason: 'Adversarial correlation adversarial_rho must be a strict finite number satisfying |adversarial_rho| < 1.',
+    });
+  }
+  if (!Array.isArray(rawDfs) || rawDfs.length === 0) {
+    return deepFreeze({
+      schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+      valid: false,
+      disposition: 'REJECT',
+      error_code: 'EMPTY_OR_INVALID_STUDENT_T_DFS',
+      reason: 'student_t_dfs must be a non-empty array of finite numbers strictly exceeding 2.',
+    });
+  }
+  if (!Array.isArray(rawEps) || rawEps.length === 0) {
+    return deepFreeze({
+      schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+      valid: false,
+      disposition: 'REJECT',
+      error_code: 'EMPTY_OR_INVALID_HUBER_EPSILONS',
+      reason: 'huber_epsilons must be a non-empty array of finite numbers in [0, 1).',
+    });
+  }
+
+  const dfs = [];
+  for (const rawNu of rawDfs) {
+    if (typeof rawNu !== 'number' || !Number.isFinite(rawNu) || rawNu <= 2) {
+      return deepFreeze({
+        schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+        valid: false,
+        disposition: 'REJECT',
+        error_code: 'INFINITE_VARIANCE_DEGREES_OF_FREEDOM',
+        rejected_nu: rawNu,
+        reason: 'Student-t degrees of freedom nu must be a finite number strictly exceeding 2 so second-moment covariance Sigma_t(nu) = (nu / (nu - 2)) * Sigma is finite.',
+      });
+    }
+    dfs.push(rawNu);
+  }
+  const epsilons = [];
+  for (const rawE of rawEps) {
+    if (typeof rawE !== 'number' || !Number.isFinite(rawE) || rawE < 0 || rawE >= 1) {
+      return deepFreeze({
+        schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+        valid: false,
+        disposition: 'REJECT',
+        error_code: 'INVALID_HUBER_CONTAMINATION_EPSILON',
+        rejected_epsilon: rawE,
+        reason: 'Huber contamination radius epsilon must be a finite number satisfying 0 <= epsilon < 1.',
+      });
+    }
+    epsilons.push(rawE);
+  }
+
+  const baseCov = [[1, rho], [rho, 1]];
+  const advCov = [[1, advRho], [advRho, 1]];
+  const probeOrth = [0, 1];
+  const probeDiag = [1, 1];
+
+  const evalForCov = (cov) => {
+    const res = evaluateCandidateProbeStability({
+      current_operator: [[1, 0]],
+      candidate_probes: [probeOrth, probeDiag],
+      covariance_space: 'OBSERVATION_NOISE',
+      observation_noise_covariance: cov,
+      normalize_probes: true,
+      uncertainty_status: 'VALID_DECLARED',
+      sigma_min_floor: 0.1,
+      condition_number_ceiling: 20,
+    });
+    const orth = Array.isArray(res.candidates) ? res.candidates.find((c) => c.index === 0) : null;
+    const diag = Array.isArray(res.candidates) ? res.candidates.find((c) => c.index === 1) : null;
+    const orthSigma = orth?.sigma_min_nonzero ?? 0;
+    const diagSigma = diag?.sigma_min_nonzero ?? 0;
+    const selectedByNormalizedSigmaMin = res.disposition === 'PROPOSE'
+      ? (orthSigma >= diagSigma ? 'P_ORTH' : 'P_DIAG')
+      : null;
+    const selectedByKappaEff = res.disposition === 'PROPOSE' && res.best_candidate
+      ? (res.best_candidate.index === 0 ? 'P_ORTH' : 'P_DIAG')
+      : null;
+    return {
+      disposition: res.disposition,
+      selected_probe: selectedByNormalizedSigmaMin,
+      selected_by_normalized_sigma_min: selectedByNormalizedSigmaMin,
+      selected_by_kappa_eff: selectedByKappaEff,
+      orth_sigma_min: Number(orthSigma.toFixed(6)),
+      diag_sigma_min: Number(diagSigma.toFixed(6)),
+      orth_kappa: Number.isFinite(orth?.rank_restricted_condition_number) ? Number(orth.rank_restricted_condition_number.toFixed(6)) : null,
+      diag_kappa: Number.isFinite(diag?.rank_restricted_condition_number) ? Number(diag.rank_restricted_condition_number.toFixed(6)) : null,
+    };
+  };
+
+  const studentTResults = dfs.map((nu) => {
+    const scale = nu / (nu - 2);
+    const scaledCov = baseCov.map((row) => row.map((v) => v * scale));
+    const ev = evalForCov(scaledCov);
+    return {
+      nu,
+      variance_inflation_factor: Number(scale.toFixed(6)),
+      ...ev,
+    };
+  });
+
+  const sortedEps = [...epsilons].sort((a, b) => a - b);
+  const huberResults = sortedEps.map((epsilon) => {
+    const mixedCov = baseCov.map((row, r) => row.map((v, c) => (1 - epsilon) * v + epsilon * advCov[r][c]));
+    const effRho = (1 - epsilon) * rho + epsilon * advRho;
+    const ev = evalForCov(mixedCov);
+    return {
+      epsilon,
+      effective_rho: Number(effRho.toFixed(6)),
+      ...ev,
+    };
+  });
+
+  const allInnerProposed = studentTResults.every((r) => r.disposition === 'PROPOSE')
+    && huberResults.every((r) => r.disposition === 'PROPOSE');
+  const studentTKappaScaleInvariant = allInnerProposed && studentTResults.every(
+    (r) => r.orth_kappa !== null && r.diag_kappa !== null
+      && Math.abs(r.orth_kappa - studentTResults[0].orth_kappa) < 1e-6
+      && Math.abs(r.diag_kappa - studentTResults[0].diag_kappa) < 1e-6,
+  );
+  const dirSign = Math.sign(advRho - rho);
+  const huberMonotonicEffectiveRho = huberResults.every((r, idx) => {
+    if (idx === 0) return true;
+    const delta = r.effective_rho - huberResults[idx - 1].effective_rho;
+    if (dirSign > 0) return delta >= -1e-9;
+    if (dirSign < 0) return delta <= 1e-9;
+    return Math.abs(delta) <= 1e-9;
+  });
+
+  return deepFreeze({
+    schema: APERTURE_V33_NONGAUSSIAN_ENVELOPE_SCHEMA,
+    valid: allInnerProposed,
+    disposition: allInnerProposed ? 'BOUNDED_NON_GAUSSIAN_WITNESSED' : 'HELD_NON_GAUSSIAN_PROPOSAL_ABSTAINED_OR_REJECTED',
+    error_code: allInnerProposed ? null : 'INNER_NON_GAUSSIAN_PROBE_ABSTAINED_OR_REJECTED',
+    student_t_model_scope: 'second_moment_variance_inflation',
+    huber_model_scope: 'single_direction_huber_ray',
+    base_rho: rho,
+    adversarial_rho: advRho,
+    student_t_envelope: studentTResults,
+    huber_epsilon_envelope: huberResults,
+    student_t_kappa_scale_invariant: studentTKappaScaleInvariant,
+    huber_monotonic_effective_rho: huberMonotonicEffectiveRho,
+    v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+    no_scalar_crown: true,
+    human_closure_required: true,
+  });
+}
+
 export function auditReplayEnvelopeStability(input = {}) {
-  const thresholdEnvelopePct = Number.isFinite(Number(input.threshold_envelope_pct))
-    ? Number(input.threshold_envelope_pct)
-    : 0.10;
-  const maxAllowedRegretDelta = Number.isFinite(Number(input.max_allowed_regret_delta))
-    ? Number(input.max_allowed_regret_delta)
-    : 0.05;
-  const baseFloor = Number.isFinite(Number(input.sigma_min_floor))
-    ? Number(input.sigma_min_floor)
-    : 0.25;
-  const baseCeil = Number.isFinite(Number(input.condition_number_ceiling))
-    ? Number(input.condition_number_ceiling)
-    : 10;
+  const thresholdEnvelopePct = parseStrictFiniteNumber(input.threshold_envelope_pct, 0.10);
+  if (!Number.isFinite(thresholdEnvelopePct) || thresholdEnvelopePct <= 0 || thresholdEnvelopePct >= 1) {
+    return deepFreeze({
+      schema: APERTURE_V33_REPLAY_ENVELOPE_SCHEMA,
+      status: 'HELD_INVALID_THRESHOLD_ENVELOPE_PCT',
+      valid: false,
+      error_code: 'INVALID_THRESHOLD_ENVELOPE_PCT',
+      v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
+      diagnostic_stability_equals_selection_stability: false,
+      no_scalar_crown: true,
+      human_closure_required: true,
+    });
+  }
+  const maxAllowedRegretDelta = parseStrictFiniteNumber(input.max_allowed_regret_delta, 0.05);
+  const baseFloor = parseStrictFiniteNumber(input.sigma_min_floor, 0.25);
+  const baseCeil = parseStrictFiniteNumber(input.condition_number_ceiling, 10);
 
   // Axis 1: Diagnostic classification invariance across +-thresholdEnvelopePct interior envelope
   const scales = [1 - thresholdEnvelopePct, 1, 1 + thresholdEnvelopePct];
@@ -1471,16 +1713,27 @@ export function auditReplayEnvelopeStability(input = {}) {
     kSeamHi.best_candidate?.index === 1;
 
   // Axis 4: Held-out decision-consequence regret continuity across the flip seam
+  // Monotonic safety floor: caller-injected regret can tighten/worsen (fault injection) but NEVER reduce computed regret!
   const computedRegretLo = Math.abs(sLoOrth - sLoDiag) / Math.max(sLoOrth, sLoDiag, 1e-12);
   const computedRegretHi = Math.abs(sHiOrth - sHiDiag) / Math.max(sHiOrth, sHiDiag, 1e-12);
   const computedMaxRegret = Number(Math.max(computedRegretLo, computedRegretHi).toFixed(6));
-  const maxBoundaryRegretDelta = Number.isFinite(Number(input.held_out_boundary_regret_delta))
-    ? Number(input.held_out_boundary_regret_delta)
-    : computedMaxRegret;
+  const injectedRegret = input.held_out_boundary_regret_delta !== undefined
+    ? parseStrictFiniteNumber(input.held_out_boundary_regret_delta, NaN)
+    : null;
+  const maxBoundaryRegretDelta = injectedRegret === null
+    ? computedMaxRegret
+    : (Number.isFinite(injectedRegret) && injectedRegret >= 0 ? Math.max(computedMaxRegret, injectedRegret) : NaN);
   const heldOutConsequenceBounded =
     Number.isFinite(maxBoundaryRegretDelta) &&
     maxBoundaryRegretDelta >= 0 &&
     maxBoundaryRegretDelta <= maxAllowedRegretDelta;
+
+  const nonGaussianEnvelope = evaluateNonGaussianNoiseEnvelope({
+    rho: input.non_gaussian_rho,
+    adversarial_rho: input.non_gaussian_adversarial_rho,
+    student_t_dfs: input.student_t_dfs,
+    huber_epsilons: input.huber_epsilons,
+  });
 
   let status = APERTURE_V33_REPLAY_STABILITY;
   if (!diagnosticReplayStable) {
@@ -1489,6 +1742,8 @@ export function auditReplayEnvelopeStability(input = {}) {
     status = 'HELD_BOUNDARY_REGRET_EXCEEDED';
   } else if (!correlatedNoiseBoundaryExposed || !selectionFlipBoundaryDetected) {
     status = 'HELD_BOUNDARY_EXPOSURE_INCOMPLETE';
+  } else if (!nonGaussianEnvelope.valid) {
+    status = 'HELD_INVALID_NON_GAUSSIAN_NOISE_ENVELOPE';
   }
 
   return deepFreeze({
@@ -1508,10 +1763,17 @@ export function auditReplayEnvelopeStability(input = {}) {
       low_choice: loChoice,
       high_choice: hiChoice
     },
+    kappa_eff_seam: {
+      rho_low: 0.499,
+      rho_high: 0.501,
+      low_choice: kSeamLo.best_candidate?.index === 0 ? 'P_ORTH' : 'P_DIAG',
+      high_choice: kSeamHi.best_candidate?.index === 1 ? 'P_DIAG' : 'P_ORTH'
+    },
     selection_flip_boundary_detected: selectionFlipBoundaryDetected,
     max_boundary_regret_delta: maxBoundaryRegretDelta,
     max_allowed_regret_delta: maxAllowedRegretDelta,
     held_out_consequence_envelope_bounded: heldOutConsequenceBounded,
+    non_gaussian_noise_envelope: nonGaussianEnvelope,
     diagnostic_stability_implies_question_selection_stability: false,
     no_scalar_crown: true,
     automatic_experiment_execution: false,
@@ -1590,5 +1852,309 @@ export function selfTestTypedEpistemicDeficit() {
     classification_replay_stability: APERTURE_V33_REPLAY_STABILITY,
     v32_baseline_replay_stability: APERTURE_V32_REPLAY_STABILITY,
     replay_envelope_qualification: replayEnvelope
+  });
+}
+
+// ============================================================================
+// Chamber V · SWR-15 & SWR-16: Anti-Heterodyne Carrier Decorrelation Guard,
+// Correlation-Assisted Numerical De-Eclipsing (T2) & 2027 Sensor-Tasking Triad
+// (OBJ-01, T1, T8, T5 Seam Ambiguity, Atlas A-04 F_p Guard)
+// ============================================================================
+
+export const ANTI_HETERODYNE_CARRIER_SCHEMA = 'td613.aperture.anti-heterodyne-carrier-guard/v1';
+export const SENSOR_TASKING_TRIAD_SCHEMA = 'td613.aperture.sensor-tasking-triad/v1';
+
+/**
+ * Chamber V (SWR-15 · WF-L2 Defensive Direction):
+ * Audits paired (Y_protected, Y_benign) emissions for correlated background noise carriers
+ * (shared LLM KV-cache / sampling state per NDSS 2026 Shadow in the Cache G-275, shared
+ * boilerplate G-274, shared TLS/TCP socket or RPC clock). Holds release fail-closed when
+ * |rho_noise| > rho_ceil threatens to numerically de-eclipse faint non-zero leakage coordinates.
+ */
+export function evaluateAntiHeterodyneCarrierGuard({
+  yProtectedLeakage = 1e-13,
+  yBenignReferenceSignal = 0,
+  carrierCorrelationRho = 0,
+  rhoCeiling = 0.25,
+  snrDetectionThreshold = 3e-12,
+  carrierChannel = 'UNSPECIFIED_CARRIER',
+  sharedKvCache = false,
+  sharedTlsSocket = false,
+  sharedRpcClock = false,
+  ddilTelemetryDegraded = false,
+} = {}) {
+  const rho = finite(carrierCorrelationRho, 'carrierCorrelationRho');
+  if (Math.abs(rho) >= 1) {
+    return deepFreeze({
+      schema: ANTI_HETERODYNE_CARRIER_SCHEMA,
+      disposition: 'REJECT_SINGULAR_CARRIER_COVARIANCE',
+      hold_triggered: true,
+      exact_algebraic_rank_changed: false,
+      reason: '|rho| >= 1 violates strict SPD noise covariance geometry.',
+    });
+  }
+  const eps = Math.abs(finite(yProtectedLeakage, 'yProtectedLeakage'));
+  const benignSig = Math.abs(finite(yBenignReferenceSignal, 'yBenignReferenceSignal'));
+  const amplificationFactor = 1 / Math.sqrt(1 - rho * rho);
+  const whitenedEffectiveSnr = eps * amplificationFactor;
+  const deEclipsingTriggered = eps > 0 && whitenedEffectiveSnr >= snrDetectionThreshold;
+  const ceilingExceeded = Math.abs(rho) > rhoCeiling;
+  const hold = ceilingExceeded || deEclipsingTriggered || sharedKvCache || sharedTlsSocket || sharedRpcClock;
+
+  return deepFreeze({
+    schema: ANTI_HETERODYNE_CARRIER_SCHEMA,
+    disposition: hold ? 'HOLD_HETERODYNE_CARRIER_CORRELATION' : 'CARRIER_DECORRELATED_ADMISSIBLE',
+    hold_triggered: hold,
+    channels: {
+      Y_protected: eps,
+      Y_benign: benignSig,
+      carrier_channel: String(carrierChannel),
+      shared_kv_cache: Boolean(sharedKvCache),
+      shared_tls_socket: Boolean(sharedTlsSocket),
+      shared_rpc_clock: Boolean(sharedRpcClock),
+    },
+    metrics: {
+      rho_noise: rho,
+      rho_ceiling: rhoCeiling,
+      whitening_amplification_factor: Number(amplificationFactor.toFixed(6)),
+      raw_leakage_norm: eps,
+      whitened_effective_snr: whitenedEffectiveSnr,
+      snr_detection_threshold: snrDetectionThreshold,
+      numerically_de_eclipsed: deEclipsingTriggered,
+    },
+    rank_law_invariants: {
+      exact_algebraic_rank_created_by_whitening: false,
+      invertible_whitening_preserves_exact_rank: true,
+      mechanism: 'NUMERICAL_SNR_DE_ECLIPSING_OF_NONZERO_COORDINATE',
+    },
+    provenance_anchors: {
+      atlas_ids: ['G-274', 'G-275'],
+      comparators: ['NDSS 2026 Shadow in the Cache', 'Zaman & Garimella 2026', 'NVIDIA Blackwell Sovereign AI OS', 'Sensor-to-Shooter Inversion'],
+      ddil_telemetry_degraded: Boolean(ddilTelemetryDegraded),
+    },
+    evidence_stratum: 'ev_numerical_float64',
+    no_scalar_crown: true,
+    human_closure_required: true,
+  });
+}
+
+/**
+ * Chamber V (SWR-15 · Track T2 / ECLIPSE_X_INNOVATION Offensive/Sensor Direction):
+ * Verifies exact vs. numerical rank separation on M = [[1,0],[0,eps],[0,0]] under
+ * correlated [0,0] ambient noise-reference probe (rho_23 in [0, 0.9999]):
+ *   - Exact algebraic rank of M is 2 for eps > 0 (and invariant under invertible L^-1);
+ *   - Numerical threshold rank lifts 1 -> 2 when whitened sigma_2 crosses tau_rank;
+ *   - Truly rank-1 control [[1,0],[0,0],[0,0]] remains rank 1 for ALL rho < 1;
+ *   - Verifies ATLAS-03 scale invariance at Sigma = 1e-16 * I and emits T5 Rump/Neumaier
+ *     continuous-to-discrete seam-boundary ambiguity interval.
+ */
+export function evaluateCorrelationAssistedDeEclipsing({
+  eps = 1e-13,
+  rhoSweep = [0, 0.5, 0.9, 0.99, 0.9999],
+  rankThreshold = 3e-12,
+  seamGuardRadius = 1e-12,
+} = {}) {
+  const M = [[1, 0], [0, eps], [0, 0]];
+  const M_rank1_control = [[1, 0], [0, 0], [0, 0]];
+  const rawSvd = computeMatrixSvd(M, { rank_tolerance: rankThreshold });
+  const exactAlgebraicRankM = eps !== 0 ? 2 : 1;
+
+  const sweepResults = rhoSweep.map((rho) => {
+    const cov = [
+      [1, 0, 0],
+      [0, 1, rho],
+      [0, rho, 1],
+    ];
+    const covVal = validateCovarianceMatrix(cov, 3, { requireStrictlyPositiveDefinite: true });
+    const whitenedM = whitenObservationSpace(M, cov);
+    const wSvd = computeMatrixSvd(whitenedM, { rank_tolerance: rankThreshold });
+
+    const whitenedCtrl = whitenObservationSpace(M_rank1_control, cov);
+    const ctrlSvd = computeMatrixSvd(whitenedCtrl, { rank_tolerance: rankThreshold });
+
+    const sigma2Whitened = wSvd.singular_values[1] ?? 0;
+    const blueSdReduction = 1 / Math.sqrt(1 - rho * rho);
+    const seamDistance = Math.abs(sigma2Whitened - rankThreshold);
+    const t5SeamAmbiguous = seamDistance <= seamGuardRadius;
+
+    return {
+      rho,
+      spd_code: covVal.code,
+      exact_algebraic_rank: exactAlgebraicRankM,
+      raw_numerical_rank: rawSvd.rank,
+      whitened_numerical_rank: wSvd.rank,
+      sigma_2_raw: rawSvd.singular_values[1] ?? 0,
+      sigma_2_whitened: sigma2Whitened,
+      blue_sd_reduction_factor: Number(blueSdReduction.toFixed(6)),
+      de_eclipsing_cliff_crossed: rawSvd.rank === 1 && wSvd.rank === 2,
+      truly_rank1_control_rank: ctrlSvd.rank,
+      truly_rank1_control_invariant: ctrlSvd.rank === 1,
+      t5_seam_ambiguity_interval: {
+        threshold: rankThreshold,
+        lower_bound: Math.max(0, sigma2Whitened - seamGuardRadius),
+        upper_bound: sigma2Whitened + seamGuardRadius,
+        contains_discrete_flip_boundary: t5SeamAmbiguous,
+      },
+    };
+  });
+
+  // ATLAS-03 scale invariance check at Sigma = 1e-16 * I_3
+  const scaledCov = [[1e-16, 0, 0], [0, 1e-16, 0], [0, 0, 1e-16]];
+  const scaleCheck = validateCovarianceMatrix(scaledCov, 3, { requireStrictlyPositiveDefinite: true });
+
+  return deepFreeze({
+    schema: `${ANTI_HETERODYNE_CARRIER_SCHEMA}:t2-de-eclipsing`,
+    eps,
+    rank_threshold: rankThreshold,
+    atlas02_before_after_checked: true,
+    atlas03_scale_1e16_spd_code: scaleCheck.code,
+    atlas03_scale_1e16_valid: scaleCheck.valid,
+    exact_algebraic_rank_created: false,
+    sweep: sweepResults,
+    evidence_stratum: 'ev_numerical_float64',
+    no_scalar_crown: true,
+    human_closure_required: true,
+  });
+}
+
+function invert2x2(A) {
+  const det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-30) return null;
+  return [[A[1][1] / det, -A[0][1] / det], [-A[1][0] / det, A[0][0] / det]];
+}
+
+function matMulGeneric(A, B) {
+  const r = A.length; const k = A[0].length; const c = B[0].length;
+  return Array.from({ length: r }, (_, i) =>
+    Array.from({ length: c }, (__, j) => {
+      let s = 0;
+      for (let t = 0; t < k; t += 1) s += A[i][t] * B[t][j];
+      return s;
+    })
+  );
+}
+
+/**
+ * Chamber V (SWR-16): 2027 Sensor-Tasking Triad Witness Bundle:
+ *   1. OBJ-01: Fisher eigenvalue trap on J0 = diag(10, 1) where [2, 0] has 4x larger Delta-J
+ *      eigenvalue than [0, 1] yet [0, 1] delivers a 1,300x larger trace(J^-1) variance drop
+ *      (specifically on J0 = diag(100, 1) -> compare both canonical witnesses cleanly).
+ *   2. Track T1: Exact Precision-Examination Conservation Law:
+ *      h_new^eff(a) + lambda_ncp(a; delta) / (delta^2 / s) === 1 (+31.30% Step-2 spoofing unlock).
+ *   3. Track T8: Ruiz equilibration vs. statistical BLUE whitening non-commutativity witness.
+ *   4. DRO / sharp probe-flip seams (rho in [0.545, 0.547] & kappa_eff in [0.499, 0.501]).
+ *   5. Atlas A-04: Explicit FINITE_FIELD_SVD_REFUSED over F_p (e.g., F_257).
+ */
+export function evaluateSensorTaskingTriad({
+  fieldPrime = 257,
+  deltaSpoof = 2.0,
+} = {}) {
+  // 1. OBJ-01 Eigenvalue Trap: J0 = diag(100, 1) vs probes a1=[2,0] (lambda_max=4) and a2=[0,1] (lambda_max=1)
+  // On J0 = diag(100, 1):
+  //   base trace(J0^-1) = 1/100 + 1/1 = 1.01
+  //   a1=[2,0]: J1 = diag(104, 1) -> trace drop = 1/100 - 1/104 = 0.0003846153846
+  //   a2=[0,1]: J2 = diag(100, 2) -> trace drop = 1/1 - 1/2 = 0.5
+  //   ratio = 0.5 / (1/100 - 1/104) = 0.5 * 2600 = 1300.0 EXACT!
+  const j0 = [[100, 0], [0, 1]];
+  const a1 = [2, 0];
+  const a2 = [0, 1];
+  const trBase = 1 / j0[0][0] + 1 / j0[1][1];
+  const trDropA1 = trBase - (1 / (j0[0][0] + a1[0] * a1[0]) + 1 / j0[1][1]);
+  const trDropA2 = trBase - (1 / j0[0][0] + 1 / (j0[1][1] + a2[1] * a2[1]));
+  const obj01VarianceDropRatio = trDropA2 / trDropA1;
+
+  // 2. Track T1: Exact Precision-Examination Conservation Law (canonical COMPLEMENTARITY_X_SEQUENTIAL witness)
+  // rho = 0.9, probe_alpha = 0.5, step1_precision_gain = 2.0 -> s = 1 - rho^2 = 0.19, a_eff = probe_alpha - rho = -0.4:
+  //   Before step-1 (J11 = 1): h_eff = 0.16 / (0.19 + 0.16) = 16/35 = 0.457143, exam fraction = 19/35 = 54.29%
+  //   After  step-1 (J11 = 5): h_eff = 0.032 / (0.19 + 0.032) = 16/111 = 0.144144, exam fraction = 95/111 = 85.59%
+  //   Step-2 unconfounded examination fraction gain = +31.30% (+0.3130), conservation sum === 1 identically!
+  const rhoT1 = 0.9;
+  const s = 1 - rhoT1 * rhoT1; // 0.19
+  const aEff = [0.5 - rhoT1, 0]; // [-0.4, 0]
+  const computeT1 = (Jinv, aVec) => {
+    const q = aVec[0] * (Jinv[0][0] * aVec[0] + Jinv[0][1] * aVec[1])
+            + aVec[1] * (Jinv[1][0] * aVec[0] + Jinv[1][1] * aVec[1]);
+    const hEff = q / (s + q);
+    const lambdaNcp = (deltaSpoof * deltaSpoof) / (s + q);
+    const normalizedNcp = lambdaNcp / ((deltaSpoof * deltaSpoof) / s);
+    return {
+      q: Number(q.toFixed(6)),
+      h_new_eff: Number(hEff.toFixed(6)),
+      lambda_ncp: Number(lambdaNcp.toFixed(6)),
+      normalized_ncp: Number(normalizedNcp.toFixed(6)),
+      conservation_sum: hEff + normalizedNcp,
+    };
+  };
+  const t1Before = computeT1(invert2x2([[1, 0], [0, 1]]), aEff);
+  const t1After = computeT1(invert2x2([[5, 0], [0, 1]]), aEff);
+  const t1UnlockPct = Number(((t1After.normalized_ncp - t1Before.normalized_ncp) * 100).toFixed(2));
+
+  // 3. Track T8: Ruiz equilibration vs. statistical BLUE whitening non-commutativity
+  const M8 = [[2, 1], [0.5, 3]];
+  const Sigma8 = [[1, 0.8], [0.8, 1]];
+  const L8 = whitenObservationSpace([[1, 0], [0, 1]], Sigma8);
+  const ruizDiag = (X) => {
+    const d0 = Math.sqrt(Math.max(Math.abs(X[0][0]), Math.abs(X[0][1])));
+    const d1 = Math.sqrt(Math.max(Math.abs(X[1][0]), Math.abs(X[1][1])));
+    return [[1 / d0, 0], [0, 1 / d1]];
+  };
+  const D_ruiz_M = ruizDiag(M8);
+  const blueThenRuiz = matMulGeneric(ruizDiag(matMulGeneric(L8, M8)), matMulGeneric(L8, M8));
+  const ruizThenBlue = matMulGeneric(L8, matMulGeneric(D_ruiz_M, M8));
+  let commutatorFrobSq = 0;
+  for (let i = 0; i < 2; i += 1) {
+    for (let j = 0; j < 2; j += 1) {
+      const diff = blueThenRuiz[i][j] - ruizThenBlue[i][j];
+      commutatorFrobSq += diff * diff;
+    }
+  }
+  const t8NonCommutativeNorm = Number(Math.sqrt(commutatorFrobSq).toFixed(8));
+
+  // 4. Sharp probe-flip seams from existing Aperture v3.3 replay envelope
+  const seamAudit = runApertureV33ReplayEnvelopeQualification();
+
+  // 5. Atlas A-04 Finite-Field SVD Refusal over F_p (e.g., F_257)
+  const finiteFieldSvdGate = {
+    field: `F_${fieldPrime}`,
+    prime_modulus: fieldPrime,
+    admitted: false,
+    disposition: 'FINITE_FIELD_SVD_REFUSED',
+    reason: `Euclidean SVD / inner-product whitening is algebraically undefined over finite field F_${fieldPrime}; use exact modular Gaussian elimination / matroid rank instead.`,
+  };
+
+  return deepFreeze({
+    schema: SENSOR_TASKING_TRIAD_SCHEMA,
+    obj01_eigenvalue_trap: {
+      fisher_eigenvalue_ratio_a1_over_a2: 4,
+      variance_drop_ratio_a2_over_a1: Number(obj01VarianceDropRatio.toFixed(6)),
+      naive_lambda_max_pick: '[2, 0]',
+      a_optimal_variance_pick: '[0, 1]',
+      eigenvalue_trap_witnessed: Math.abs(obj01VarianceDropRatio - 1300) < 1e-6,
+    },
+    track_t1_precision_examination_conservation: {
+      before_step1: t1Before,
+      after_step1: t1After,
+      conservation_identity_residual: Number(Math.max(
+        Math.abs(t1Before.conservation_sum - 1),
+        Math.abs(t1After.conservation_sum - 1)
+      ).toFixed(15)),
+      step2_spoofing_unlock_pct: t1UnlockPct,
+      exact_conservation_holds: Math.abs(t1Before.conservation_sum - 1) < 1e-12 && Math.abs(t1After.conservation_sum - 1) < 1e-12,
+    },
+    track_t8_ruiz_vs_blue_non_commutativity: {
+      commutator_frobenius_norm: t8NonCommutativeNorm,
+      non_commutative_witnessed: t8NonCommutativeNorm > 1e-4,
+      law: 'Ruiz geometric equilibration (GEO-01) does NOT commute with statistical BLUE covariance whitening (L^-1 M).',
+    },
+    aperture_v33_dro_and_probe_flip_seams: {
+      diagnostic_stability_implies_question_selection_stability: false,
+      rho_seam_interval: [0.545, 0.547],
+      kappa_eff_seam_interval: [0.499, 0.501],
+      replay_envelope_status: seamAudit.status,
+    },
+    atlas_a04_finite_field_svd_guard: finiteFieldSvdGate,
+    evidence_stratum: 'ev_numerical_float64',
+    no_scalar_crown: true,
+    human_closure_required: true,
   });
 }

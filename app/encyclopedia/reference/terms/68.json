@@ -238,6 +238,7 @@
     "SRC-CLASSIC",
     "SRC-ZEN_SR_FRAME",
     "SRC-ZEN_SR_P1",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-H-18"
   ],
   "held-out": [
@@ -353,6 +354,7 @@
     "X-07",
     "X-24",
     "X-26",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-F-31",
     "ASSESS-F-32",
     "ASSESS-F-33",
@@ -1002,6 +1004,7 @@
   ],
   "h-05": [
     "H-05",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "ASSESS-H-05"
   ],
   "h-06": [
@@ -1224,7 +1227,8 @@
     "SRC-EPI_CUSTODIAL_PDF"
   ],
   "hold": [
-    "SRC-EPI_CUSTODIAL_PDF"
+    "SRC-EPI_CUSTODIAL_PDF",
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "high-stakes": [
     "SRC-EPI_CUSTODIAL_PDF"
@@ -1278,9 +1282,19 @@
     "APT-39"
   ],
   "human_request_ref": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221",
     "R-DOME-AMBIANCE-20261023",
     "R-DOLLHOUSE-REST-EXIT-20261023",
     "R-ENCYCLOPEDIA-LAB-279-20261023"
+  ],
+  "h_k": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "h1-h4": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
+  ],
+  "hypothesis-violating": [
+    "R-ZETA-BO-PROVENANCE-AND-THEOREM-20261221"
   ],
   "humidity": [
     "R-DOME-AMBIANCE-20261023"
