@@ -348,6 +348,19 @@ export function createOpusCoutureRoom(controller) {
       });
       els.draftHost.innerHTML = sanitizeSvgMarkup(renderBiasDraftSVG(draftModel, { title: 'Archived Bias Draft · Signed T − Q Seam' }));
       els.grainHost.innerHTML = sanitizeSvgMarkup(renderBiasGrainSVG(pair.grain, { width: 960, height: 320 }));
+      // Keep the inherited renderer intact; present its two exact footer captions
+      // as wrapping text outside the SVG rather than colliding on a fixed baseline.
+      const captions = [...els.grainHost.querySelectorAll('svg > text')].filter(n =>
+        n.textContent.includes('lexical co-occurrence, not influence') ||
+        n.textContent.includes('top of cloth = opening of each argument'));
+      els.grainCaption.replaceChildren();
+      for (const caption of captions) {
+        const line = document.createElement('p');
+        line.textContent = caption.textContent;
+        caption.setAttribute('data-archive-caption', '');
+        caption.setAttribute('aria-hidden', 'true');
+        els.grainCaption.append(line);
+      }
     }
   }
 
@@ -365,8 +378,8 @@ export function createOpusCoutureRoom(controller) {
       </div>
 
       <div class="archive-overlay" data-el="archiveOverlay" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <span class="micro-label" style="margin:0">Archived F4 · Unmodified Bias Draft &amp; Bias Grain SVG Looms</span>
+        <div class="seam-archive-header">
+          <span class="micro-label" style="margin:0">Archived F4 · Bias Draft &amp; Bias Grain SVG Looms</span>
           <div class="action-row">
             <label class="mono micro-sub">Index A <input type="range" min="1" max="15" step="1" value="1" data-c="idxA"></label>
             <label class="mono micro-sub">Index B <input type="range" min="1" max="15" step="1" value="5" data-c="idxB"></label>
@@ -375,6 +388,7 @@ export function createOpusCoutureRoom(controller) {
         </div>
         <div data-el="draftHost"></div>
         <div data-el="grainHost"></div>
+        <div class="seam-archive-caption mono" data-el="grainCaption" aria-label="Bias Grain archive captions"></div>
       </div>
 
       <div class="center-dock"><div class="seam-mobile-caption"><div class="seam-identities"><span data-el="leftIdentity"></span><span data-el="rightIdentity"></span></div><div class="mono" data-el="mobileTally"></div><details><summary>How this seam reads</summary><p data-el="mobileNote"></p></details></div>
@@ -399,7 +413,8 @@ export function createOpusCoutureRoom(controller) {
       leftIdentity:q('[data-el="leftIdentity"]'),rightIdentity:q('[data-el="rightIdentity"]'),mobileTally:q('[data-el="mobileTally"]'),mobileNote:q('[data-el="mobileNote"]'),
       archiveOverlay: q('[data-el="archiveOverlay"]'),
       draftHost: q('[data-el="draftHost"]'),
-      grainHost: q('[data-el="grainHost"]')
+      grainHost: q('[data-el="grainHost"]'),
+      grainCaption: q('[data-el="grainCaption"]')
     };
 
     for (const b of root.querySelectorAll('[data-gmode]')) {
@@ -422,7 +437,10 @@ export function createOpusCoutureRoom(controller) {
       archiveOpen = open;
       els.archiveOverlay.hidden = !open;
       q('[data-act="archive"]').setAttribute('aria-pressed', open ? 'true' : 'false');
-      if (open) render();
+      if (open) {
+        render();
+        q('[data-act="closeArchive"]').focus({preventScroll:true});
+      } else q('[data-act="archive"]').focus({preventScroll:true});
     };
     q('[data-act="archive"]').addEventListener('click', () => toggleArchive(!archiveOpen));
     q('[data-act="closeArchive"]').addEventListener('click', () => toggleArchive(false));

@@ -23,3 +23,23 @@ test('sovereign candidate matches independent authority and artifact reference',
   assert.ok(result.negative_controls.effective_default_unchanged_policy_strings);
   assert.ok(result.preflight_negative_controls.top_credit);
 });
+
+test('wrist study measures real 3D convergence without changing the bone lengths or other sources', async () => {
+  const {approachWristStudy,wristSeparation}=await import('../packages/the-same-floor-twice/src/rooms/room-tawanna-amari.mjs');
+  const {DEFAULT_BODY_STATE,POSE_PRESETS,applyPosePreset,evaluateManikinFK,measureBoneLengthInvariantError}=await import('../packages/the-same-floor-twice/src/app/body-of-light.mjs');
+  for (const preset of Object.keys(POSE_PRESETS)) {
+    const initial=applyPosePreset(DEFAULT_BODY_STATE,preset);
+    const original=JSON.stringify(initial);
+    const result=approachWristStudy(initial);
+    assert.equal(result.before,wristSeparation(initial));
+    assert.equal(result.after,wristSeparation(result.state));
+    assert.ok(result.after<result.before,preset);
+    assert.ok(measureBoneLengthInvariantError(evaluateManikinFK(result.state.pose)).maxAbsError<1e-9,preset);
+    assert.deepEqual(result.state.resonators,initial.resonators);
+    assert.deepEqual(result.state.emitters,initial.emitters);
+    assert.equal(result.state.mirrorSymmetry,initial.mirrorSymmetry);
+    assert.equal(JSON.stringify(initial),original);
+  }
+  const neutral=approachWristStudy(applyPosePreset(DEFAULT_BODY_STATE,'ANATOMICAL_NEUTRAL'));
+  assert.ok(neutral.after<neutral.before/4);
+});
